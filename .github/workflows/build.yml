@@ -71,9 +71,16 @@ jobs:
         run: |
           echo "APK generados:"
           find app/build/outputs -name '*.apk' -print
-          debug=$(find app/build/outputs -name '*universal-debug*.apk' | head -n 1)
-          release=$(find app/build/outputs -name '*universal-release*.apk' | head -n 1)
-          if [ -z "$debug" ] || [ -z "$release" ]; then echo "Falta algún APK universal"; exit 1; fi
+          # Con división por ABI sale un APK universal; sin ella, uno solo por variante.
+          pick() {
+            find app/build/outputs/apk -name "*universal-$1*.apk" | head -n 1 | grep . \
+              || find app/build/outputs/apk -name "*-$1*.apk" | head -n 1
+          }
+          debug=$(pick debug)
+          release=$(pick release)
+          if [ -z "$debug" ] || [ -z "$release" ]; then echo "Falta el APK de depuración o el de release"; exit 1; fi
+          echo "Depuración: $debug"
+          echo "Release: $release"
           mkdir -p dist/debug dist/release
           cp "$debug" "dist/debug/Nav4Android-debug-$NAV4_BUILD_NUMBER.apk"
           cp "$release" dist/release/Nav4Android.apk
