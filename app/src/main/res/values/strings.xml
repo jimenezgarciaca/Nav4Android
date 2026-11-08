@@ -315,6 +315,11 @@
     <string name="player_queue_load_queue">Load Queue</string>
     <string name="player_queue_playing_next">Playing Next</string>
     <string name="player_queue_clear">Clear</string>
+    <string name="player_queue_section_manual">Next in queue</string>
+    <string name="player_queue_section_context">Next from: %1$s</string>
+    <string name="player_queue_section_context_generic">Next up</string>
+    <string name="player_queue_resume_songs">Back to queue</string>
+    <string name="player_queue_radio_playing">A radio station is playing. Your song queue is kept below.</string>
     <string name="player_queue_shuffle_upcoming">Shuffle upcoming</string>
     <string name="player_queue_download_all">Download all</string>
     <string name="player_queue_empty">Queue is empty</string>
@@ -929,4 +934,5 @@
     <string name="startup_trace_empty">No entries yet</string>
     <string name="startup_trace_share">Share</string>
     <string name="startup_trace_clear">Clear</string>
+    <string name="similar_radio_title">Similar to %1$s</string>
 </resources>

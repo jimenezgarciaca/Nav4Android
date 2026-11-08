@@ -740,4 +740,10 @@
     <string name="startup_trace_empty">Todavía no hay registros</string>
     <string name="startup_trace_share">Compartir</string>
     <string name="startup_trace_clear">Borrar</string>
+    <string name="player_queue_section_manual">Siguiente en la cola</string>
+    <string name="player_queue_section_context">Siguiente de: %1$s</string>
+    <string name="player_queue_section_context_generic">A continuación</string>
+    <string name="player_queue_resume_songs">Volver a la cola</string>
+    <string name="player_queue_radio_playing">Suena una radio. Tu cola de canciones se conserva debajo.</string>
+    <string name="similar_radio_title">Parecido a %1$s</string>
 </resources>

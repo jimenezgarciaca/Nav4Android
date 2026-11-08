@@ -24,6 +24,8 @@ object Preferences {
     private const val CUSTOM_HEADERS = "custom_headers"
     private const val BATTERY_OPTIMIZATION = "battery_optimization"
     private const val NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
+    private const val QUEUE_CONTEXT_TITLE = "queue_context_title"
+    private const val SIMILAR_RADIO_SEED = "similar_radio_seed"
     private const val SERVER_ID = "server_id"
     private const val OPEN_SUBSONIC = "open_subsonic"
     private const val OPEN_SUBSONIC_EXTENSIONS = "open_subsonic_extensions"
@@ -425,6 +427,28 @@ object Preferences {
     @JvmStatic
     fun dontAskForOptimization() {
         App.getInstance().preferences.edit().putBoolean(BATTERY_OPTIMIZATION, false).apply()
+    }
+
+    /** Semilla de la radio de música parecida activa (SimilarRadio.Seed), o null. */
+    @JvmStatic
+    fun getSimilarRadioSeed(): String? {
+        return App.getInstance().preferences.getString(SIMILAR_RADIO_SEED, null)
+    }
+
+    @JvmStatic
+    fun setSimilarRadioSeed(seed: String?) {
+        App.getInstance().preferences.edit().putString(SIMILAR_RADIO_SEED, seed).apply()
+    }
+
+    /** Nombre del origen que se está reproduciendo, para "Siguiente de: …" en la cola. */
+    @JvmStatic
+    fun getQueueContextTitle(): String? {
+        return App.getInstance().preferences.getString(QUEUE_CONTEXT_TITLE, null)
+    }
+
+    @JvmStatic
+    fun setQueueContextTitle(title: String?) {
+        App.getInstance().preferences.edit().putString(QUEUE_CONTEXT_TITLE, title).apply()
     }
 
     @JvmStatic

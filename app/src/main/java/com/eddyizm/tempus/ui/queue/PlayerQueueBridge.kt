@@ -94,6 +94,11 @@ class PlayerQueueBridge @JvmOverloads constructor(
                 val isPlayingState by playbackViewModel.isPlaying.observeAsState(
                     playbackViewModel.isPlaying.value ?: false
                 )
+                val isRadioState by playbackViewModel.isRadio.observeAsState(
+                    playbackViewModel.isRadio.value ?: false
+                )
+                // Se lee al cambiar la cola: el servicio lo guarda antes de colocar un origen nuevo.
+                val contextTitle = remember(rawQueueState) { Preferences.getQueueContextTitle() }
 
                 val liveDownloads by downloadRepository.liveDownload.observeAsState(emptyList())
                 val downloadedIds = remember(liveDownloads) {
@@ -226,7 +231,12 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     onSaveToPlaylist = ::saveToPlaylist,
                     onDownloadAll = ::downloadAll,
                     onLoadSavedQueue = ::loadSavedQueue,
-                    onSheetReady = { sheetHide = it }
+                    onSheetReady = { sheetHide = it },
+                    isRadioPlaying = isRadioState ?: false,
+                    contextTitle = contextTitle,
+                    onResumeSongQueue = {
+                        MediaManager.resumeSongQueue(fragment.mediaBrowserListenableFuture, -1)
+                    }
                 )
             }
         }

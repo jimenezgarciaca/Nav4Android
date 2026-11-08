@@ -195,12 +195,8 @@ class PlayerCoverFragment : Fragment() {
                 }
 
                 binding.innerButtonBottomLeft.setOnClickListener {
-                    playerBottomSheetViewModel.getMediaInstantMix(viewLifecycleOwner, song).observe(viewLifecycleOwner) { media ->
-                        val future = mediaBrowserListenableFuture
-                        if (future != null && media != null) {
-                            MediaManager.enqueue(future, media, true)
-                        }
-                    }
+                    // Radio de música parecida desde lo que suena, sin volver a ponerlo.
+                    MediaManager.instantMixFromCurrent(mediaBrowserListenableFuture)
                 }
             }
         }

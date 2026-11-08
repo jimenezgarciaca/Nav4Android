@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.repository.SimilarRadio;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
@@ -1319,19 +1320,11 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             activity.setBottomSheetInPeek(true);
 
             if (mediaBrowserListenableFuture != null) {
-                final boolean[] playbackStarted = {false};
                 Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
-                homeViewModel.getMediaInstantMix(getViewLifecycleOwner(), track)
-                        .observe(getViewLifecycleOwner(), songs -> {
-                            if (playbackStarted[0] || songs == null || songs.isEmpty()) return;
-
-                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                                if (playbackStarted[0]) return;
-
-                                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                                playbackStarted[0] = true;
-                            }, 300);
-                        });
+                MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
+                        new SimilarRadio.Seed(Constants.SeedType.TRACK, track.getId(), track.getArtistId(), track.getTitle()),
+                        track,
+                        null);
             }
         } else if (bundle.containsKey(Constants.MEDIA_CHRONOLOGY)) {
             List<Child> media = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
@@ -1368,14 +1361,14 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                     .show();
 
             if (mediaBrowserListenableFuture != null) {
-                homeViewModel.getArtistInstantMix(getViewLifecycleOwner(), bundle.getParcelable(Constants.ARTIST_OBJECT)).observe(getViewLifecycleOwner(), songs -> {
-                    MusicUtil.ratingFilter(songs);
-
-                    if (songs != null && !songs.isEmpty()) {
-                        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                        activity.setBottomSheetInPeek(true);
-                    }
-                });
+                ArtistID3 mixArtist = bundle.getParcelable(Constants.ARTIST_OBJECT);
+                if (mixArtist != null) {
+                    MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
+                            new SimilarRadio.Seed(Constants.SeedType.ARTIST, mixArtist.getId(), mixArtist.getId(), mixArtist.getName()),
+                            null,
+                            null);
+                    activity.setBottomSheetInPeek(true);
+                }
             }
         } else if (bundle.containsKey(Constants.MEDIA_BEST_OF) && bundle.getBoolean(Constants.MEDIA_BEST_OF)) {
             ArtistID3 artist = bundle.getParcelable(Constants.ARTIST_OBJECT);

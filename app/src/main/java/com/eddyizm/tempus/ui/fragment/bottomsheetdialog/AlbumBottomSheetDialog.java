@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
+import com.eddyizm.tempus.repository.SimilarRadio;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
@@ -138,25 +139,14 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
             isFirstBatch = true;
             Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
 
-            albumBottomSheetViewModel.getAlbumInstantMix(activity, album).observe(activity, media -> {
-                if (media == null || media.isEmpty()) return;
-                if (getActivity() == null) return;
-
-                MusicUtil.ratingFilter(media);
-
-                if (isFirstBatch) {
-                    isFirstBatch = false;
-                    
-                    MediaManager.startQueue(activityBrowserFuture, media, 0);
-                    activity.setBottomSheetInPeek(true);
-                    
-                    if (isAdded()) {
-                        dismissBottomSheet();
-                    }
-                } else {
-                    MediaManager.enqueue(activityBrowserFuture, media, true);
-                }
-            });
+            MediaManager.startSimilarRadio(activityBrowserFuture,
+                    new SimilarRadio.Seed(Constants.SeedType.ALBUM, album.getId(), album.getArtistId(), album.getName()),
+                    null,
+                    null);
+            activity.setBottomSheetInPeek(true);
+            if (isAdded()) {
+                dismissBottomSheet();
+            }
         });
 
 

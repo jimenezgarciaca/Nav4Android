@@ -10,7 +10,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import com.eddyizm.tempus.R
 import com.eddyizm.tempus.repository.AutomotiveRepository
+import com.eddyizm.tempus.repository.SimilarRadio
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.ConstantsAA
 import com.eddyizm.tempus.util.MappingUtil
@@ -18,6 +20,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import com.google.common.util.concurrent.SettableFuture
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -219,21 +222,33 @@ class MediaLibrarySessionCallback(
             }
 
             firstItem.mediaId.startsWith(ConstantsAA.INSTANTMIX_SOURCE) -> {
-                Log.d(TAG, "Fetching instant mix for $firstItem.mediaId")
+                Log.d(TAG, "Similar radio for ${firstItem.mediaId}")
 
-                val withoutPrefix = firstItem.mediaId.removePrefix(ConstantsAA.INSTANTMIX_SOURCE)
-                val countStr = withoutPrefix.substringAfter("[").substringBefore("]")
-                val artistId = withoutPrefix.substringAfter("]")
-                val count = countStr.toIntOrNull() ?: ConstantsAA.NUMBER_OF_TRACKS_IN_SMALL_MIX
-
-                // connect handle
-                MediaServiceExtensionRegistry.handler = TracksChangedExtension(automotiveRepository)
-
-                Futures.transform(
-                    automotiveRepository.getInstantMix(artistId, count),
-                    { it.value ?: emptyList() },
-                    MoreExecutors.directExecutor()
+                // La mezcla de artista de Android Auto es la misma radio de música parecida que
+                // la de la aplicación: se amplía sola desde el artista (BaseMediaService).
+                val artistId = firstItem.mediaId.removePrefix(ConstantsAA.INSTANTMIX_SOURCE).substringAfter("]")
+                val seed = SimilarRadio.Seed(
+                    Constants.SeedType.ARTIST, artistId, artistId, firstItem.mediaMetadata.title?.toString()
                 )
+                val future = SettableFuture.create<List<MediaItem>>()
+                SimilarRadio.first(seed, null, emptySet()) { songs ->
+                    queueExecutor.execute {
+                        try {
+                            automotiveRepository.setChildrenMetadata(songs)
+                            val items = MappingUtil.mapMediaItems(songs).toMutableList()
+                            if (items.isNotEmpty()) {
+                                val title = context.getString(R.string.similar_radio_title, seed.title ?: "")
+                                items[0] = QueueSections.withRadioSeed(
+                                    QueueSections.withContextTitle(items[0], title), seed.encode()
+                                )
+                            }
+                            future.set(items)
+                        } catch (e: Exception) {
+                            future.setException(e)
+                        }
+                    }
+                }
+                future
             }
 
             firstItem.mediaId.startsWith(ConstantsAA.MADE_FOR_YOU_SOURCE) -> {

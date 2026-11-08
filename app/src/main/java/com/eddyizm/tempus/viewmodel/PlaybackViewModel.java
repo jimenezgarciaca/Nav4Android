@@ -11,6 +11,8 @@ public class PlaybackViewModel extends ViewModel {
     private final MutableLiveData<String> currentSongId = new MutableLiveData<>(null);
     private final MutableLiveData<Integer> currentMediaItemIndex = new MutableLiveData<>(-1);
     private final MutableLiveData<Boolean> isPlaying = new MutableLiveData<>(false);
+    // True mientras suena una radio por internet (la cola de canciones queda guardada).
+    private final MutableLiveData<Boolean> isRadio = new MutableLiveData<>(false);
 
     public LiveData<String> getCurrentSongId() {
         return currentSongId;
@@ -22,6 +24,16 @@ public class PlaybackViewModel extends ViewModel {
 
     public LiveData<Boolean> getIsPlaying() {
         return isPlaying;
+    }
+
+    public LiveData<Boolean> getIsRadio() {
+        return isRadio;
+    }
+
+    public void updateRadio(boolean radio) {
+        if (!Objects.equals(isRadio.getValue(), radio)) {
+            isRadio.postValue(radio);
+        }
     }
 
     public void update(String songId, boolean playing) {
@@ -42,5 +54,6 @@ public class PlaybackViewModel extends ViewModel {
         currentSongId.postValue(null);
         currentMediaItemIndex.postValue(-1);
         isPlaying.postValue(false);
+        isRadio.postValue(false);
     }
 }

@@ -22,12 +22,16 @@ import com.eddyizm.tempus.interfaces.MediaIndexCallback;
 import com.eddyizm.tempus.model.Chronology;
 import com.eddyizm.tempus.model.Queue;
 import com.eddyizm.tempus.repository.ChronologyRepository;
+import com.eddyizm.tempus.App;
+import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.repository.QueueRepository;
+import com.eddyizm.tempus.repository.SimilarRadio;
 import com.eddyizm.tempus.repository.SongRepository;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.InternetRadioStation;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MappingUtil;
+import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.ConnectionUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
@@ -92,6 +96,7 @@ public class MediaManager {
                                 boolean playing = player.isPlaying();
 
                                 playbackViewModel.update(mediaId, itemIndex, playing);
+                                playbackViewModel.updateRadio(QueueSections.isRadio(player.getCurrentMediaItem()));
                             }
                         }
                     });
@@ -102,6 +107,7 @@ public class MediaManager {
                     int itemIndex = browser.getCurrentMediaItemIndex();
                     boolean playing = browser.isPlaying();
                     playbackViewModel.update(mediaId, itemIndex, playing);
+                    playbackViewModel.updateRadio(QueueSections.isRadio(browser.getCurrentMediaItem()));
 
                     attachedBrowserRef = new WeakReference<>(browser);
                 } else {
@@ -111,6 +117,7 @@ public class MediaManager {
                     int itemIndex = browser.getCurrentMediaItemIndex();
                     boolean playing = browser.isPlaying();
                     playbackViewModel.update(mediaId, itemIndex, playing);
+                    playbackViewModel.updateRadio(QueueSections.isRadio(browser.getCurrentMediaItem()));
                 }
             }
 
@@ -219,19 +226,64 @@ public class MediaManager {
         startQueue(mediaBrowserListenableFuture, media, startIndex, 0L);
     }
 
+    /** Como startQueue, con el nombre del origen para la pantalla de cola ("Siguiente de: …"). */
+    @OptIn(markerClass = UnstableApi.class)
+    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, @Nullable String contextTitle) {
+        startQueue(mediaBrowserListenableFuture, media, startIndex, 0L, contextTitle);
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, long startPositionMs) {
+        startQueue(mediaBrowserListenableFuture, media, startIndex, startPositionMs, null);
+    }
+
     /**
      * Empieza un origen nuevo (álbum, playlist, lista...). El servicio lo coloca en
      * onSetMediaItems conservando lo añadido a mano y el modo aleatorio (QueueOps), y escribe
      * la copia en la base de datos.
      */
     @OptIn(markerClass = UnstableApi.class)
-    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, long startPositionMs) {
+    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, long startPositionMs, @Nullable String contextTitle) {
+        startQueue(mediaBrowserListenableFuture, media, startIndex, startPositionMs, contextTitle, null);
+    }
+
+    /**
+     * Radio de música parecida (SimilarRadio) desde una canción, un álbum o un artista. Desde
+     * una canción, [seedSong] suena primero. [onEmpty] se llama si no hay nada que reproducir.
+     */
+    @OptIn(markerClass = UnstableApi.class)
+    public static void startSimilarRadio(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture,
+                                         SimilarRadio.Seed seed,
+                                         @Nullable Child seedSong,
+                                         @Nullable Runnable onEmpty) {
+        if (mediaBrowserListenableFuture == null || seed == null) return;
+        SimilarRadio.first(seed, seedSong, Collections.emptySet(), songs -> {
+            List<Child> playable = new ArrayList<>(songs);
+            MusicUtil.ratingFilter(playable);
+            if (playable.isEmpty()) {
+                if (onEmpty != null) onEmpty.run();
+                return;
+            }
+            String title = App.getContext().getString(R.string.similar_radio_title,
+                    seed.getTitle() != null ? seed.getTitle() : "");
+            startQueue(mediaBrowserListenableFuture, playable, 0, 0L, title, seed.encode());
+        });
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    private static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, long startPositionMs, @Nullable String contextTitle, @Nullable String radioSeed) {
         if (mediaBrowserListenableFuture == null || media == null || media.isEmpty()) return;
         withBrowser(mediaBrowserListenableFuture, browser ->
                 // Map off the caller thread: getUri does a blocking DB lookup per song.
                 backgroundExecutor.execute(() -> {
-                    final List<MediaItem> items = MappingUtil.mapMediaItems(media);
+                    final List<MediaItem> items = new ArrayList<>(MappingUtil.mapMediaItems(media));
                     if (items.isEmpty()) return;
+                    if (contextTitle != null) {
+                        items.set(0, QueueSections.withContextTitle(items.get(0), contextTitle));
+                    }
+                    if (radioSeed != null) {
+                        items.set(0, QueueSections.withRadioSeed(items.get(0), radioSeed));
+                    }
                     final int start = Math.max(0, Math.min(startIndex, items.size() - 1));
                     new Handler(Looper.getMainLooper()).post(() -> {
                         browser.setMediaItems(items, start, startPositionMs);
@@ -305,6 +357,11 @@ public class MediaManager {
             return;
         }
         QueueOps.insertContext(player, MappingUtil.mapMediaItems(media));
+    }
+
+    /** Radio de música parecida desde lo que suena (lo hace el servicio, igual que desde la notificación). */
+    public static void instantMixFromCurrent(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
+        sendQueueCommand(mediaBrowserListenableFuture, Constants.CUSTOM_COMMAND_INSTANT_MIX_ON, Bundle.EMPTY);
     }
 
     /** Baraja una vez lo pendiente del origen, sin tocar lo añadido a mano. */
@@ -490,7 +547,9 @@ public class MediaManager {
             if (onComplete != null) onComplete.run();
             return;
         }
-        if (QueueSections.isRadio(mediaItem)) {
+        // Las radios por internet no se amplían, y la radio de música parecida se amplía sola
+        // desde su semilla (BaseMediaService.maybeExtendSimilarRadio).
+        if (QueueSections.isRadio(mediaItem) || Preferences.getSimilarRadioSeed() != null) {
             if (onComplete != null) onComplete.run();
             return;
         }

@@ -33,7 +33,9 @@ import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import com.eddyizm.tempus.App
+import com.eddyizm.tempus.R
 import com.eddyizm.tempus.repository.QueueRepository
+import com.eddyizm.tempus.repository.SimilarRadio
 import com.eddyizm.tempus.subsonic.base.ApiResponse
 import com.eddyizm.tempus.subsonic.utils.CacheUtil
 import com.eddyizm.tempus.ui.activity.MainActivity
@@ -374,6 +376,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 }
 
                 QueuePreloader.preload(this@BaseMediaService, player)
+                maybeExtendSimilarRadio(player)
             }
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -649,22 +652,70 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         }
     }
 
+    /**
+     * Mezcla instantánea desde lo que suena (botón del reproductor, notificación y Android Auto):
+     * empieza una radio de música parecida con la canción actual como semilla, sin volver a
+     * ponerla. Lo pendiente del origen se sustituye; lo añadido a mano se conserva.
+     */
     open fun onInstantMix(session: MediaSession, onComplete: Runnable? = null) {
         val player = session.player
         val currentMediaItem = player.currentMediaItem
         val currentIndex = player.currentMediaItemIndex
-        val lastIndex = player.mediaItemCount - 1
-        // Lo añadido a mano se conserva; se sustituye el resto del origen.
-        val firstContext = currentIndex + 1 + QueueSections.manualCountAfterCurrent(player)
+        if (currentMediaItem == null || currentIndex == C.INDEX_UNSET || QueueSections.isRadio(currentMediaItem)) {
+            onComplete?.run()
+            return
+        }
+        val extras = currentMediaItem.mediaMetadata.extras
+        val title = currentMediaItem.mediaMetadata.title?.toString()
+        val seed = SimilarRadio.Seed(Constants.SeedType.TRACK, currentMediaItem.mediaId, extras?.getString("artistId"), title)
 
-        if (currentIndex >= 0 && firstContext <= lastIndex) {
+        val lastIndex = player.mediaItemCount - 1
+        val firstContext = currentIndex + 1 + QueueSections.manualCountAfterCurrent(player)
+        if (firstContext <= lastIndex) {
             Log.d(TAG, "onInstantMix: remove range from $firstContext to $lastIndex")
             MediaManager.removeRange(this, firstContext, lastIndex + 1)
         }
 
-        Log.d(TAG, "onInstantMix: start Continuous Play with $currentMediaItem")
-        MediaManager.continuousPlay(currentMediaItem, this) {
-            Handler(Looper.getMainLooper()).post { onComplete?.run() }
+        Preferences.setLastInstantMix()
+        Preferences.setSimilarRadioSeed(seed.encode())
+        Preferences.setQueueContextTitle(getString(R.string.similar_radio_title, title ?: ""))
+        MediaManager.continuousPlayIsRunning.set(true)
+        val items = QueueSections.itemsOf(player)
+        val exclude = items.mapTo(HashSet()) { it.mediaId }
+        SimilarRadio.next(seed, exclude, extras?.getString("artistId")) { songs ->
+            MediaManager.continuousPlayIsRunning.set(false)
+            if (!serviceDestroyed && songs.isNotEmpty()) {
+                QueueOps.appendContext(player, MappingUtil.mapMediaItems(songs))
+            }
+            onComplete?.run()
+        }
+    }
+
+    private var similarRadioExtending = false
+
+    /** Con la radio de música parecida activa, pide otra tanda desde la semilla al quedar pocas. */
+    private fun maybeExtendSimilarRadio(player: Player) {
+        val encoded = Preferences.getSimilarRadioSeed() ?: return
+        val seed = SimilarRadio.Seed.decode(encoded) ?: return
+        if (similarRadioExtending) return
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET || QueueSections.isRadio(player.currentMediaItem)) return
+        if (player.mediaItemCount - 1 - current > SimilarRadio.EXTEND_WHEN_LEFT) return
+
+        // Como la reproducción continua: conserva solo las últimas canciones escuchadas.
+        val firstToKeep = current - Preferences.getNumberOfTracksKeepInQueue()
+        if (firstToKeep > 0) player.removeMediaItems(0, firstToKeep)
+
+        val items = QueueSections.itemsOf(player)
+        val exclude = items.mapTo(HashSet()) { it.mediaId }
+        val lastArtist = items.lastOrNull()?.mediaMetadata?.extras?.getString("artistId")
+        similarRadioExtending = true
+        SimilarRadio.next(seed, exclude, lastArtist) { songs ->
+            similarRadioExtending = false
+            if (serviceDestroyed || songs.isEmpty()) return@next
+            if (Preferences.getSimilarRadioSeed() != encoded) return@next
+            Log.d(TAG, "Radio de música parecida: ${songs.size} canciones más")
+            QueueOps.appendContext(player, MappingUtil.mapMediaItems(songs))
         }
     }
 

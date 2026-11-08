@@ -8,6 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
 import com.eddyizm.tempus.util.MappingUtil
+import com.eddyizm.tempus.util.Preferences
 import kotlin.random.Random
 
 /**
@@ -64,6 +65,13 @@ object QueueOps {
         }
         val index = current + 1 + QueueSections.manualCountAfterCurrent(player)
         player.addMediaItems(index.coerceAtMost(player.mediaItemCount), tagged)
+    }
+
+    /** Añade al final como parte del origen (ampliación de la radio de música parecida). */
+    @JvmStatic
+    fun appendContext(player: Player, items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        player.addMediaItems(QueueSections.tagContext(items, QueueSections.maxCtxPos(player) + 1))
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -150,6 +158,9 @@ object QueueOps {
         context: List<MediaItem>,
         startIndex: Int
     ): Pair<List<MediaItem>, Int> {
+        Preferences.setQueueContextTitle(QueueSections.contextTitleOf(context))
+        // Un origen nuevo termina la radio de música parecida salvo que sea otra radio.
+        Preferences.setSimilarRadioSeed(QueueSections.radioSeedOf(context))
         val tagged = QueueSections.tagContext(context)
         val manual = retainedManual(player)
         return QueueSections.arrangeNewContext(tagged, startIndex, manual, player.shuffleModeEnabled)

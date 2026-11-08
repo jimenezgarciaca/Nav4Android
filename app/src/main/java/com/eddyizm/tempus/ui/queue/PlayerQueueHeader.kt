@@ -44,7 +44,9 @@ fun PlayerQueueHeader(
     onSaveToPlaylist: () -> Unit,
     onDownloadAll: () -> Unit,
     onLoadSavedQueue: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isRadioPlaying: Boolean = false,
+    onResumeSongQueue: () -> Unit = {}
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -62,7 +64,9 @@ fun PlayerQueueHeader(
         minutes > 0 -> pluralStringResource(R.plurals.player_queue_duration_minutes, minutes.toInt(), minutes.toInt())
         else -> pluralStringResource(R.plurals.player_queue_duration_seconds, seconds.toInt(), seconds.toInt())
     }
-    val subtitle = if (songCount > 0) {
+    val subtitle = if (isRadioPlaying) {
+        stringResource(R.string.player_queue_radio_playing)
+    } else if (songCount > 0) {
         "$countText • $durationText"
     } else {
         stringResource(R.string.player_queue_empty)
@@ -107,7 +111,7 @@ fun PlayerQueueHeader(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = if (isRadioPlaying) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -118,14 +122,16 @@ fun PlayerQueueHeader(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 FilledTonalButton(
-                    onClick = onClearUpcoming,
-                    enabled = upcomingSongsCount > 0,
+                    onClick = if (isRadioPlaying) onResumeSongQueue else onClearUpcoming,
+                    enabled = if (isRadioPlaying) songCount > 0 else upcomingSongsCount > 0,
                     shape = RoundedCornerShape(18.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     modifier = Modifier.height(36.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.player_queue_clear),
+                        text = stringResource(
+                            if (isRadioPlaying) R.string.player_queue_resume_songs else R.string.player_queue_clear
+                        ),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }

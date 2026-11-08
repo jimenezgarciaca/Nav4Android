@@ -302,6 +302,7 @@ open class BaseSessionCallback(
                 .add(SessionCommand(Constants.CUSTOM_COMMAND_QUEUE_MOVE, Bundle.EMPTY))
                 .add(SessionCommand(Constants.CUSTOM_COMMAND_QUEUE_SHUFFLE_UPCOMING, Bundle.EMPTY))
                 .add(SessionCommand(Constants.CUSTOM_COMMAND_RESUME_SONG_QUEUE, Bundle.EMPTY))
+                .add(SessionCommand(Constants.CUSTOM_COMMAND_INSTANT_MIX_ON, Bundle.EMPTY))
                 .build()
 
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session)

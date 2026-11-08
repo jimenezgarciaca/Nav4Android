@@ -29,6 +29,8 @@ import kotlin.random.Random
 object QueueSections {
     const val EXTRA_SECTION = "nav4_section"
     const val EXTRA_CTX_POS = "nav4_ctx_pos"
+    const val EXTRA_CTX_TITLE = "nav4_ctx_title"
+    const val EXTRA_RADIO_SEED = "nav4_radio_seed"
     const val SECTION_MANUAL = "manual"
     const val SECTION_CONTEXT = "ctx"
 
@@ -72,6 +74,50 @@ object QueueSections {
     @JvmStatic
     fun tagContext(items: List<MediaItem>, firstPos: Int = 0): List<MediaItem> =
         items.mapIndexed { i, item -> tag(item, false, firstPos + i) }
+
+    /** Marca el nombre del origen en un elemento; el servicio lo guarda al colocar el origen. */
+    @JvmStatic
+    fun withContextTitle(item: MediaItem, title: String): MediaItem {
+        val extras = item.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()
+        extras.putString(EXTRA_CTX_TITLE, title)
+        return item.buildUpon()
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
+    /** Marca el origen como radio de música parecida (SimilarRadio.Seed codificada). */
+    @JvmStatic
+    fun withRadioSeed(item: MediaItem, seed: String): MediaItem {
+        val extras = item.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()
+        extras.putString(EXTRA_RADIO_SEED, seed)
+        return item.buildUpon()
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
+    @JvmStatic
+    fun radioSeedOf(items: List<MediaItem>): String? =
+        items.firstNotNullOfOrNull { it.mediaMetadata.extras?.getString(EXTRA_RADIO_SEED) }
+
+    /**
+     * Nombre del origen para "Siguiente de: …": el que trae la lista o, si todo es del mismo
+     * álbum o del mismo artista, ese álbum o artista. Null si no hay un nombre claro.
+     */
+    @JvmStatic
+    fun contextTitleOf(items: List<MediaItem>): String? {
+        items.firstNotNullOfOrNull { it.mediaMetadata.extras?.getString(EXTRA_CTX_TITLE) }?.let { return it }
+        if (items.isEmpty()) return null
+        val extras = items.map { it.mediaMetadata.extras }
+        val albumId = extras.first()?.getString("albumId")
+        if (albumId != null && extras.all { it?.getString("albumId") == albumId }) {
+            return extras.first()?.getString("album")
+        }
+        val artistId = extras.first()?.getString("artistId")
+        if (items.size > 1 && artistId != null && extras.all { it?.getString("artistId") == artistId }) {
+            return extras.first()?.getString("artist")
+        }
+        return null
+    }
 
     /** Copia las etiquetas de [from] a [to] (al volver a mapear un elemento, p. ej. al descargarse). */
     @JvmStatic

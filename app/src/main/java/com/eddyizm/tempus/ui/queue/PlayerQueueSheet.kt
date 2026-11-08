@@ -33,6 +33,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.eddyizm.tempus.model.Queue
+import com.eddyizm.tempus.service.QueueSections
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.Preferences
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -124,6 +126,9 @@ fun PlayerQueueSheet(
     currentSongId: String? = null,
     externalRefreshTrigger: Any? = null,
     onSheetReady: ((suspend () -> Unit)) -> Unit = {},
+    isRadioPlaying: Boolean = false,
+    contextTitle: String? = null,
+    onResumeSongQueue: () -> Unit = {},
 ) {
     if (!isOpen) return
 
@@ -150,7 +155,8 @@ fun PlayerQueueSheet(
             val stableId = if (occ == 0) child.id else "${child.id}#$occ"
             QueueSongItem(
                 stableId = stableId,
-                song = child
+                song = child,
+                manual = (child as? Queue)?.section == QueueSections.SECTION_MANUAL
             )
         }
     }
@@ -251,7 +257,9 @@ fun PlayerQueueSheet(
                     onShuffleUpcoming = { onShuffleUpcoming(currentRawSongs, effectiveCurrentIndex) },
                     onSaveToPlaylist = { onSaveToPlaylist(currentSongs.map { it.song }) },
                     onDownloadAll = { onDownloadAll(currentSongs.map { it.song }) },
-                    onLoadSavedQueue = onLoadSavedQueue
+                    onLoadSavedQueue = onLoadSavedQueue,
+                    isRadioPlaying = isRadioPlaying,
+                    onResumeSongQueue = onResumeSongQueue
                 )
 
                 PlayerQueueList(
@@ -283,7 +291,8 @@ fun PlayerQueueSheet(
                     onRemoveTrack = { removeIndex, _ ->
                         reorderedChildList = null
                         onRemoveTrack(removeIndex)
-                    }
+                    },
+                    contextTitle = contextTitle
                 )
             }
         }

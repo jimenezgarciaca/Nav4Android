@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.repository.SimilarRadio;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
@@ -311,16 +312,15 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             }
         }));
 
-        bind.artistPageRadioButton.setOnClickListener(v -> artistPageViewModel.getArtistInstantMix().observe(getViewLifecycleOwner(), new Observer<List<Child>>() {
-            @Override
-            public void onChanged(List<Child> songs) {
-                if (songs != null && !songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    activity.setBottomSheetInPeek(true);
-                    artistPageViewModel.getArtistInstantMix().removeObserver(this);
-                }
-            }
-        }));
+        bind.artistPageRadioButton.setOnClickListener(v -> {
+            ArtistID3 artist = artistPageViewModel.getArtist();
+            if (artist == null) return;
+            MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
+                    new SimilarRadio.Seed(Constants.SeedType.ARTIST, artist.getId(), artist.getId(), artist.getName()),
+                    null,
+                    null);
+            activity.setBottomSheetInPeek(true);
+        });
     }
 
     private static final long TOP_SONGS_TIMEOUT = 3000;
