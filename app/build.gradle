@@ -68,17 +68,37 @@ android {
         }
     }
 
+    // Clave de firma del fork: solo se configura si la integración continua
+    // (o el entorno local) define NAV4_KEYSTORE_FILE y las contraseñas.
+    def nav4Keystore = System.getenv("NAV4_KEYSTORE_FILE")
+    if (nav4Keystore) {
+        signingConfigs {
+            nav4 {
+                storeFile = file(nav4Keystore)
+                storePassword = System.getenv("NAV4_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NAV4_KEY_ALIAS")
+                keyPassword = System.getenv("NAV4_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             shrinkResources = true
             minifyEnabled = true
             debuggable = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (nav4Keystore) {
+                signingConfig = signingConfigs.nav4
+            }
         }
 
         debug {
             applicationIdSuffix = ".debug"
             debuggable = true
+            if (nav4Keystore) {
+                signingConfig = signingConfigs.nav4
+            }
         }
     }
 

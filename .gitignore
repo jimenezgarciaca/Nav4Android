@@ -25,3 +25,7 @@ app/degoogled/
 app/play/
 .agents/
 .kotlin
+
+# clave de firma del fork
+*.jks
+*.keystore
