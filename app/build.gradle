@@ -15,8 +15,11 @@ android {
         //noinspection OldTargetApi
         targetSdk = 37
 
-        versionCode 1
-        versionName '0.1.0'
+        // La integración continua numera cada compilación (NAV4_BUILD_NUMBER = run_number)
+        // para que cada APK publicado se instale encima del anterior.
+        def ciBuild = System.getenv("NAV4_BUILD_NUMBER")
+        versionCode ciBuild ? ciBuild.toInteger() : 1
+        versionName ciBuild ? "0.1.0-build${ciBuild}" : '0.1.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         javaCompileOptions {

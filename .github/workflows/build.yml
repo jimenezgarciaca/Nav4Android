@@ -1,8 +1,15 @@
 name: Build
 
 # Compila la variante tempus en cada push a cualquier rama y bajo demanda.
-# Si existen los secretos NAV4_*, firma con la clave del fork; si no, usa la
-# clave de depuración que genera el plugin de Android en el runner.
+#
+# En todas las ramas: APK de depuración (artefacto), APK de release (comprueba que
+# R8 no rompe la compilación) y pruebas unitarias.
+#
+# En main, si existen los secretos NAV4_*: publica el APK de release firmado con la
+# clave del fork como GitHub Release. El enlace estable para descargar la última es
+# https://github.com/<repo>/releases/latest/download/Nav4Android.apk
+# Sin secretos no se publica nada: un APK firmado con la clave temporal del runner no
+# se podría instalar encima del anterior.
 
 on:
   push:
@@ -17,9 +24,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      NAV4_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup JDK 21
         uses: actions/setup-java@v4
@@ -37,37 +50,80 @@ jobs:
           if [ -n "$NAV4_KEYSTORE_BASE64" ]; then
             echo "$NAV4_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nav4.jks"
             echo "NAV4_KEYSTORE_FILE=$RUNNER_TEMP/nav4.jks" >> "$GITHUB_ENV"
+            echo "NAV4_SIGNED=true" >> "$GITHUB_ENV"
             echo "Firmando con la clave del fork."
           else
-            echo "Sin secretos de firma: se usa la clave de depuración del runner."
+            echo "NAV4_SIGNED=false" >> "$GITHUB_ENV"
+            echo "::warning::Sin secretos de firma NAV4_*: no se publicará release."
           fi
 
-      - name: Build debug APK and run unit tests
+      - name: Build APKs and run unit tests
         env:
           NAV4_KEYSTORE_PASSWORD: ${{ secrets.NAV4_KEYSTORE_PASSWORD }}
           NAV4_KEY_ALIAS: ${{ secrets.NAV4_KEY_ALIAS }}
           NAV4_KEY_PASSWORD: ${{ secrets.NAV4_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleTempusDebug testTempusDebugUnitTest
+          ./gradlew --no-daemon --stacktrace \
+            assembleTempusDebug assembleTempusRelease testTempusDebugUnitTest
 
-      - name: Collect APK
+      - name: Collect APKs
         run: |
           echo "APK generados:"
           find app/build/outputs -name '*.apk' -print
-          apk=$(find app/build/outputs -name '*universal*.apk' | head -n 1)
-          if [ -z "$apk" ]; then apk=$(find app/build/outputs -name '*.apk' | head -n 1); fi
-          if [ -z "$apk" ]; then echo "No se ha generado ningún APK"; exit 1; fi
-          mkdir -p dist
-          cp "$apk" "dist/Nav4Android-debug-${{ github.run_number }}.apk"
+          debug=$(find app/build/outputs -name '*universal-debug*.apk' | head -n 1)
+          release=$(find app/build/outputs -name '*universal-release*.apk' | head -n 1)
+          if [ -z "$debug" ] || [ -z "$release" ]; then echo "Falta algún APK universal"; exit 1; fi
+          mkdir -p dist/debug dist/release
+          cp "$debug" "dist/debug/Nav4Android-debug-$NAV4_BUILD_NUMBER.apk"
+          cp "$release" dist/release/Nav4Android.apk
+          (cd dist/release && sha256sum Nav4Android.apk > Nav4Android.apk.sha256)
 
-      - name: Upload APK
+      - name: Show permissions and components
+        run: |
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort | tail -n 1)
+          echo "== Permisos del APK de release =="
+          "$aapt2" dump permissions dist/release/Nav4Android.apk
+          manifest=$(find app/build/intermediates -path '*tempusRelease*' -name AndroidManifest.xml \
+            | grep -i merged | head -n 1)
+          echo "== Componentes del manifiesto fusionado ($manifest) =="
+          grep -nE '<(service|receiver|provider|activity) |android:exported|android:permission=' "$manifest" || true
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: Nav4Android-debug-${{ github.run_number }}
-          path: dist/*.apk
+          path: dist/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && env.NAV4_SIGNED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-$NAV4_BUILD_NUMBER"
+          previous=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+          {
+            echo "Versión 0.1.0-build$NAV4_BUILD_NUMBER (versionCode $NAV4_BUILD_NUMBER), commit ${GITHUB_SHA::8}."
+            echo
+            if [ -n "$previous" ] && git rev-parse -q --verify "refs/tags/$previous" >/dev/null; then
+              echo "Cambios desde $previous:"
+              echo
+              git log --no-merges --format='- %s' "$previous..$GITHUB_SHA"
+            else
+              echo "Últimos cambios:"
+              echo
+              git log --no-merges --format='- %s' -n 20 "$GITHUB_SHA"
+            fi
+          } > notes.md
+          gh release create "$tag" dist/release/Nav4Android.apk dist/release/Nav4Android.apk.sha256 \
+            --target "$GITHUB_SHA" --title "Nav4Android build $NAV4_BUILD_NUMBER" \
+            --notes-file notes.md --latest
+          # Conserva las 10 releases más recientes.
+          gh release list --limit 100 --json tagName --jq '.[10:][].tagName' | while read -r old; do
+            gh release delete "$old" --yes --cleanup-tag
+          done
 
       - name: Upload test reports
         if: failure()
