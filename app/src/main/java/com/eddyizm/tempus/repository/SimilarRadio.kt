@@ -51,6 +51,11 @@ object SimilarRadio {
         companion object {
             private const val SEP = "\u001F"
 
+            /** Null si falta el id (así la llamada desde Java no falla con un modelo incompleto). */
+            @JvmStatic
+            fun of(type: SeedType, id: String?, artistId: String?, title: String?): Seed? =
+                if (id.isNullOrEmpty()) null else Seed(type, id, artistId, title)
+
             @JvmStatic
             fun decode(value: String?): Seed? {
                 if (value.isNullOrEmpty()) return null

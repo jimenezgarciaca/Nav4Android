@@ -316,7 +316,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             ArtistID3 artist = artistPageViewModel.getArtist();
             if (artist == null) return;
             MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
-                    new SimilarRadio.Seed(Constants.SeedType.ARTIST, artist.getId(), artist.getId(), artist.getName()),
+                    SimilarRadio.Seed.of(Constants.SeedType.ARTIST, artist.getId(), artist.getId(), artist.getName()),
                     null,
                     null);
             activity.setBottomSheetInPeek(true);

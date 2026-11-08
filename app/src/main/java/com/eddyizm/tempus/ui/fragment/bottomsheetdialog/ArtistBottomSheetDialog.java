@@ -113,7 +113,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
 
             MediaManager.startSimilarRadio(activityBrowserFuture,
-                    new SimilarRadio.Seed(Constants.SeedType.ARTIST, artist.getId(), artist.getId(), artist.getName()),
+                    SimilarRadio.Seed.of(Constants.SeedType.ARTIST, artist.getId(), artist.getId(), artist.getName()),
                     null,
                     null);
             activity.setBottomSheetInPeek(true);

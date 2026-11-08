@@ -171,7 +171,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
 
             MediaManager.startSimilarRadio(activityBrowserFuture,
-                    new SimilarRadio.Seed(Constants.SeedType.TRACK, song.getId(), song.getArtistId(), song.getTitle()),
+                    SimilarRadio.Seed.of(Constants.SeedType.TRACK, song.getId(), song.getArtistId(), song.getTitle()),
                     song,
                     null);
             activity.setBottomSheetInPeek(true);

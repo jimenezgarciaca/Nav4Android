@@ -1322,7 +1322,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             if (mediaBrowserListenableFuture != null) {
                 Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
                 MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
-                        new SimilarRadio.Seed(Constants.SeedType.TRACK, track.getId(), track.getArtistId(), track.getTitle()),
+                        SimilarRadio.Seed.of(Constants.SeedType.TRACK, track.getId(), track.getArtistId(), track.getTitle()),
                         track,
                         null);
             }
@@ -1364,7 +1364,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                 ArtistID3 mixArtist = bundle.getParcelable(Constants.ARTIST_OBJECT);
                 if (mixArtist != null) {
                     MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
-                            new SimilarRadio.Seed(Constants.SeedType.ARTIST, mixArtist.getId(), mixArtist.getId(), mixArtist.getName()),
+                            SimilarRadio.Seed.of(Constants.SeedType.ARTIST, mixArtist.getId(), mixArtist.getId(), mixArtist.getName()),
                             null,
                             null);
                     activity.setBottomSheetInPeek(true);
