@@ -2,6 +2,8 @@ package com.eddyizm.tempus.ui.login
 
 import com.eddyizm.tempus.util.Preferences
 import com.eddyizm.tempus.util.CredentialCipher
+import com.eddyizm.tempus.util.LocalNetworkUtil
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -10,6 +12,7 @@ import android.view.ViewGroup
 import android.webkit.URLUtil
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
@@ -40,6 +43,12 @@ class LoginServerFragment : Fragment() {
     private lateinit var serverList: List<Server>
     private var selectedServerPosition: Int = 0
     private var isInitialSyncDone = false
+
+    // Con el servidor en la red local (Android 17+) se pide el permiso antes de probar la conexión;
+    // si se deniega, la prueba se hace igualmente y mostrará el error de red.
+    private val localNetworkPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> runConnectionTest() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -414,6 +423,16 @@ class LoginServerFragment : Fragment() {
     }
 
     private fun testConnection() {
+        val server = serverList[selectedServerPosition]
+        if (LocalNetworkUtil.needsPermission(requireContext(), server.address, server.localAddress)) {
+            localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            return
+        }
+        runConnectionTest()
+    }
+
+    private fun runConnectionTest() {
+        val binding = _binding ?: return
         binding.testButton.isEnabled = false
         Toast.makeText(
             context,

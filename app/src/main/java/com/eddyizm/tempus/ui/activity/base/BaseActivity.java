@@ -13,7 +13,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.offline.Download;
+import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadService;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
@@ -22,11 +25,10 @@ import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.service.DownloaderService;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.dialog.BatteryOptimizationDialog;
+import com.eddyizm.tempus.util.DownloadUtil;
+import com.eddyizm.tempus.util.LocalNetworkUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.google.common.util.concurrent.ListenableFuture;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @UnstableApi
 public class BaseActivity extends AppCompatActivity {
@@ -34,6 +36,7 @@ public class BaseActivity extends AppCompatActivity {
 
     private String themeSignature = "";
     private boolean localNetworkRequestOpen = false;
+    private boolean downloadListenerRegistered = false;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
@@ -62,6 +65,22 @@ public class BaseActivity extends AppCompatActivity {
         if (!ThemeHelper.themeSignature().equals(themeSignature)) {
             ActivityCompat.recreate(this);
         }
+        if (shouldAskNotificationPermission()) {
+            DownloadUtil.getDownloadManager(this).addListener(downloadListener);
+            downloadListenerRegistered = true;
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        unregisterDownloadListener();
+        super.onPause();
+    }
+
+    private void unregisterDownloadListener() {
+        if (!downloadListenerRegistered) return;
+        downloadListenerRegistered = false;
+        DownloadUtil.getDownloadManager(this).removeListener(downloadListener);
     }
 
     @Override
@@ -72,31 +91,45 @@ public class BaseActivity extends AppCompatActivity {
 
     private void checkBatteryOptimization() {
         if (detectBatteryOptimization() && Preferences.askForOptimization()) {
+            // Se muestra una sola vez; después se puede cambiar desde los ajustes del sistema.
+            Preferences.dontAskForOptimization();
             showBatteryOptimizationDialog();
         }
     }
 
     private void checkPermission() {
-        // One request for everything, since Android refuses a second request while the first is still open.
-        List<String> missing = new ArrayList<>();
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                missing.add(Manifest.permission.POST_NOTIFICATIONS);
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
-                missing.add(Manifest.permission.ACCESS_LOCAL_NETWORK);
-            }
-        }
-
-        if (!missing.isEmpty()) {
-            ActivityCompat.requestPermissions(this, missing.toArray(new String[0]), 101);
+        // Al arrancar solo se pide el permiso de red local (Android 17+), y solo si el servidor
+        // está en la red local. El de notificaciones se pide al empezar la primera descarga:
+        // la notificación de reproducción no lo necesita.
+        if (LocalNetworkUtil.needsPermission(this, Preferences.getServer(), Preferences.getLocalAddress())) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_LOCAL_NETWORK}, 101);
             // Set after the call, since a recreate's repeat request is refused inside it with empty arrays while the first is still open.
-            localNetworkRequestOpen = missing.contains(Manifest.permission.ACCESS_LOCAL_NETWORK);
+            localNetworkRequestOpen = true;
         }
+    }
+
+    private final DownloadManager.Listener downloadListener = new DownloadManager.Listener() {
+        @Override
+        public void onDownloadChanged(@NonNull DownloadManager downloadManager, @NonNull Download download, @Nullable Exception finalException) {
+            if (download.state == Download.STATE_QUEUED || download.state == Download.STATE_DOWNLOADING) {
+                runOnUiThread(BaseActivity.this::askNotificationPermission);
+            }
+        }
+    };
+
+    private boolean shouldAskNotificationPermission() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && !Preferences.wasNotificationPermissionAsked()
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    // Una sola vez por instalación, para avisar del progreso y del final de las descargas.
+    private void askNotificationPermission() {
+        if (!shouldAskNotificationPermission() || localNetworkRequestOpen) return;
+        if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
+        Preferences.setNotificationPermissionAsked();
+        unregisterDownloadListener();
+        ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 102);
     }
 
     @Override
