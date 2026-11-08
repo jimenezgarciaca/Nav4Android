@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import com.eddyizm.tempus.service.QueueSections.Kind
 import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.Preferences
 import kotlin.random.Random
@@ -19,6 +20,8 @@ import kotlin.random.Random
 object QueueOps {
     private const val TAG = "QueueOps"
 
+    private val kind: (MediaItem) -> Kind = { QueueSections.kindOf(it) }
+
     // ─────────────────────────────────────────────────────────────
     // Añadir
     // ─────────────────────────────────────────────────────────────
@@ -26,44 +29,58 @@ object QueueOps {
     /** "Reproducir a continuación": justo detrás del actual, como añadido a mano. */
     @JvmStatic
     fun playNext(player: Player, items: List<MediaItem>) {
-        if (items.isEmpty()) return
-        val tagged = QueueSections.tagManual(items)
-        val current = player.currentMediaItemIndex
-        if (current == C.INDEX_UNSET || player.mediaItemCount == 0) {
-            player.addMediaItems(tagged)
-        } else {
-            player.addMediaItems(current + 1, tagged)
-        }
+        addManual(player, items, playNext = true)
     }
 
     /** "Añadir a la cola": al final de lo añadido a mano, antes del resto del origen. */
     @JvmStatic
     fun addToQueue(player: Player, items: List<MediaItem>) {
+        addManual(player, items, playNext = false)
+    }
+
+    private fun addManual(player: Player, items: List<MediaItem>, playNext: Boolean) {
         if (items.isEmpty()) return
+        // Con una radio sonando, lo añadido va a la cola de canciones guardada, no detrás de la emisora.
+        if (QueueSections.isRadio(player.currentMediaItem)) {
+            RadioQueueHolder.addManual(items, playNext)
+            return
+        }
         val tagged = QueueSections.tagManual(items)
         val current = player.currentMediaItemIndex
         if (current == C.INDEX_UNSET || player.mediaItemCount == 0) {
+            // Cola vacía: no hay origen, así que tampoco radio de música parecida que ampliar.
+            Preferences.setSimilarRadioSeed(null)
+            Preferences.setQueueContextTitle(null)
             player.addMediaItems(tagged)
             return
         }
-        val index = current + 1 + QueueSections.manualCountAfterCurrent(player)
+        val index = if (playNext) current + 1 else
+            QueueSections.addToQueueIndex(QueueSections.itemsOf(player), current, kind)
         player.addMediaItems(index.coerceAtMost(player.mediaItemCount), tagged)
     }
 
     /**
-     * Amplía el origen (mezclas, reproducción continua): detrás de lo añadido a mano y como
-     * parte del origen.
+     * Amplía el origen detrás de lo añadido a mano (mezcla instantánea, reproducción continua).
+     * Las posiciones se intercalan detrás de la canción del origen que suena, para que al quitar
+     * el aleatorio sigan en ese sitio.
      */
     @JvmStatic
     fun insertContext(player: Player, items: List<MediaItem>) {
         if (items.isEmpty()) return
-        val tagged = QueueSections.tagContext(items, QueueSections.maxCtxPos(player) + 1)
         val current = player.currentMediaItemIndex
         if (current == C.INDEX_UNSET || player.mediaItemCount == 0) {
-            player.addMediaItems(tagged)
+            player.addMediaItems(QueueSections.tagContext(items))
             return
         }
-        val index = current + 1 + QueueSections.manualCountAfterCurrent(player)
+        val list = QueueSections.itemsOf(player)
+        val anchor = list.subList(0, current + 1).lastOrNull { kind(it) == Kind.CONTEXT }
+            ?.let { QueueSections.ctxPosOf(it) } ?: -1
+        val tagged = if (anchor >= 0 && items.size < QueueSections.POS_GAP) {
+            items.mapIndexed { i, item -> QueueSections.tag(item, Kind.CONTEXT, anchor + 1 + i) }
+        } else {
+            QueueSections.tagContext(items, QueueSections.nextContextIndex(player))
+        }
+        val index = QueueSections.addToQueueIndex(list, current, kind)
         player.addMediaItems(index.coerceAtMost(player.mediaItemCount), tagged)
     }
 
@@ -71,7 +88,7 @@ object QueueOps {
     @JvmStatic
     fun appendContext(player: Player, items: List<MediaItem>) {
         if (items.isEmpty()) return
-        player.addMediaItems(QueueSections.tagContext(items, QueueSections.maxCtxPos(player) + 1))
+        player.addMediaItems(QueueSections.tagContext(items, QueueSections.nextContextIndex(player)))
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -94,18 +111,21 @@ object QueueOps {
         val count = player.mediaItemCount
         if (from !in 0 until count || to !in 0 until count || from == to) return
         val moved = player.getMediaItemAt(from)
-        val wasManual = QueueSections.isManual(moved)
+        val movedKind = kind(moved)
+        val wasManual = movedKind == Kind.MANUAL
         val isCurrent = from == player.currentMediaItemIndex
         player.moveMediaItem(from, to)
-        if (isCurrent) return
-
-        val items = QueueSections.itemsOf(player)
-        val current = player.currentMediaItemIndex
-        val manual = QueueSections.manualAfterMove(items, current, to, wasManual) { QueueSections.isManual(it) }
-        if (manual != wasManual) {
-            val ctxPos = if (manual) -1 else QueueSections.maxCtxPos(player) + 1
-            player.replaceMediaItem(to, QueueSections.tag(player.getMediaItemAt(to), manual, ctxPos))
+        if (!isCurrent) {
+            val items = QueueSections.itemsOf(player)
+            val current = player.currentMediaItemIndex
+            val manual = QueueSections.manualAfterMove(items, current, to, wasManual, kind)
+            if (manual != wasManual) {
+                val newKind = if (manual) Kind.MANUAL else Kind.CONTEXT
+                val ctxPos = if (manual) -1 else QueueSections.nextContextIndex(player) * QueueSections.POS_GAP
+                player.replaceMediaItem(to, QueueSections.tag(player.getMediaItemAt(to), newKind, ctxPos))
+            }
         }
+        normalize(player)
     }
 
     /** Vacía todo lo pendiente sin cortar lo que suena. */
@@ -129,6 +149,38 @@ object QueueOps {
         player.replaceMediaItems(start, end, upcoming)
     }
 
+    /**
+     * Restablece la invariante tras un cambio de pista o un movimiento: lo añadido a mano
+     * pendiente vuelve a quedar seguido justo detrás de lo que suena. Solo en el servicio.
+     */
+    @JvmStatic
+    fun normalize(player: Player) {
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET || QueueSections.isRadio(player.currentMediaItem)) return
+        val moves = QueueSections.normalizeMoves(QueueSections.itemsOf(player), current, kind)
+        moves.forEach { (from, to) -> player.moveMediaItem(from, to) }
+        if (moves.isNotEmpty()) Log.d(TAG, "normalize: ${moves.size} movimiento(s)")
+    }
+
+    /**
+     * Lo añadido a mano que ya ha sonado deja de estar pendiente. Se marca al dejar de sonar,
+     * no al empezar, para no sustituir el elemento que está reproduciéndose.
+     */
+    @JvmStatic
+    fun markPlayed(player: Player, item: MediaItem, lastIndex: Int) {
+        val current = player.currentMediaItemIndex
+        var index = (0 until player.mediaItemCount).firstOrNull { it != current && player.getMediaItemAt(it) === item }
+        // El elemento pudo sustituirse mientras sonaba (p. ej. al marcarlo como favorito).
+        if (index == null && lastIndex in 0 until player.mediaItemCount && lastIndex != current &&
+            player.getMediaItemAt(lastIndex).mediaId == item.mediaId) {
+            index = lastIndex
+        }
+        if (index == null) return
+        val target = player.getMediaItemAt(index)
+        if (!QueueSections.isManual(target)) return
+        player.replaceMediaItem(index, QueueSections.tag(target, Kind.PLAYED, QueueSections.ctxPosOf(target)))
+    }
+
     // ─────────────────────────────────────────────────────────────
     // Origen nuevo
     // ─────────────────────────────────────────────────────────────
@@ -145,7 +197,7 @@ object QueueOps {
         } else {
             Pair(QueueSections.itemsOf(player), player.currentMediaItemIndex)
         }
-        return QueueSections.pendingManual(items, current) { QueueSections.isManual(it) }
+        return QueueSections.pendingManual(items, current, kind)
     }
 
     /**
@@ -204,9 +256,9 @@ object QueueOps {
         if (items.any { QueueSections.isRadio(it) }) return
 
         val (arranged, newCurrent) = if (enabled) {
-            Pair(QueueSections.shuffleOn(items, current, { QueueSections.isManual(it) }, Random.Default), 0)
+            Pair(QueueSections.shuffleOn(items, current, kind, Random.Default), 0)
         } else {
-            QueueSections.shuffleOff(items, current, { QueueSections.isManual(it) }, { QueueSections.ctxPosOf(it) })
+            QueueSections.shuffleOff(items, current, kind) { QueueSections.ctxPosOf(it) }
         }
         replaceAround(player, current, arranged, newCurrent)
         Log.d(TAG, "aleatorio ${if (enabled) "activado" else "desactivado"}: ${arranged.size} elementos")

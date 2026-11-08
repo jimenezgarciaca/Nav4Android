@@ -284,6 +284,10 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         }.start()
     }
 
+    // Elemento que sonaba antes del último cambio de pista (ver onMediaItemTransition).
+    private var lastCurrentItem: MediaItem? = null
+    private var lastCurrentIndex = C.INDEX_UNSET
+
     private var lastRadioArtist: String? = null
     private var lastRadioTitle: String? = null
 
@@ -375,6 +379,18 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     scheduleRadioHeaderChecks()
                 } else if (mediaType != Constants.MEDIA_TYPE_RADIO) {
                     stopRadioHeaderChecks()
+                }
+
+                // Cola en tres partes: lo añadido a mano que acaba de sonar deja de estar
+                // pendiente, y lo pendiente vuelve a quedar justo detrás de lo actual (tras
+                // "anterior" o al saltar a otra canción).
+                val previous = lastCurrentItem
+                if (previous != null && previous !== mediaItem) QueueOps.markPlayed(player, previous, lastCurrentIndex)
+                QueueOps.normalize(player)
+                lastCurrentItem = player.currentMediaItem
+                lastCurrentIndex = player.currentMediaItemIndex
+                if (!QueueSections.isRadio(player.currentMediaItem)) {
+                    RadioQueueHolder.updatePosition(player.currentMediaItemIndex, player.currentPosition)
                 }
 
                 QueuePreloader.preload(this@BaseMediaService, player)
@@ -678,15 +694,19 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             MediaManager.removeRange(this, firstContext, lastIndex + 1)
         }
 
+        val encoded = seed.encode()
         Preferences.setLastInstantMix()
-        Preferences.setSimilarRadioSeed(seed.encode())
+        Preferences.setSimilarRadioSeed(encoded)
         Preferences.setQueueContextTitle(getString(R.string.similar_radio_title, title ?: ""))
         MediaManager.continuousPlayIsRunning.set(true)
+        // Mientras llega la primera tanda no se pide otra desde maybeExtendSimilarRadio.
+        similarRadioExtending = true
         val items = QueueSections.itemsOf(player)
         val exclude = items.mapTo(HashSet()) { it.mediaId }
         SimilarRadio.next(seed, exclude, extras?.getString("artistId")) { songs ->
             MediaManager.continuousPlayIsRunning.set(false)
-            if (!serviceDestroyed && songs.isNotEmpty()) {
+            similarRadioExtending = false
+            if (!serviceDestroyed && songs.isNotEmpty() && Preferences.getSimilarRadioSeed() == encoded) {
                 QueueOps.appendContext(player, MappingUtil.mapMediaItems(songs))
             }
             onComplete?.run()

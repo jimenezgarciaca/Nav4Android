@@ -174,12 +174,23 @@ class PlayerQueueBridge @JvmOverloads constructor(
                                         mediaBrowser.play()
                                     }
                                 } else {
-                                    if (clickedIndex in 0 until mediaBrowser.mediaItemCount &&
+                                    // La lista en pantalla puede ir un instante por detrás del
+                                    // reproductor: se busca la canción por id cerca del índice pulsado
+                                    // en lugar de volver a cargar la cola (duplicaría lo añadido a mano).
+                                    val count = mediaBrowser.mediaItemCount
+                                    val target = if (clickedIndex in 0 until count &&
                                         mediaBrowser.getMediaItemAt(clickedIndex).mediaId == clickedSong.id
                                     ) {
-                                        mediaBrowser.seekTo(clickedIndex, 0)
-                                        mediaBrowser.play()
+                                        clickedIndex
                                     } else {
+                                        (0 until count)
+                                            .filter { mediaBrowser.getMediaItemAt(it).mediaId == clickedSong.id }
+                                            .minByOrNull { kotlin.math.abs(it - clickedIndex) } ?: -1
+                                    }
+                                    if (target >= 0) {
+                                        mediaBrowser.seekTo(target, 0)
+                                        mediaBrowser.play()
+                                    } else if (count == 0) {
                                         MediaManager.startQueue(browserFuture, currentSnapshot, clickedIndex)
                                     }
                                 }

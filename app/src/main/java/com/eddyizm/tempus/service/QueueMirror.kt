@@ -9,7 +9,7 @@ import com.eddyizm.tempus.repository.QueueRepository
  * cola: la pantalla de cola, la restauración al arrancar y la sincronización con el servidor
  * leen esta copia, que así no se separa de lo que suena.
  *
- * No escribe mientras suena una radio, para que la cola de canciones se conserve.
+ * Mientras suena una radio escribe la cola de canciones guardada (RadioQueueHolder), no la emisora.
  */
 class QueueMirror(private val player: Player, private val handler: Handler) {
     private var hadItems = false
@@ -37,7 +37,12 @@ class QueueMirror(private val player: Player, private val handler: Handler) {
     private fun write() {
         pending = false
         val items = QueueSections.itemsOf(player)
-        if (items.any { QueueSections.isRadio(it) }) return
+        if (items.any { QueueSections.isRadio(it) }) {
+            // Con una radio, la copia es la cola de canciones guardada. Así no se pierde un
+            // cambio de la cola hecho justo antes de poner la emisora.
+            RadioQueueHolder.snapshot?.let { QueueRepository().replaceFromPlayer(it.items) }
+            return
+        }
         // Una lista vacía solo se escribe si antes había algo (se ha vaciado la cola); así no
         // se borra la copia guardada mientras el servicio arranca y aún no ha restaurado.
         if (items.isEmpty() && !hadItems) return

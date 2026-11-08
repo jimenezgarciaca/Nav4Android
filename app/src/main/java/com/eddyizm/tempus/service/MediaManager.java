@@ -147,6 +147,8 @@ public class MediaManager {
                         mediaBrowserListenableFuture.get().stop();
                         mediaBrowserListenableFuture.get().clearMediaItems();
                         RadioQueueHolder.clear();
+                        Preferences.setSimilarRadioSeed(null);
+                        Preferences.setQueueContextTitle(null);
                         clearDatabase();
                     }
                 } catch (ExecutionException | InterruptedException e) {
