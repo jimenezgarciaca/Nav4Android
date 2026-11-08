@@ -29,8 +29,4 @@ public class MediaRetrievalClient {
         return mediaRetrievalService.download(subsonic.getParams(), id);
     }
 
-    public Call<ApiResponse> getLyrics(String artist, String title) {
-        Log.d(TAG, "getLyrics()");
-        return mediaRetrievalService.getLyrics(subsonic.getParams(), artist, title);
-    }
 }

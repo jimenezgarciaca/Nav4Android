@@ -275,17 +275,6 @@ public class MusicUtil {
         return "";
     }
 
-    public static String getReadableLyrics(String string) {
-        if (string != null) {
-            return string
-                    .replaceAll("&#34;", "\"")
-                    .replaceAll("&#39;", "'")
-                    .replaceAll("&amp;", "'")
-                    .replaceAll("&#xA;", "\n");
-        }
-
-        return "";
-    }
 
     public static String getReadableByteCount(long bytes) {
         long absB = bytes == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(bytes);

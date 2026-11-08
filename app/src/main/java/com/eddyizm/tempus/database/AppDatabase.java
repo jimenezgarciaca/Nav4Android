@@ -1,5 +1,8 @@
 package com.eddyizm.tempus.database;
 
+import androidx.annotation.NonNull;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.media3.common.util.UnstableApi;
 import androidx.room.AutoMigration;
 import androidx.room.Database;
@@ -14,7 +17,6 @@ import com.eddyizm.tempus.database.dao.ChronologyDao;
 import com.eddyizm.tempus.database.dao.DownloadDao;
 import com.eddyizm.tempus.database.dao.FavoriteDao;
 import com.eddyizm.tempus.database.dao.InternetRadioStationDao;
-import com.eddyizm.tempus.database.dao.LyricsDao;
 import com.eddyizm.tempus.database.dao.PinnedPlaylistDao;
 import com.eddyizm.tempus.database.dao.SyncedPlaylistDao;
 import com.eddyizm.tempus.database.dao.PlaylistDao;
@@ -27,7 +29,6 @@ import com.eddyizm.tempus.model.Chronology;
 import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.model.Favorite;
 import com.eddyizm.tempus.model.InternetRadioStationCache;
-import com.eddyizm.tempus.model.LyricsCache;
 import com.eddyizm.tempus.model.PinnedPlaylist;
 import com.eddyizm.tempus.model.PlaylistSong;
 import com.eddyizm.tempus.model.Queue;
@@ -39,7 +40,7 @@ import com.eddyizm.tempus.subsonic.models.Playlist;
 
 @UnstableApi
 @Database(
-        version = 24,
+        version = 25,
         entities = {
             Queue.class,
             Server.class,
@@ -50,7 +51,6 @@ import com.eddyizm.tempus.subsonic.models.Playlist;
             SessionMediaItem.class,
             Playlist.class,
             PinnedPlaylist.class,
-            LyricsCache.class,
             InternetRadioStationCache.class,
             PlaylistSong.class,
             SyncedPlaylist.class,
@@ -75,11 +75,20 @@ import com.eddyizm.tempus.subsonic.models.Playlist;
 @TypeConverters({DateConverters.class, StringListConverter.class})
 public abstract class AppDatabase extends RoomDatabase {
     private final static String DB_NAME = "tempo_db";
+
+    // Nav4Android: se eliminan las letras y su caché.
+    static final Migration MIGRATION_24_25 = new Migration(24, 25) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("DROP TABLE IF EXISTS `lyrics_cache`");
+        }
+    };
     private static AppDatabase instance;
 
     public static synchronized AppDatabase getInstance() {
         if (instance == null) {
             instance = Room.databaseBuilder(App.getContext(), AppDatabase.class, DB_NAME)
+                    .addMigrations(MIGRATION_24_25)
                     .fallbackToDestructiveMigration()
                     .build();
         }
@@ -109,7 +118,6 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract PlaylistSongDao playlistSongDao();
 
-    public abstract LyricsDao lyricsDao();
 
     public abstract InternetRadioStationDao internetRadioStationDao();
 }

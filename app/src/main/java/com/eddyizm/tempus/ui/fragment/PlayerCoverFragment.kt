@@ -202,12 +202,6 @@ class PlayerCoverFragment : Fragment() {
                         }
                     }
                 }
-
-                binding.innerButtonBottomRight.setOnClickListener {
-                    val playerBottomSheetFragment = requireActivity().supportFragmentManager
-                        .findFragmentByTag("PlayerBottomSheet") as? PlayerBottomSheetFragment
-                    playerBottomSheetFragment?.goToLyricsPage()
-                }
             }
         }
     }

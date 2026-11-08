@@ -97,7 +97,6 @@ public class PlayerControllerFragment extends Fragment {
     private TextView playerMediaBitrate;
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
-    private ImageButton playerOpenLyricsButton;
     private ImageButton playerTrackInfo;
     private LinearLayout ratingContainer;
     private LinearLayout sleepTimerContainer;
@@ -183,7 +182,6 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaBitrate = bind.getRoot().findViewById(R.id.player_media_bitrate);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
-        playerOpenLyricsButton = bind.getRoot().findViewById(R.id.player_open_lyrics_button);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
         songRatingBar = bind.getRoot().findViewById(R.id.song_rating_bar);
         ratingContainer = bind.getRoot().findViewById(R.id.rating_container);
@@ -203,7 +201,6 @@ public class PlayerControllerFragment extends Fragment {
             playerOverflowButton.setOnClickListener(v -> {
                 PopupMenu popup = new PopupMenu(requireContext(), v);
                 popup.inflate(R.menu.player_overflow_menu);
-
 
                 popup.setOnMenuItemClickListener(item -> {
                     if (item.getItemId() == R.id.action_add_to_playlist) {
@@ -227,14 +224,6 @@ public class PlayerControllerFragment extends Fragment {
                     .getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
             if (playerBottomSheetFragment != null) {
                 playerBottomSheetFragment.goToQueuePage();
-            }
-        });
-        playerOpenLyricsButton.setOnClickListener(view -> {
-            int currentItem = playerMediaCoverViewPager.getCurrentItem();
-            if (currentItem == 0) {
-                playerMediaCoverViewPager.setCurrentItem(1, true);
-            } else if (currentItem == 1) {
-                playerMediaCoverViewPager.setCurrentItem(0, true);
             }
         });
     }
@@ -774,30 +763,11 @@ public class PlayerControllerFragment extends Fragment {
 
                 if (getParentFragment() instanceof PlayerBottomSheetFragment) {
                     ((PlayerBottomSheetFragment) getParentFragment()).updateBottomSheetDraggableState();
-                } else if (position == 0) {
+                } else {
                     activity.setBottomSheetDraggableState(true);
-                } else if (position == 1) {
-                    activity.setBottomSheetDraggableState(false);
-                }
-                if (position == 0) {
-                    playerMediaCoverViewPager.setUserInputEnabled(false);
-                    updateLyricsButtonTint(false);
-                } else if (position == 1) {
-                    playerMediaCoverViewPager.setUserInputEnabled(true);
-                    updateLyricsButtonTint(true);
                 }
             }
         });
-    }
-
-    private void updateLyricsButtonTint(boolean isLyricsActive) {
-        if (playerOpenLyricsButton == null)
-            return;
-        int colorAttr = isLyricsActive
-                ? com.google.android.material.R.attr.colorPrimary
-                : com.google.android.material.R.attr.colorOnSurface;
-        int color = com.google.android.material.color.MaterialColors.getColor(playerOpenLyricsButton, colorAttr);
-        ImageViewCompat.setImageTintList(playerOpenLyricsButton, ColorStateList.valueOf(color));
     }
 
     public void updateQueueButtonTint(boolean isQueueActive) {
@@ -845,10 +815,6 @@ public class PlayerControllerFragment extends Fragment {
                         }
                     }
                 });
-
-                if (getActivity() != null) {
-                    playerBottomSheetViewModel.refreshMediaInfo(requireActivity(), media);
-                }
             }
         });
     }
@@ -922,14 +888,6 @@ public class PlayerControllerFragment extends Fragment {
 
     public void goToControllerPage() {
         playerMediaCoverViewPager.setCurrentItem(0, false);
-    }
-
-    public void goToLyricsPage() {
-        playerMediaCoverViewPager.setCurrentItem(1, true);
-    }
-
-    public boolean isLyricsPage() {
-        return playerMediaCoverViewPager != null && playerMediaCoverViewPager.getCurrentItem() == 1;
     }
 
     private void checkAndSetRatingContainerVisibility() {

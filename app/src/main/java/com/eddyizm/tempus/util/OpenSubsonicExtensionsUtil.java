@@ -35,7 +35,4 @@ public class OpenSubsonicExtensionsUtil {
         return getOpenSubsonicExtension("formPost") != null;
     }
 
-    public static boolean isSongLyricsExtensionAvailable() {
-        return getOpenSubsonicExtension("songLyrics") != null;
-    }
 }

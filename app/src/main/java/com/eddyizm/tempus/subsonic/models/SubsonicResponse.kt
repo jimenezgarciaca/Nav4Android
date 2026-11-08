@@ -19,7 +19,6 @@ class SubsonicResponse {
     var internetRadioStations: InternetRadioStations? = null
     var newestPodcasts: NewestPodcasts? = null
     var podcasts: Podcasts? = null
-    var lyrics: Lyrics? = null
     var songsByGenre: Songs? = null
     var randomSongs: Songs? = null
     var albumList2: AlbumList2? = null
@@ -52,5 +51,4 @@ class SubsonicResponse {
     var serverVersion: String? = null
     var openSubsonic: Boolean? = null
     var openSubsonicExtensions: List<OpenSubsonicExtension>? = null
-    var lyricsList: LyricsList? = null
 }

@@ -7,7 +7,6 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 import com.eddyizm.tempus.ui.fragment.PlayerCoverFragment;
-import com.eddyizm.tempus.ui.fragment.PlayerLyricsFragment;
 
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerControllerHorizontalPager extends FragmentStateAdapter {
@@ -20,18 +19,11 @@ public class PlayerControllerHorizontalPager extends FragmentStateAdapter {
     @NonNull
     @Override
     public Fragment createFragment(int position) {
-        switch (position) {
-            case 0:
-                return new PlayerCoverFragment();
-            case 1:
-                return new PlayerLyricsFragment();
-        }
-
         return new PlayerCoverFragment();
     }
 
     @Override
     public int getItemCount() {
-        return 2;
+        return 1;
     }
 }

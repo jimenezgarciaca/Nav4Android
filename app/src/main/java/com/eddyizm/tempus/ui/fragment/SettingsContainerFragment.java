@@ -182,7 +182,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         actionSetDownloadDirectory();
         actionDeleteDownloadStorage();
         actionKeepScreenOn();
-        actionAutoDownloadLyrics();
         actionMiniPlayerHeart();
 
         bindMediaService();
@@ -800,20 +799,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         });
     }
 
-    private void actionAutoDownloadLyrics() {
-        SwitchPreference preference = findPreference("auto_download_lyrics");
-        if (preference == null) {
-            return;
-        }
-
-        preference.setChecked(Preferences.isAutoDownloadLyricsEnabled());
-        preference.setOnPreferenceChangeListener((pref, newValue) -> {
-            if (newValue instanceof Boolean) {
-                Preferences.setAutoDownloadLyricsEnabled((Boolean) newValue);
-            }
-            return true;
-        });
-    }
 
     private void getScanStatus() {
         settingViewModel.getScanStatus(new ScanCallback() {

@@ -398,16 +398,4 @@ public class SongRepository {
         return song;
     }
 
-    public MutableLiveData<String> getSongLyrics(Child song) {
-        MutableLiveData<String> lyrics = new MutableLiveData<>(null);
-        App.getSubsonicClientInstance(false).getMediaRetrievalClient().getLyrics(song.getArtist(), song.getTitle()).enqueue(new Callback<ApiResponse>() {
-            @Override public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getLyrics() != null) {
-                    lyrics.setValue(response.body().getSubsonicResponse().getLyrics().getValue());
-                }
-            }
-            @Override public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {}
-        });
-        return lyrics;
-    }
 }

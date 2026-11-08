@@ -294,7 +294,6 @@ public class PlayerBottomSheetFragment extends Fragment {
         }
     }
 
-
     private void setMediaControllerUI(MediaBrowser mediaBrowser) {
         if (bind == null) return;
         if (mediaBrowser.getMediaMetadata().extras != null) {
@@ -368,26 +367,11 @@ public class PlayerBottomSheetFragment extends Fragment {
         }
     }
 
-    public void goToLyricsPage() {
-        if (getContext() == null || !isAdded() || getView() == null) return;
-        PlayerControllerFragment playerControllerFragment = (PlayerControllerFragment) getChildFragmentManager()
-                .findFragmentByTag("PlayerControllerFragment");
-        if (playerControllerFragment != null) {
-            playerControllerFragment.goToLyricsPage();
-        }
-    }
-
     public void goToQueuePage() {
         if (getContext() == null || !isAdded() || getView() == null) return;
         if (playerQueueBridge != null) {
             playerQueueBridge.openQueue();
         }
-    }
-
-    public boolean isLyricsPage() {
-        PlayerControllerFragment playerControllerFragment = (PlayerControllerFragment) getChildFragmentManager()
-                .findFragmentByTag("PlayerControllerFragment");
-        return playerControllerFragment != null && playerControllerFragment.isLyricsPage();
     }
 
     public void updateBottomSheetDraggableState() {
@@ -397,7 +381,7 @@ public class PlayerBottomSheetFragment extends Fragment {
             if (isQueueOpen) {
                 activity.setBottomSheetDraggableState(false);
             } else {
-                activity.setBottomSheetDraggableState(!isLyricsPage());
+                activity.setBottomSheetDraggableState(true);
             }
         }
         PlayerControllerFragment playerControllerFragment = (PlayerControllerFragment) getChildFragmentManager()

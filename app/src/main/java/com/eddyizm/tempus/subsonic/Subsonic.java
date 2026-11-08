@@ -7,7 +7,6 @@ import com.eddyizm.tempus.subsonic.api.internetradio.InternetRadioClient;
 import com.eddyizm.tempus.subsonic.api.mediaannotation.MediaAnnotationClient;
 import com.eddyizm.tempus.subsonic.api.medialibraryscanning.MediaLibraryScanningClient;
 import com.eddyizm.tempus.subsonic.api.mediaretrieval.MediaRetrievalClient;
-import com.eddyizm.tempus.subsonic.api.open.OpenClient;
 import com.eddyizm.tempus.subsonic.api.playlist.PlaylistClient;
 import com.eddyizm.tempus.subsonic.api.podcast.PodcastClient;
 import com.eddyizm.tempus.subsonic.api.searching.SearchingClient;
@@ -34,7 +33,6 @@ public class Subsonic {
     private MediaLibraryScanningClient mediaLibraryScanningClient;
     private BookmarksClient bookmarksClient;
     private InternetRadioClient internetRadioClient;
-    private OpenClient openClient;
 
     public Subsonic(SubsonicPreferences preferences) {
         this.preferences = preferences;
@@ -122,12 +120,6 @@ public class Subsonic {
     }
 
 
-    public OpenClient getOpenClient() {
-        if (openClient == null) {
-            openClient = new OpenClient(this);
-        }
-        return openClient;
-    }
 
     public String getUrl() {
         String url = preferences.getServerUrl() + "/rest/";

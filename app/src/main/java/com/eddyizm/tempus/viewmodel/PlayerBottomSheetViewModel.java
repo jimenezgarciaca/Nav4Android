@@ -16,19 +16,15 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.eddyizm.tempus.interfaces.StarCallback;
 import com.eddyizm.tempus.model.Download;
-import com.eddyizm.tempus.model.LyricsCache;
 import com.eddyizm.tempus.model.Queue;
 import com.eddyizm.tempus.repository.AlbumRepository;
 import com.eddyizm.tempus.repository.ArtistRepository;
 import com.eddyizm.tempus.repository.FavoriteRepository;
-import com.eddyizm.tempus.repository.LyricsRepository;
-import com.eddyizm.tempus.repository.OpenRepository;
 import com.eddyizm.tempus.repository.QueueRepository;
 import com.eddyizm.tempus.repository.SongRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
-import com.eddyizm.tempus.subsonic.models.LyricsList;
 import com.eddyizm.tempus.subsonic.models.PlayQueue;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
@@ -53,22 +49,13 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final ArtistRepository artistRepository;
     private final QueueRepository queueRepository;
     private final FavoriteRepository favoriteRepository;
-    private final OpenRepository openRepository;
-    private final LyricsRepository lyricsRepository;
-    private final MutableLiveData<String> lyricsLiveData = new MutableLiveData<>(null);
-    private final MutableLiveData<LyricsList> lyricsListLiveData = new MutableLiveData<>(null);
-    private final MutableLiveData<Boolean> lyricsCachedLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<String> descriptionLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<Child> liveMedia = new MutableLiveData<>(null);
     private final MutableLiveData<AlbumID3> liveAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<ArtistID3> liveArtist = new MutableLiveData<>(null);
     private final MutableLiveData<List<Child>> instantMix = new MutableLiveData<>(null);
     private final Gson gson = new Gson();
-    private boolean lyricsSyncState = true;
-    private LiveData<LyricsCache> cachedLyricsSource;
     private String currentSongId;
-    private final Observer<LyricsCache> cachedLyricsObserver = this::onCachedLyricsChanged;
-
 
     public PlayerBottomSheetViewModel(@NonNull Application application) {
         super(application);
@@ -78,8 +65,6 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         artistRepository = new ArtistRepository();
         queueRepository = new QueueRepository();
         favoriteRepository = new FavoriteRepository();
-        openRepository = new OpenRepository();
-        lyricsRepository = new LyricsRepository();
     }
 
     public LiveData<List<Queue>> getQueueSong() {
@@ -142,76 +127,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         }
     }
 
-     public LiveData<String> getLiveLyrics() {
-        return lyricsLiveData;
-    }
-
-    public LiveData<LyricsList> getLiveLyricsList() {
-        return lyricsListLiveData;
-    }
-
-    public void refreshMediaInfo(LifecycleOwner owner, Child media) {
-        lyricsLiveData.postValue(null);
-        lyricsListLiveData.postValue(null);
-        lyricsCachedLiveData.postValue(false);
-
-        clearCachedLyricsObserver();
-
-        String songId = media != null ? media.getId() : currentSongId;
-
-        if (TextUtils.isEmpty(songId) || owner == null) {
-            return;
-        }
-
-        currentSongId = songId;
-
-        observeCachedLyrics(owner, songId);
-
-        LyricsCache cachedLyrics = lyricsRepository.getLyrics(songId);
-        if (cachedLyrics != null) {
-            onCachedLyricsChanged(cachedLyrics);
-        }
-
-        if (NetworkUtil.isOffline() || media == null) {
-            return;
-        }
-
-        if (OpenSubsonicExtensionsUtil.isSongLyricsExtensionAvailable()) {
-            openRepository.getLyricsBySongId(media.getId()).observe(owner, lyricsList -> {
-                lyricsListLiveData.postValue(lyricsList);
-                lyricsLiveData.postValue(null);
-
-                if (shouldAutoDownloadLyrics() && hasStructuredLyrics(lyricsList)) {
-                    saveLyricsToCache(media, null, lyricsList);
-                }
-            });
-        } else {
-            songRepository.getSongLyrics(media).observe(owner, lyrics -> {
-                lyricsLiveData.postValue(lyrics);
-                lyricsListLiveData.postValue(null);
-
-                if (shouldAutoDownloadLyrics() && !TextUtils.isEmpty(lyrics)) {
-                    saveLyricsToCache(media, lyrics, null);
-                }
-            });
-        }
-    }
-
     public LiveData<Child> getLiveMedia() {
         return liveMedia;
     }
 
     public void setLiveMedia(LifecycleOwner owner, String mediaType, String mediaId) {
         currentSongId = mediaId;
-
-        if (!TextUtils.isEmpty(mediaId)) {
-            refreshMediaInfo(owner, null);
-        } else {
-            clearCachedLyricsObserver();
-            lyricsLiveData.postValue(null);
-            lyricsListLiveData.postValue(null);
-            lyricsCachedLiveData.postValue(false);
-        }
 
         if (mediaType != null) {
             switch (mediaType) {
@@ -301,110 +222,5 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         }
         return false;
     }
-    private void observeCachedLyrics(LifecycleOwner owner, String songId) {
-        if (TextUtils.isEmpty(songId)) {
-            return;
-        }
 
-        cachedLyricsSource = lyricsRepository.observeLyrics(songId);
-        cachedLyricsSource.observe(owner, cachedLyricsObserver);
-    }
-
-    private void clearCachedLyricsObserver() {
-        if (cachedLyricsSource != null) {
-            cachedLyricsSource.removeObserver(cachedLyricsObserver);
-            cachedLyricsSource = null;
-        }
-    }
-
-    private void onCachedLyricsChanged(LyricsCache lyricsCache) {
-        if (lyricsCache == null) {
-            lyricsCachedLiveData.postValue(false);
-            return;
-        }
-
-        lyricsCachedLiveData.postValue(true);
-
-        if (!TextUtils.isEmpty(lyricsCache.getStructuredLyrics())) {
-            try {
-                LyricsList cachedList = gson.fromJson(lyricsCache.getStructuredLyrics(), LyricsList.class);
-                lyricsListLiveData.postValue(cachedList);
-                lyricsLiveData.postValue(null);
-            } catch (Exception exception) {
-                lyricsListLiveData.postValue(null);
-                lyricsLiveData.postValue(lyricsCache.getLyrics());
-            }
-        } else {
-            lyricsListLiveData.postValue(null);
-            lyricsLiveData.postValue(lyricsCache.getLyrics());
-        }
-    }
-
-    private void saveLyricsToCache(Child media, String lyrics, LyricsList lyricsList) {
-        if (media == null) {
-            return;
-        }
-
-        if ((lyricsList == null || !hasStructuredLyrics(lyricsList)) && TextUtils.isEmpty(lyrics)) {
-            return;
-        }
-
-        LyricsCache lyricsCache = new LyricsCache(media.getId());
-        lyricsCache.setArtist(media.getArtist());
-        lyricsCache.setTitle(media.getTitle());
-        lyricsCache.setUpdatedAt(System.currentTimeMillis());
-
-        if (lyricsList != null && hasStructuredLyrics(lyricsList)) {
-            lyricsCache.setStructuredLyrics(gson.toJson(lyricsList));
-            lyricsCache.setLyrics(null);
-        } else {
-            lyricsCache.setLyrics(lyrics);
-            lyricsCache.setStructuredLyrics(null);
-        }
-
-        lyricsRepository.insert(lyricsCache);
-        lyricsCachedLiveData.postValue(true);
-    }
-
-    private boolean hasStructuredLyrics(LyricsList lyricsList) {
-        return lyricsList != null
-                && lyricsList.getStructuredLyrics() != null
-                && !lyricsList.getStructuredLyrics().isEmpty()
-                && lyricsList.getStructuredLyrics().get(0) != null
-                && lyricsList.getStructuredLyrics().get(0).getLine() != null
-                && !lyricsList.getStructuredLyrics().get(0).getLine().isEmpty();
-    }
-
-    private boolean shouldAutoDownloadLyrics() {
-        return Preferences.isAutoDownloadLyricsEnabled();
-    }
-
-    public boolean downloadCurrentLyrics() {
-        Child media = getLiveMedia().getValue();
-        if (media == null) {
-            return false;
-        }
-
-        LyricsList lyricsList = lyricsListLiveData.getValue();
-        String lyrics = lyricsLiveData.getValue();
-
-        if ((lyricsList == null || !hasStructuredLyrics(lyricsList)) && TextUtils.isEmpty(lyrics)) {
-            return false;
-        }
-
-        saveLyricsToCache(media, lyrics, lyricsList);
-        return true;
-    }
-
-    public LiveData<Boolean> getLyricsCachedState() {
-        return lyricsCachedLiveData;
-    }
-
-    public void changeSyncLyricsState() {
-        lyricsSyncState = !lyricsSyncState;
-    }
-
-    public boolean getSyncLyricsState() {
-        return lyricsSyncState;
-    }
 }

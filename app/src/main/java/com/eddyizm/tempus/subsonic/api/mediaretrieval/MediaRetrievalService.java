@@ -16,6 +16,4 @@ public interface MediaRetrievalService {
     @GET("download")
     Call<ApiResponse> download(@QueryMap Map<String, String> params, @Query("id") String id);
 
-    @GET("getLyrics")
-    Call<ApiResponse> getLyrics(@QueryMap Map<String, String> params, @Query("artist") String artist, @Query("title") String title);
 }
