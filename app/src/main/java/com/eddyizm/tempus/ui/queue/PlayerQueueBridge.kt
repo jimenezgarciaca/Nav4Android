@@ -23,6 +23,7 @@ import com.eddyizm.tempus.R
 import com.eddyizm.tempus.model.Download
 import com.eddyizm.tempus.repository.DownloadRepository
 import com.eddyizm.tempus.service.MediaManager
+import com.eddyizm.tempus.service.QueueSections
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.subsonic.models.PlayQueue
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog
@@ -158,7 +159,10 @@ class PlayerQueueBridge @JvmOverloads constructor(
                                 val mediaBrowser = browserFuture.get()
                                 val currentIdx = mediaBrowser.currentMediaItemIndex
                                 val currentItem = mediaBrowser.currentMediaItem
-                                if (currentIdx == clickedIndex && currentItem != null && currentItem.mediaId == clickedSong.id) {
+                                if (QueueSections.isRadio(currentItem)) {
+                                    // Suena una radio: la lista es la cola de canciones guardada.
+                                    MediaManager.resumeSongQueue(browserFuture, clickedIndex)
+                                } else if (currentIdx == clickedIndex && currentItem != null && currentItem.mediaId == clickedSong.id) {
                                     if (mediaBrowser.isPlaying) {
                                         mediaBrowser.pause()
                                     } else {
@@ -190,11 +194,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
                                 watchConvergence(latestRaw.map { it.id })
                                 queueState = queueState.toMutableList().also { it.removeAt(removeIndex) }
                             }
-                            MediaManager.remove(
-                                fragment.mediaBrowserListenableFuture,
-                                ArrayList(currentRawSongs),
-                                removeIndex
-                            )
+                            MediaManager.remove(fragment.mediaBrowserListenableFuture, removeIndex)
                         }
                     },
                     onSwapTracks = { from, to ->
@@ -205,12 +205,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
                                 val item = reordered.removeAt(from)
                                 reordered.add(to, item)
                                 queueState = reordered
-                                MediaManager.swap(
-                                    fragment.mediaBrowserListenableFuture,
-                                    ArrayList(reordered),
-                                    from,
-                                    to
-                                )
+                                MediaManager.move(fragment.mediaBrowserListenableFuture, from, to)
                             }
                         }
                     },
@@ -221,20 +216,12 @@ class PlayerQueueBridge @JvmOverloads constructor(
                         if (startPos in 1..endPos) {
                             watchConvergence(latestRaw.map { it.id })
                             queueState = queueState.take(startPos)
-                            MediaManager.removeRange(browserFuture, ArrayList(songs), startPos, endPos)
+                            MediaManager.removeRange(browserFuture, startPos, endPos)
                         }
                     },
-                    onShuffleUpcoming = { songs, curIdx ->
-                        val browserFuture = fragment.mediaBrowserListenableFuture ?: return@PlayerQueueSheet
-                        val startPos = (browserSnapshot()?.currentMediaItemIndex ?: curIdx) + 1
-                        val endPos = songs.size - 1
-                        if (startPos in 1..endPos && startPos < endPos) {
-                            val childList = songs.toMutableList()
-                            childList.subList(startPos, endPos + 1).shuffle()
-                            watchConvergence(latestRaw.map { it.id })
-                            queueState = ArrayList(childList)
-                            MediaManager.shuffle(browserFuture, childList, startPos, endPos)
-                        }
+                    onShuffleUpcoming = { _, _ ->
+                        // Lo hace el servicio, que deja intacto lo añadido a mano.
+                        MediaManager.shuffleUpcoming(fragment.mediaBrowserListenableFuture)
                     },
                     onSaveToPlaylist = ::saveToPlaylist,
                     onDownloadAll = ::downloadAll,

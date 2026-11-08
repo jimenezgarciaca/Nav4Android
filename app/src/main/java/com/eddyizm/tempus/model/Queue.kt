@@ -5,6 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.eddyizm.tempus.subsonic.models.Child
+import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 
 @Keep
@@ -22,6 +23,15 @@ class Queue(
     @ColumnInfo(name = "stream_id")
     var streamId: String? = null,
 ) : Child(id) {
+    // Parte de la cola ("manual" o "ctx") y posición en el origen; ver QueueSections.
+    @IgnoredOnParcel
+    @ColumnInfo(name = "section")
+    var section: String? = null
+
+    @IgnoredOnParcel
+    @ColumnInfo(name = "ctx_pos")
+    var ctxPos: Int? = null
+
     constructor(child: Child) : this(child.id) {
         parentId = child.parentId
         isDir = child.isDir

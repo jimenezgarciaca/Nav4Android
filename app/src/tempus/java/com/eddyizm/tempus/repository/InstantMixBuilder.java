@@ -1,6 +1,6 @@
 package com.eddyizm.tempus.repository;
 
-import static com.eddyizm.tempus.service.MediaManager.enqueue;
+import static com.eddyizm.tempus.service.MediaManager.appendContext;
 
 import androidx.annotation.NonNull;
 import androidx.media3.common.util.Log;
@@ -125,7 +125,7 @@ public class InstantMixBuilder {
         if (mixTracks.size() >= maxTracks) {
             Log.d(TAG, "Mix complete with " + mixTracks.size() + " tracks, enqueuing");
             repository.setChildrenMetadata(mixTracks);
-            enqueue(queueTarget, mixTracks, true);
+            appendContext(queueTarget, mixTracks);
             return;
         }
 

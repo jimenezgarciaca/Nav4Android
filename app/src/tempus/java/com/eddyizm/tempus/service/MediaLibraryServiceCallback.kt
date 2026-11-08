@@ -4,13 +4,13 @@ import com.eddyizm.tempus.util.StartupTrace
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.eddyizm.tempus.repository.AutomotiveRepository
-import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.ConstantsAA
 import com.eddyizm.tempus.util.MappingUtil
@@ -89,9 +89,17 @@ class MediaLibrarySessionCallback(
 
         Log.d(TAG, "mediaId = ${firstItem.mediaId}, startIndex = $startIndex, startPositionMs = $startPositionMs")
 
+        // La radio ocupa la lista entera; el servicio guarda la cola de canciones (RadioQueueHolder)
+        // y la tabla de la cola no se toca.
         if (isRadio(firstItem)) {
-            QueueRepository().deleteAll()
             return super.onSetMediaItems(mediaSession, controller, mediaItems, 0, 0)
+        }
+
+        // Restauraciones: la lista ya viene ordenada y con sus partes.
+        if (QueueOps.isArranged(mediaItems)) {
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+            )
         }
 
         val futureQueue = resolveQueueForItem(firstItem, mediaItems)
@@ -99,31 +107,23 @@ class MediaLibrarySessionCallback(
         return Futures.transform(
             futureQueue,
             { resolvedItems ->
-                if (!resolvedItems.isNullOrEmpty()) {
-                    val resolvedItemsUntagged = resolvedItems.map { detagForQueue(it) }
-                    val children = resolvedItemsUntagged.mapNotNull { MappingUtil.mapToChild(it) }
-                    if (children.isNotEmpty()) QueueRepository().insertAll(children, true, 0)
+                val resolved = resolvedItems ?: emptyList()
+                if (resolved.isEmpty()) {
+                    return@transform MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs)
                 }
-                MediaSession.MediaItemsWithStartPosition(
-                    resolvedItems ?: emptyList(),
-                    startIndex,
-                    startPositionMs
-                )
+                // La aplicación manda la lista entera y el índice elegido; Android Auto manda solo
+                // el elemento pulsado y aquí se recupera la lista de la que forma parte.
+                val start = if (mediaItems.size > 1) {
+                    startIndex.coerceIn(0, resolved.size - 1)
+                } else {
+                    resolved.indexOfFirst { it.mediaId == firstItem.mediaId }.coerceAtLeast(0)
+                }
+                val (arranged, arrangedStart) =
+                    QueueOps.arrangeNewContext(mediaSession.player, resolved, start)
+                MediaSession.MediaItemsWithStartPosition(arranged, arrangedStart, startPositionMs)
             },
-            MoreExecutors.directExecutor()
+            ContextCompat.getMainExecutor(context)
         )
-    }
-
-    private fun detagForQueue(item: MediaItem): MediaItem {
-        val extras = item.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()
-        extras.remove("parent_id")
-        return item.buildUpon()
-            .setMediaMetadata(
-                item.mediaMetadata.buildUpon()
-                    .setExtras(extras)
-                    .build()
-            )
-            .build()
     }
 
     override fun onAddMediaItems(
@@ -143,7 +143,33 @@ class MediaLibrarySessionCallback(
             return fetchRadioItem(firstItem)
         }
 
-        return resolveQueueForItem(firstItem, mediaItems)
+        return Futures.transform(
+            resolveQueueForItem(firstItem, mediaItems),
+            { resolvedItems -> tagStartIndex(firstItem, resolvedItems) },
+            MoreExecutors.directExecutor()
+        )
+    }
+
+    // Android Auto puede pedir por esta vía la lista de la que forma parte el elemento pulsado.
+    // Como aquí no se puede devolver el índice de inicio, se marca en el primer elemento y el
+    // servicio salta a él en la primera transición (Constants.AA_START_INDEX).
+    private fun tagStartIndex(firstItem: MediaItem, resolvedItems: List<MediaItem>): List<MediaItem> {
+        if (resolvedItems.isEmpty()) return resolvedItems
+        val startIndex = resolvedItems.indexOfFirst { it.mediaId == firstItem.mediaId }
+        Log.d(TAG, "Start index for clicked item ${firstItem.mediaId} = $startIndex")
+        if (startIndex <= 0) return resolvedItems
+
+        val firstResolved = resolvedItems[0]
+        val extras = Bundle(firstResolved.mediaMetadata.extras ?: Bundle()).apply {
+            putInt(Constants.AA_START_INDEX, startIndex)
+        }
+        val newFirstResolved = firstResolved.buildUpon()
+            .setMediaMetadata(firstResolved.mediaMetadata.buildUpon().setExtras(extras).build())
+            .build()
+
+        val updatedResolved = resolvedItems.toMutableList()
+        updatedResolved[0] = newFirstResolved
+        return updatedResolved
     }
 
     private fun isRadio(item: MediaItem): Boolean {
@@ -253,34 +279,7 @@ class MediaLibrarySessionCallback(
             }
         }
 
-        return Futures.transform(
-            futureQueue,
-            { resolvedItems ->
-                if (resolvedItems.isEmpty()) return@transform resolvedItems
-
-                val startIndex = resolvedItems.indexOfFirst { it.mediaId == firstItem.mediaId }
-                Log.d(TAG, "Start index for clicked item ${firstItem.mediaId} = $startIndex")
-                if (startIndex <= 0) return@transform resolvedItems
-
-                val children = resolvedItems.mapNotNull { MappingUtil.mapToChild(it) }
-                if (children.isNotEmpty()) {
-                    QueueRepository().insertAll(children, true, 0)
-                }
-
-                val firstResolved = resolvedItems[0]
-                val extras = (firstResolved.mediaMetadata.extras ?: Bundle()).apply {
-                    putInt(Constants.AA_START_INDEX, startIndex)
-                }
-                val newFirstResolved = firstResolved.buildUpon()
-                    .setMediaMetadata(firstResolved.mediaMetadata.buildUpon().setExtras(extras).build())
-                    .build()
-
-                val updatedResolved = resolvedItems.toMutableList()
-                updatedResolved[0] = newFirstResolved
-                updatedResolved
-            },
-            MoreExecutors.directExecutor()
-        )
+        return futureQueue
     }
 
     // ─────────────────────────────────────────────────────────────

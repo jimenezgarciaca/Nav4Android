@@ -139,12 +139,13 @@ object Constants {
     const val CUSTOM_COMMAND_INSTANT_MIX_ON = "android.media3.session.demo.INSTANT_MIX_ON"
     const val CUSTOM_COMMAND_INSTANT_MIX_OFF = "android.media3.session.demo.INSTANT_MIX_OFF"
 
-    // "Play next" shuffle-order fixup: the UI inserts the items on the timeline, then
-    // asks the service (which owns the ExoPlayer) to move them next in the shuffle order.
-    const val CUSTOM_COMMAND_PLAY_NEXT = "com.eddyizm.tempus.PLAY_NEXT_FIXUP"
-    const val PLAY_NEXT_INSERT_POS = "play_next_insert_pos"
-    const val PLAY_NEXT_COUNT = "play_next_count"
-    const val PLAY_NEXT_TARGET_COUNT = "play_next_target_count"
+    // Operaciones de la cola que se hacen en el servicio (ver QueueOps).
+    const val CUSTOM_COMMAND_QUEUE_MOVE = "io.github.jimenezgarciaca.nav4android.QUEUE_MOVE"
+    const val CUSTOM_COMMAND_QUEUE_SHUFFLE_UPCOMING = "io.github.jimenezgarciaca.nav4android.QUEUE_SHUFFLE_UPCOMING"
+    const val CUSTOM_COMMAND_RESUME_SONG_QUEUE = "io.github.jimenezgarciaca.nav4android.RESUME_SONG_QUEUE"
+    const val QUEUE_ARG_FROM = "from"
+    const val QUEUE_ARG_TO = "to"
+    const val QUEUE_ARG_INDEX = "index"
 
     enum class SeedType {
         ARTIST, ALBUM, TRACK

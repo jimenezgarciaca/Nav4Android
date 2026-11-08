@@ -240,8 +240,7 @@ open class BaseSessionCallback(
         Thread {
             try {
                 val queueRepository = QueueRepository()
-                val stored = queueRepository.media
-                val items = if (stored.isNullOrEmpty()) emptyList() else MappingUtil.mapMediaItems(stored)
+                val items = QueueSections.mapStoredRows(queueRepository.queueRows)
                 if (items.isEmpty()) {
                     future.setException(IllegalStateException("No hay cola guardada que reanudar"))
                     return@Thread
@@ -300,7 +299,9 @@ open class BaseSessionCallback(
 
         val sessionCommands =
             MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-                .add(SessionCommand(Constants.CUSTOM_COMMAND_PLAY_NEXT, Bundle.EMPTY))
+                .add(SessionCommand(Constants.CUSTOM_COMMAND_QUEUE_MOVE, Bundle.EMPTY))
+                .add(SessionCommand(Constants.CUSTOM_COMMAND_QUEUE_SHUFFLE_UPCOMING, Bundle.EMPTY))
+                .add(SessionCommand(Constants.CUSTOM_COMMAND_RESUME_SONG_QUEUE, Bundle.EMPTY))
                 .build()
 
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
@@ -504,12 +505,19 @@ open class BaseSessionCallback(
                 updateMediaNotificationCustomLayout(session)
                 Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
-            Constants.CUSTOM_COMMAND_PLAY_NEXT -> {
-                service.requestPlayNextFixup(
-                    args.getInt(Constants.PLAY_NEXT_INSERT_POS, -1),
-                    args.getInt(Constants.PLAY_NEXT_COUNT, 0),
-                    args.getInt(Constants.PLAY_NEXT_TARGET_COUNT, -1)
+            Constants.CUSTOM_COMMAND_QUEUE_MOVE -> {
+                service.moveQueueItem(
+                    args.getInt(Constants.QUEUE_ARG_FROM, -1),
+                    args.getInt(Constants.QUEUE_ARG_TO, -1)
                 )
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            Constants.CUSTOM_COMMAND_QUEUE_SHUFFLE_UPCOMING -> {
+                service.shuffleUpcoming()
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            Constants.CUSTOM_COMMAND_RESUME_SONG_QUEUE -> {
+                service.resumeSongQueue(args.getInt(Constants.QUEUE_ARG_INDEX, -1))
                 Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             Constants.CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON -> {

@@ -8,15 +8,18 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.media3.common.MediaItem;
 
 import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.database.AppDatabase;
 import com.eddyizm.tempus.database.dao.QueueDao;
 import com.eddyizm.tempus.model.Queue;
+import com.eddyizm.tempus.service.QueueSections;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Bookmark;
 import com.eddyizm.tempus.subsonic.models.PlayQueue;
+import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.Preferences;
 
 import java.util.ArrayList;
@@ -254,81 +257,51 @@ public class QueueRepository {
                 });
     }
 
-    public void insert(Child media, boolean reset, int afterIndex) {
+    /**
+     * Sustituye la copia de la cola por la lista del reproductor (ver QueueMirror). Conserva por
+     * id la marca de última reproducción y la posición guardada de cada canción.
+     */
+    public void replaceFromPlayer(List<MediaItem> items) {
+        final List<MediaItem> snapshot = new ArrayList<>(items);
         dbExecutor.execute(() -> {
-            List<Queue> mediaList = new ArrayList<>();
-            int insertionIndex = afterIndex;
-
-            if (!reset) {
-                mediaList = queueDao.getAllSimple();
-            } else {
-                insertionIndex = 0;
+            Map<String, Queue> previous = new HashMap<>();
+            for (Queue row : queueDao.getAllSimple()) {
+                if (!previous.containsKey(row.getId())) previous.put(row.getId(), row);
             }
 
-            if (insertionIndex < 0) {
-                insertionIndex = 0;
-            } else if (insertionIndex > mediaList.size()) {
-                insertionIndex = mediaList.size();
+            List<Queue> rows = new ArrayList<>(snapshot.size());
+            for (MediaItem item : snapshot) {
+                Child child = MappingUtil.mapToChild(item);
+                if (child == null) continue;
+                Queue row = new Queue(child);
+                row.setTrackOrder(rows.size());
+                row.setSection(QueueSections.sectionOf(item));
+                row.setCtxPos(QueueSections.ctxPosOf(item));
+                Queue old = previous.get(child.getId());
+                if (old != null) {
+                    row.setLastPlay(old.getLastPlay());
+                    row.setPlayingChanged(old.getPlayingChanged());
+                    row.setStreamId(old.getStreamId());
+                }
+                rows.add(row);
             }
-
-            Queue queueItem = new Queue(media);
-            mediaList.add(insertionIndex, queueItem);
-
-            for (int i = 0; i < mediaList.size(); i++) {
-                mediaList.get(i).setTrackOrder(i);
-            }
-
-            queueDao.replaceQueue(mediaList);
+            queueDao.replaceQueue(rows);
         });
     }
 
-    private boolean isMediaInQueue(List<Queue> queue, Child media) {
-        if (queue == null || media == null) return false;
-        return queue.stream().anyMatch(queueItem ->
-                queueItem != null && media.getId() != null &&
-                        queueItem.getId().equals(media.getId())
-        );
-    }
-
-    public void insertAll(List<Child> toAdd, boolean reset, int afterIndex) {
-        dbExecutor.execute(() -> {
-            List<Queue> media = new ArrayList<>();
-            int insertionIndex = afterIndex;
-
-            if (!reset) {
-                media = queueDao.getAllSimple();
-            } else {
-                insertionIndex = 0;
-            }
-
-            if (insertionIndex < 0) {
-                insertionIndex = 0;
-            } else if (insertionIndex > media.size()) {
-                insertionIndex = media.size();
-            }
-
-            final List<Queue> finalMedia = media;
-            List<Child> toAddCopy = new ArrayList<>(toAdd);
-            List<Child> filteredToAdd = toAddCopy.stream()
-                    .filter(child -> !isMediaInQueue(finalMedia, child))
-                    .collect(Collectors.toList());
-
-            for (int i = 0; i < filteredToAdd.size(); i++) {
-                int idx = insertionIndex + i;
-                Queue queueItem = new Queue(filteredToAdd.get(i));
-                finalMedia.add(idx, queueItem);
-            }
-
-            for (int i = 0; i < finalMedia.size(); i++) {
-                finalMedia.get(i).setTrackOrder(i);
-            }
-
-            queueDao.replaceQueue(finalMedia);
-        });
-    }
-
-    public void delete(int position) {
-        dbExecutor.execute(() -> queueDao.delete(position));
+    /** Filas de la cola en orden, con su parte y posición en el origen. Bloquea: no llamar desde el hilo principal. */
+    public List<Queue> getQueueRows() {
+        GetMediaThreadSafe getMedia = new GetMediaThreadSafe(queueDao);
+        Thread thread = new Thread(getMedia);
+        thread.start();
+        try {
+            thread.join();
+            List<Queue> rows = getMedia.getMedia();
+            return rows != null ? rows : new ArrayList<>();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new ArrayList<>();
+        }
     }
 
     public void deleteAll() {
@@ -434,17 +407,5 @@ public class QueueRepository {
         public Queue getQueueItem() {
             return lastMediaPlayed;
         }
-    }
-
-    public void deleteRange(int fromIndex, int toIndex) {
-        dbExecutor.execute(() -> {
-            List<Queue> media = queueDao.getAllSimple();
-            if (fromIndex < 0 || toIndex > media.size() || fromIndex >= toIndex) return;
-            media.subList(fromIndex, toIndex).clear();
-            for (int i = 0; i < media.size(); i++) {
-                media.get(i).setTrackOrder(i);
-            }
-            queueDao.replaceQueue(media);
-        });
     }
 }

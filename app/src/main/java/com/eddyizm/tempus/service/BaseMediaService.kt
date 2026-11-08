@@ -26,7 +26,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
+import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.*
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.extractor.metadata.icy.IcyInfo
@@ -50,7 +50,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
-import kotlin.random.Random
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -86,6 +85,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             }
             // Keep the resume point (and server bookmark) live during playback so it
             // never sits stale if a track is let to play without pausing or switching.
+            if (!QueueSections.isRadio(player.currentMediaItem)) {
+                RadioQueueHolder.updatePosition(player.currentMediaItemIndex, player.currentPosition)
+            }
             val now = SystemClock.elapsedRealtime()
             if (now - lastResumeSaveAt >= RESUME_SAVE_INTERVAL_MS) {
                 lastResumeSaveAt = now
@@ -157,7 +159,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         val executor = MoreExecutors.listeningDecorator(delegate)
         val future: ListenableFuture<List<Pair<Int, MediaItem>>> = executor.submit(Callable {
             itemsToProcess.mapNotNull { (i, old) ->
-                val mapped = MappingUtil.mapMediaItem(old)
+                val mapped = QueueSections.copyTags(old, MappingUtil.mapMediaItem(old))
                 if (mapped.requestMetadata.mediaUri != old.requestMetadata.mediaUri) {
                     Pair(i, mapped)
                 } else null
@@ -190,60 +192,43 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     // arrives after that is dropped instead of reaching a released player.
     override fun livePlayer(): Player? = if (serviceDestroyed) null else mediaLibrarySession.player
 
-    // "Play next" under shuffle: items are inserted at current+1 on the timeline, and the
-    // service splices them into shuffle position current+1. Inserts land asynchronously,
-    // so requests are queued and applied from onTimelineChanged once each target count is visible.
-    private data class PlayNextRequest(val insertPos: Int, val count: Int, val target: Int)
-    private val playNextQueue = ArrayDeque<PlayNextRequest>()
+    private val queueMirror by lazy { QueueMirror(mediaLibrarySession.player, widgetUpdateHandler) }
 
-    override fun requestPlayNextFixup(insertPos: Int, count: Int, target: Int) {
-        if (insertPos < 0 || count <= 0 || target < 0) return
-        playNextQueue.addLast(PlayNextRequest(insertPos, count, target))
-        tryApplyPlayNextFixup()
+    // Guarda la última cola de canciones para volver a ella después de una radio.
+    private fun rememberSongQueue(player: Player) {
+        if (player.mediaItemCount == 0) return
+        val items = QueueSections.itemsOf(player)
+        if (items.any { QueueSections.isRadio(it) }) return
+        RadioQueueHolder.update(items, player.currentMediaItemIndex, player.currentPosition)
     }
 
-    private fun tryApplyPlayNextFixup() {
-        val player = exoplayer
-        while (playNextQueue.isNotEmpty()) {
-            val req = playNextQueue.first()
-            if (player.mediaItemCount < req.target) return  // insert not visible yet — wait for onTimelineChanged
-            if (player.mediaItemCount != req.target) {       // count drifted — drop the stale request
-                playNextQueue.removeFirst()
-                continue
-            }
-            if (!player.shuffleModeEnabled) {                // timeline == play order; nothing to fix
-                playNextQueue.removeFirst()
-                continue
-            }
-            val current = player.currentMediaItemIndex
-            if (current == C.INDEX_UNSET || req.insertPos + req.count > req.target) {
-                playNextQueue.removeFirst()
-                continue
-            }
+    // Comandos de cola que llegan de la interfaz (BaseSessionCallback.onCustomCommand).
+    fun moveQueueItem(from: Int, to: Int) {
+        if (serviceDestroyed) return
+        QueueOps.move(mediaLibrarySession.player, from, to)
+    }
 
-            // Build the current shuffle order minus the new items, then splice them in after current.
-            val timeline = player.currentTimeline
-            val base = ArrayList<Int>(req.target)
-            var w = timeline.getFirstWindowIndex(true)
-            while (w != C.INDEX_UNSET) {
-                if (w < req.insertPos || w >= req.insertPos + req.count) base.add(w)
-                w = timeline.getNextWindowIndex(w, Player.REPEAT_MODE_OFF, true)
-            }
-            val curPos = base.indexOf(current)
-            if (curPos < 0) {
-                playNextQueue.removeFirst()
-                continue
-            }
+    fun shuffleUpcoming() {
+        if (serviceDestroyed) return
+        QueueOps.shuffleUpcomingOnce(mediaLibrarySession.player)
+    }
 
-            val newOrder = ArrayList<Int>(req.target)
-            newOrder.addAll(base)
-            for (j in 0 until req.count) {
-                newOrder.add(curPos + 1 + j, req.insertPos + j)
-            }
-            player.shuffleOrder = DefaultShuffleOrder(newOrder.toIntArray(), Random.nextLong())
-            Log.d(TAG, "playNextFixup: ${req.count} item(s) moved to shuffle position ${curPos + 1}")
-            playNextQueue.removeFirst()
+    /** Vuelve de una radio a la cola de canciones; con [index], empieza por esa canción. */
+    fun resumeSongQueue(index: Int) {
+        if (serviceDestroyed) return
+        val player = mediaLibrarySession.player
+        val snapshot = RadioQueueHolder.snapshot
+        if (snapshot == null) {
+            // Sin copia en memoria (el proceso se reinició): se restaura desde la base de datos.
+            player.clearMediaItems()
+            restorePlayerFromQueue(player)
+            return
         }
+        val target = if (index in snapshot.items.indices) index else snapshot.index
+        val position = if (target == snapshot.index) snapshot.positionMs else 0L
+        player.setMediaItems(snapshot.items, target, position)
+        player.prepare()
+        player.play()
     }
 
     fun restorePlayerFromQueue(player: Player) {
@@ -259,10 +244,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
             val addressWhenMapped = Preferences.getInUseServerAddress()
             val queueRepository = QueueRepository()
-            val storedQueue = queueRepository.media
-            if (storedQueue.isNullOrEmpty()) return@Thread
-
-            val mediaItems = MappingUtil.mapMediaItems(storedQueue)
+            val mediaItems = QueueSections.mapStoredRows(queueRepository.queueRows)
             if (mediaItems.isEmpty()) return@Thread
 
             val lastPlayed = try {
@@ -293,6 +275,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 }
                 player.setMediaItems(mediaItems, lastIndex, lastPosition)
                 player.prepare()
+                queueMirror.markRestored()
             }
         }.start()
     }
@@ -395,7 +378,11 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 Log.d(TAG, "onTimelineChanged reason=$reason")
-                tryApplyPlayNextFixup()
+                if (player is ExoPlayer) QueueOps.keepPlaylistOrder(player)
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                    queueMirror.schedule()
+                    rememberSongQueue(player)
+                }
                 try {
                     ReplayGainUtil.prefetchQueueGains(player)
                 } catch (t: Throwable) {
@@ -430,24 +417,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     }
                 }
 
-                if (player is ExoPlayer) {
-                    // https://stackoverflow.com/questions/56937283/exoplayer-shuffle-doesnt-reproduce-all-the-songs
-                    if (MediaManager.justStarted.get()) {
-                        Log.d(TAG, "update shuffle order")
-                        MediaManager.justStarted.set(false)
-                        val shuffledList = IntArray(player.mediaItemCount) { i -> i }
-                        shuffledList.shuffle()
-                        val index = shuffledList.indexOf(player.currentMediaItemIndex)
-                        // swap current media index to the first index
-                        if (index > -1 && shuffledList.isNotEmpty()) {
-                            val tmp = shuffledList[0]
-                            shuffledList[0] = shuffledList[index]
-                            shuffledList[index] = tmp
-                        }
-                        player.shuffleOrder =
-                            DefaultShuffleOrder(shuffledList, Random.nextLong())
-                    }
-                }
             }
 
             override fun onMetadata(metadata: Metadata) {
@@ -641,6 +610,8 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
                 Preferences.setShuffleModeEnabled(shuffleModeEnabled)
+                // Aleatorio propio: se reordena la lista (ver QueueOps.applyShuffleMode).
+                if (player is ExoPlayer) QueueOps.applyShuffleMode(player, shuffleModeEnabled)
             }
 
             override fun onRepeatModeChanged(repeatMode: Int) {
@@ -683,10 +654,12 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         val currentMediaItem = player.currentMediaItem
         val currentIndex = player.currentMediaItemIndex
         val lastIndex = player.mediaItemCount - 1
+        // Lo añadido a mano se conserva; se sustituye el resto del origen.
+        val firstContext = currentIndex + 1 + QueueSections.manualCountAfterCurrent(player)
 
-        if (currentIndex in 0 until lastIndex) {
-            Log.d(TAG, "onInstantMix: remove range from $currentIndex to $lastIndex")
-            MediaManager.removeRange(this, currentIndex + 1, lastIndex + 1)
+        if (currentIndex >= 0 && firstContext <= lastIndex) {
+            Log.d(TAG, "onInstantMix: remove range from $firstContext to $lastIndex")
+            MediaManager.removeRange(this, firstContext, lastIndex + 1)
         }
 
         Log.d(TAG, "onInstantMix: start Continuous Play with $currentMediaItem")
@@ -748,6 +721,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
     override fun onDestroy() {
         QueuePreloader.cancel()
+        queueMirror.flush()
         serviceDestroyed = true
         // Process scoped, so it outlives the service unless it is cleared here.
         MediaServiceExtensionRegistry.handler = null
@@ -785,6 +759,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             .setLoadControl(initializeLoadControl())
             .build()
 
+        // El orden aleatorio de ExoPlayer es siempre el de la lista; el aleatorio lo aplica
+        // QueueOps reordenando la propia lista.
+        exoplayer.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
         exoplayer.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
         exoplayer.repeatMode = Preferences.getRepeatMode()
         exoplayer.playbackParameters = getPlaybackParameters(Preferences.getPlaybackSpeed())

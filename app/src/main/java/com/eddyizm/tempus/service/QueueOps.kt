@@ -1,0 +1,229 @@
+package com.eddyizm.tempus.service
+
+import android.util.Log
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
+import com.eddyizm.tempus.util.MappingUtil
+import kotlin.random.Random
+
+/**
+ * Operaciones de la cola en tres partes ([QueueSections]) sobre un Player: el ExoPlayer del
+ * servicio o el MediaBrowser de la interfaz. Se llaman desde el hilo principal.
+ */
+@UnstableApi
+object QueueOps {
+    private const val TAG = "QueueOps"
+
+    // ─────────────────────────────────────────────────────────────
+    // Añadir
+    // ─────────────────────────────────────────────────────────────
+
+    /** "Reproducir a continuación": justo detrás del actual, como añadido a mano. */
+    @JvmStatic
+    fun playNext(player: Player, items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        val tagged = QueueSections.tagManual(items)
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET || player.mediaItemCount == 0) {
+            player.addMediaItems(tagged)
+        } else {
+            player.addMediaItems(current + 1, tagged)
+        }
+    }
+
+    /** "Añadir a la cola": al final de lo añadido a mano, antes del resto del origen. */
+    @JvmStatic
+    fun addToQueue(player: Player, items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        val tagged = QueueSections.tagManual(items)
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET || player.mediaItemCount == 0) {
+            player.addMediaItems(tagged)
+            return
+        }
+        val index = current + 1 + QueueSections.manualCountAfterCurrent(player)
+        player.addMediaItems(index.coerceAtMost(player.mediaItemCount), tagged)
+    }
+
+    /**
+     * Amplía el origen (mezclas, reproducción continua): detrás de lo añadido a mano y como
+     * parte del origen.
+     */
+    @JvmStatic
+    fun insertContext(player: Player, items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        val tagged = QueueSections.tagContext(items, QueueSections.maxCtxPos(player) + 1)
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET || player.mediaItemCount == 0) {
+            player.addMediaItems(tagged)
+            return
+        }
+        val index = current + 1 + QueueSections.manualCountAfterCurrent(player)
+        player.addMediaItems(index.coerceAtMost(player.mediaItemCount), tagged)
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Editar
+    // ─────────────────────────────────────────────────────────────
+
+    @JvmStatic
+    fun remove(player: Player, index: Int) {
+        if (index !in 0 until player.mediaItemCount) return
+        if (index == player.currentMediaItemIndex || player.mediaItemCount <= 1) return
+        player.removeMediaItem(index)
+    }
+
+    /**
+     * Mueve un elemento y le asigna la parte que corresponde al sitio donde cae. Se ejecuta en
+     * el servicio (comando propio), donde los elementos tienen su URI completa para sustituirlos.
+     */
+    @JvmStatic
+    fun move(player: Player, from: Int, to: Int) {
+        val count = player.mediaItemCount
+        if (from !in 0 until count || to !in 0 until count || from == to) return
+        val moved = player.getMediaItemAt(from)
+        val wasManual = QueueSections.isManual(moved)
+        val isCurrent = from == player.currentMediaItemIndex
+        player.moveMediaItem(from, to)
+        if (isCurrent) return
+
+        val items = QueueSections.itemsOf(player)
+        val current = player.currentMediaItemIndex
+        val manual = QueueSections.manualAfterMove(items, current, to, wasManual) { QueueSections.isManual(it) }
+        if (manual != wasManual) {
+            val ctxPos = if (manual) -1 else QueueSections.maxCtxPos(player) + 1
+            player.replaceMediaItem(to, QueueSections.tag(player.getMediaItemAt(to), manual, ctxPos))
+        }
+    }
+
+    /** Vacía todo lo pendiente sin cortar lo que suena. */
+    @JvmStatic
+    fun clearUpcoming(player: Player) {
+        val current = player.currentMediaItemIndex
+        val count = player.mediaItemCount
+        if (current == C.INDEX_UNSET || current + 1 >= count) return
+        player.removeMediaItems(current + 1, count)
+    }
+
+    /** Baraja una vez lo pendiente del origen; lo añadido a mano no se toca. Solo en el servicio. */
+    @JvmStatic
+    fun shuffleUpcomingOnce(player: Player) {
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET) return
+        val start = current + 1 + QueueSections.manualCountAfterCurrent(player)
+        val end = player.mediaItemCount
+        if (end - start < 2) return
+        val upcoming = (start until end).map { player.getMediaItemAt(it) }.shuffled()
+        player.replaceMediaItems(start, end, upcoming)
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Origen nuevo
+    // ─────────────────────────────────────────────────────────────
+
+    /**
+     * Lo añadido a mano que debe sobrevivir a un origen nuevo. Si suena una radio, la cola de
+     * canciones está guardada en [RadioQueueHolder] y se toma de allí.
+     */
+    @JvmStatic
+    fun retainedManual(player: Player): List<MediaItem> {
+        val snapshot = if (QueueSections.isRadio(player.currentMediaItem)) RadioQueueHolder.snapshot else null
+        val (items, current) = if (snapshot != null) {
+            Pair(snapshot.items, snapshot.index)
+        } else {
+            Pair(QueueSections.itemsOf(player), player.currentMediaItemIndex)
+        }
+        return QueueSections.pendingManual(items, current) { QueueSections.isManual(it) }
+    }
+
+    /**
+     * Coloca un origen nuevo (elementos sin etiquetar) respetando lo añadido a mano y el modo
+     * aleatorio. Lo llama el servicio en onSetMediaItems.
+     */
+    @JvmStatic
+    fun arrangeNewContext(
+        player: Player,
+        context: List<MediaItem>,
+        startIndex: Int
+    ): Pair<List<MediaItem>, Int> {
+        val tagged = QueueSections.tagContext(context)
+        val manual = retainedManual(player)
+        return QueueSections.arrangeNewContext(tagged, startIndex, manual, player.shuffleModeEnabled)
+    }
+
+    /** True si la lista ya viene ordenada y etiquetada (restauraciones), y no hay que colocarla. */
+    @JvmStatic
+    fun isArranged(items: List<MediaItem>): Boolean = items.any { QueueSections.isTagged(it) }
+
+    // ─────────────────────────────────────────────────────────────
+    // Aleatorio propio (solo en el servicio)
+    // ─────────────────────────────────────────────────────────────
+
+    /**
+     * El modo aleatorio de Media3 queda como indicador: el orden aleatorio que aplica ExoPlayer
+     * es siempre el de la lista, y al cambiar el indicador se reordena la propia lista. Así la
+     * pantalla de cola, Android Auto y la notificación ven el orden real.
+     */
+    @JvmStatic
+    fun keepPlaylistOrder(player: ExoPlayer) {
+        val timeline = player.currentTimeline
+        val count = player.mediaItemCount
+        if (timeline.isEmpty || count == 0) return
+        var ordered = timeline.getFirstWindowIndex(true) == 0
+        var w = 0
+        while (ordered && w < count - 1) {
+            ordered = timeline.getNextWindowIndex(w, Player.REPEAT_MODE_OFF, true) == w + 1
+            w++
+        }
+        if (!ordered) {
+            player.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(count))
+        }
+    }
+
+    @JvmStatic
+    fun applyShuffleMode(player: ExoPlayer, enabled: Boolean) {
+        val current = player.currentMediaItemIndex
+        val count = player.mediaItemCount
+        if (current == C.INDEX_UNSET || count < 2) return
+        val items = QueueSections.itemsOf(player)
+        if (items.any { QueueSections.isRadio(it) }) return
+
+        val (arranged, newCurrent) = if (enabled) {
+            Pair(QueueSections.shuffleOn(items, current, { QueueSections.isManual(it) }, Random.Default), 0)
+        } else {
+            QueueSections.shuffleOff(items, current, { QueueSections.isManual(it) }, { QueueSections.ctxPosOf(it) })
+        }
+        replaceAround(player, current, arranged, newCurrent)
+        Log.d(TAG, "aleatorio ${if (enabled) "activado" else "desactivado"}: ${arranged.size} elementos")
+    }
+
+    /**
+     * Sustituye todo menos el elemento que suena, que queda en [newCurrent] de [arranged] sin
+     * interrumpirse.
+     */
+    private fun replaceAround(player: ExoPlayer, current: Int, arranged: List<MediaItem>, newCurrent: Int) {
+        val count = player.mediaItemCount
+        // Lo posterior primero, para no mover el índice del actual mientras se sustituye.
+        player.replaceMediaItems(current + 1, count, arranged.subList(newCurrent + 1, arranged.size))
+        player.replaceMediaItems(0, current, arranged.subList(0, newCurrent))
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Utilidades
+    // ─────────────────────────────────────────────────────────────
+
+    /** Vuelve a mapear desde sus metadatos (con URI completa) y conserva las etiquetas. */
+    @JvmStatic
+    fun remap(item: MediaItem): MediaItem? {
+        val child = MappingUtil.mapToChild(item) ?: return null
+        return try {
+            QueueSections.copyTags(item, MappingUtil.mapMediaItem(child))
+        } catch (e: Exception) {
+            null
+        }
+    }
+}

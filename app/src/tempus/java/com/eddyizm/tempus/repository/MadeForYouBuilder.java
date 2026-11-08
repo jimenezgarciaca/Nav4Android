@@ -1,6 +1,6 @@
 package com.eddyizm.tempus.repository;
 
-import static com.eddyizm.tempus.service.MediaManager.enqueue;
+import static com.eddyizm.tempus.service.MediaManager.appendContext;
 import static com.eddyizm.tempus.util.Preferences.getServerId;
 
 import androidx.annotation.NonNull;
@@ -663,7 +663,7 @@ public class MadeForYouBuilder {
 
                             Log.d(TAG, "Fallback random songs: " + songs.size());
                             repository.setChildrenMetadata(songs);
-                            enqueue(queueTarget, songs, true);
+                            appendContext(queueTarget, songs);
                         } else {
                             Log.w(TAG, "Fallback random songs failed");
                         }
@@ -691,7 +691,7 @@ public class MadeForYouBuilder {
             Collections.shuffle(mixTracks);
 
         repository.setChildrenMetadata(mixTracks);
-        enqueue(queueTarget, mixTracks, true);
+        appendContext(queueTarget, mixTracks);
 
         isRunning.set(false);
     }

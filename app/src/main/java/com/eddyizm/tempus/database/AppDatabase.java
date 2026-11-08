@@ -40,7 +40,7 @@ import com.eddyizm.tempus.subsonic.models.Playlist;
 
 @UnstableApi
 @Database(
-        version = 25,
+        version = 26,
         entities = {
             Queue.class,
             Server.class,
@@ -83,12 +83,21 @@ public abstract class AppDatabase extends RoomDatabase {
             db.execSQL("DROP TABLE IF EXISTS `lyrics_cache`");
         }
     };
+
+    // Cola en tres partes: parte de cada elemento y su posición en el origen.
+    static final Migration MIGRATION_25_26 = new Migration(25, 26) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `queue` ADD COLUMN `section` TEXT");
+            db.execSQL("ALTER TABLE `queue` ADD COLUMN `ctx_pos` INTEGER");
+        }
+    };
     private static AppDatabase instance;
 
     public static synchronized AppDatabase getInstance() {
         if (instance == null) {
             instance = Room.databaseBuilder(App.getContext(), AppDatabase.class, DB_NAME)
-                    .addMigrations(MIGRATION_24_25)
+                    .addMigrations(MIGRATION_24_25, MIGRATION_25_26)
                     .fallbackToDestructiveMigration()
                     .build();
         }
