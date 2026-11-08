@@ -51,11 +51,21 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleTempusDebug testTempusDebugUnitTest
 
+      - name: Collect APK
+        run: |
+          echo "APK generados:"
+          find app/build/outputs -name '*.apk' -print
+          apk=$(find app/build/outputs -name '*universal*.apk' | head -n 1)
+          if [ -z "$apk" ]; then apk=$(find app/build/outputs -name '*.apk' | head -n 1); fi
+          if [ -z "$apk" ]; then echo "No se ha generado ningún APK"; exit 1; fi
+          mkdir -p dist
+          cp "$apk" "dist/Nav4Android-debug-${{ github.run_number }}.apk"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: nav4android-debug-${{ github.run_number }}
-          path: app/build/outputs/apk/tempus/debug/*universal*.apk
+          name: Nav4Android-debug-${{ github.run_number }}
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
 
