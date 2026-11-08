@@ -1,5 +1,7 @@
 package com.eddyizm.tempus.ui.login
 
+import com.eddyizm.tempus.util.Preferences
+import com.eddyizm.tempus.util.CredentialCipher
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -166,7 +168,7 @@ class LoginServerFragment : Fragment() {
         binding.testButton.isEnabled = true
         binding.serverNameField.setText(serverList[position].serverName)
         binding.serverUserField.setText(serverList[position].username)
-        binding.serverPasswordField.setText(serverList[position].password)
+        binding.serverPasswordField.setText(CredentialCipher.decrypt(serverList[position].password))
         binding.serverPublicUrlField.setText(serverList[position].address)
 
         /* Optional field */
@@ -298,7 +300,7 @@ class LoginServerFragment : Fragment() {
         val serverId: String = s.serverId
         val server: String = s.address
         val user: String = s.username
-        val password: String = s.password
+        val password: String? = CredentialCipher.decrypt(s.password)
         val address: String = s.address
         val localAddress: String = s.localAddress ?: s.address
         val clientCert: String = s.clientCert ?: ""
@@ -307,7 +309,7 @@ class LoginServerFragment : Fragment() {
         App.getInstance().preferences.edit { putString("server_id", serverId) }
         App.getInstance().preferences.edit { putString("server", server) }
         App.getInstance().preferences.edit { putString("user", user) }
-        App.getInstance().preferences.edit { putString("password", password) }
+        Preferences.setPassword(password)
         App.getInstance().preferences.edit { putString("in_use_server_address", address) }
         App.getInstance().preferences.edit { putString("local_address", localAddress) }
         App.getInstance().preferences.edit { putString("client_cert", clientCert) }
@@ -334,7 +336,7 @@ class LoginServerFragment : Fragment() {
                 serverId = serverId,
                 serverName = binding.serverNameField.text.toString(),
                 username = binding.serverUserField.text.toString(),
-                password = binding.serverPasswordField.text.toString(),
+                password = CredentialCipher.encrypt(binding.serverPasswordField.text.toString()) ?: "",
                 address = binding.serverPublicUrlField.text.toString(),
                 localAddress = binding.serverLocalUrlField.text.toString(),
                 timestamp = System.currentTimeMillis(),

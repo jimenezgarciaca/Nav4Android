@@ -103,7 +103,7 @@ public class App extends Application {
         return buildSubsonicClient(
                 server.getAddress(),
                 server.getUsername(),
-                server.getPassword(),
+                com.eddyizm.tempus.util.CredentialCipher.decrypt(server.getPassword()),
                 null,
                 null,
                 server.isLowSecurity()

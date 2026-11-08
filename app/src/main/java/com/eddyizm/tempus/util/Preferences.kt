@@ -280,24 +280,25 @@ object Preferences {
         App.getInstance().preferences.edit().putString(USER, user).apply()
     }
 
+    // La contraseña y el token se guardan cifrados con Android Keystore (CredentialCipher).
     @JvmStatic
     fun getPassword(): String? {
-        return App.getInstance().preferences.getString(PASSWORD, null)
+        return CredentialCipher.decrypt(App.getInstance().preferences.getString(PASSWORD, null))
     }
 
     @JvmStatic
     fun setPassword(password: String?) {
-        App.getInstance().preferences.edit().putString(PASSWORD, password).apply()
+        App.getInstance().preferences.edit().putString(PASSWORD, CredentialCipher.encrypt(password)).apply()
     }
 
     @JvmStatic
     fun getToken(): String? {
-        return App.getInstance().preferences.getString(TOKEN, null)
+        return CredentialCipher.decrypt(App.getInstance().preferences.getString(TOKEN, null))
     }
 
     @JvmStatic
     fun setToken(token: String?) {
-        App.getInstance().preferences.edit().putString(TOKEN, token).apply()
+        App.getInstance().preferences.edit().putString(TOKEN, CredentialCipher.encrypt(token)).apply()
     }
 
     @JvmStatic
