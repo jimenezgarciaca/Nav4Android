@@ -11,7 +11,6 @@ import androidx.core.app.NotificationCompat;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.offline.Download;
 import androidx.media3.exoplayer.offline.DownloadManager;
-import androidx.media3.exoplayer.scheduler.PlatformScheduler;
 import androidx.media3.exoplayer.scheduler.Requirements;
 import androidx.media3.exoplayer.scheduler.Scheduler;
 
@@ -62,10 +61,13 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
         return downloadManager;
     }
 
-    @NonNull
+    // Sin planificador: el manifiesto nunca declaró PlatformScheduler.PlatformSchedulerService,
+    // así que programar el trabajo fallaba. Las descargas que esperan red (o Wi-Fi) se reanudan
+    // con la aplicación abierta; a cambio no hace falta el permiso RECEIVE_BOOT_COMPLETED.
+    @Nullable
     @Override
     protected Scheduler getScheduler() {
-        return new PlatformScheduler(this, JOB_ID);
+        return null;
     }
 
     /**

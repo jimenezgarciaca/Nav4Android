@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.BuildConfig;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.util.Preferences;
@@ -58,15 +59,36 @@ public class AlbumArtContentProvider extends ContentProvider {
         Uri artworkUri = null;
         File localFile = null;
 
-        if (albumId != null && albumId.startsWith("rl_")) {
+        // El proveedor está exportado (lo leen Android Auto y la interfaz del sistema), así que el
+        // identificador no es de fiar: getLastPathSegment decodifica %2F, y sin estas comprobaciones
+        // otra aplicación podía leer cualquier fichero privado ("rl_..%2Fshared_prefs%2F...") o
+        // hacer que esta descargara direcciones arbitrarias ("ir_" con cualquier URL).
+        if (albumId == null || albumId.isEmpty() || albumId.contains("/") || albumId.contains("..")) {
+            throw new FileNotFoundException("Identificador de carátula no válido");
+        }
+
+        if (albumId.startsWith("rl_")) {
             // Local radio cover: stored in our app-private files dir, which other processes
             // (SystemUI media controls, Android Auto) cannot open directly. Reading it here in the
             // provider's own process and piping the bytes makes it accessible cross-process.
             localFile = RadioCoverArtDownloader.getLocalCoverFile(albumId.substring("rl_".length()));
-        } else if (albumId != null && albumId.startsWith("ir_")) {
+            if (!isInside(localFile, RadioCoverArtDownloader.getCoverDir())) {
+                throw new FileNotFoundException("Carátula fuera de su carpeta");
+            }
+        } else if (albumId.startsWith("ir_")) {
             String encodedUrl = albumId.substring("ir_".length());
-            String decodedUrl = new String(Base64.decode(encodedUrl, Base64.URL_SAFE | Base64.NO_WRAP));
+            String decodedUrl;
+            try {
+                decodedUrl = new String(Base64.decode(encodedUrl, Base64.URL_SAFE | Base64.NO_WRAP));
+            } catch (IllegalArgumentException e) {
+                throw new FileNotFoundException("Carátula no válida");
+            }
             artworkUri = Uri.parse(decodedUrl);
+            String scheme = artworkUri.getScheme();
+            if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                    || !MusicUtil.isImageUrl(decodedUrl)) {
+                throw new FileNotFoundException("Carátula no válida");
+            }
         } else {
             artworkUri = Uri.parse(CustomGlideRequest.createUrl(albumId, Preferences.getImageSize()));
         }
@@ -121,6 +143,15 @@ public class AlbumArtContentProvider extends ContentProvider {
 
         } catch (IOException e) {
             throw new FileNotFoundException("Could not create pipe: " + e.getMessage());
+        }
+    }
+
+    private static boolean isInside(File file, File dir) {
+        try {
+            String dirPath = dir.getCanonicalPath() + File.separator;
+            return file.getCanonicalPath().startsWith(dirPath);
+        } catch (java.io.IOException e) {
+            return false;
         }
     }
 

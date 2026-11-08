@@ -9,8 +9,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Reanudar descargas pendientes tras reiniciar (PlatformScheduler programa trabajos persistentes). -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Se piden en tiempo de ejecución solo cuando hacen falta: notificaciones al iniciar la
          primera descarga y red local (Android 17+) si el servidor está en la red local. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -61,7 +59,7 @@
         <activity
             android:name=".ui.login.LoginActivity"
             android:theme="@style/AppTheme"
-            android:exported="true"/>
+            android:exported="false"/>
 
         <activity
             android:name=".ui.crash.CrashActivity"
