@@ -63,13 +63,6 @@ class LoginPermissionFragment : Fragment() {
             }
         }
 
-        // Nearby Devices Permission (API 33+)
-        binding.btnRequestNearbyDevices.setOnClickListener {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                requestPermissionLauncher.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
-            }
-        }
-
         updatePermissionStates()
     }
 
@@ -82,7 +75,6 @@ class LoginPermissionFragment : Fragment() {
         updateInternetState()
         updateNotificationState()
         updateLocalNetworkState()
-        updateNearbyDevicesState()
     }
 
     private fun updateInternetState() {
@@ -106,14 +98,6 @@ class LoginPermissionFragment : Fragment() {
 
         binding.tvLocalNetworkProvided.visibility = if (hasLocalNetwork) View.VISIBLE else View.GONE
         binding.btnRequestLocalNetwork.visibility = if (hasLocalNetwork) View.GONE else View.VISIBLE
-    }
-
-    private fun updateNearbyDevicesState() {
-        val hasNearbyDevices = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
-
-        binding.tvNearbyDevicesProvided.visibility = if (hasNearbyDevices) View.VISIBLE else View.GONE
-        binding.btnRequestNearbyDevices.visibility = if (hasNearbyDevices) View.GONE else View.VISIBLE
     }
 
     override fun onDestroyView() {

@@ -84,11 +84,6 @@ public class PlayerControllerFragment extends Fragment {
     private static final String TAG = "PlayerCoverFragment";
 
     private InnerFragmentPlayerControllerBinding bind;
-    private com.eddyizm.tempus.lan.LanPlayerAdapter remotePlayer;
-    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener lanSwitchListener = (prefs, key) -> {
-        if (Preferences.LAN_REMOTE_ENABLED.equals(key)) updateRemoteToggleVisibility();
-    };
-    private boolean renderingRemote;
     private ViewPager2 playerMediaCoverViewPager;
     private ToggleButton buttonFavorite;
     private ImageButton playerOverflowButton;
@@ -131,12 +126,6 @@ public class PlayerControllerFragment extends Fragment {
         ratingViewModel = new ViewModelProvider(requireActivity()).get(RatingViewModel.class);
 
         init();
-        remotePlayer = new com.eddyizm.tempus.lan.LanPlayerAdapter();
-        // Settings is a fragment in this activity, so a flipped switch is heard here rather than on resume.
-        com.eddyizm.tempus.App.getInstance().getPreferences().registerOnSharedPreferenceChangeListener(lanSwitchListener);
-        com.eddyizm.tempus.lan.LanRemoteSession.state().observe(getViewLifecycleOwner(), state -> refreshPlaybackDestination());
-        com.eddyizm.tempus.lan.LanRemoteSession.queueState().observe(getViewLifecycleOwner(), queue -> refreshPlaybackDestination());
-        bind.playerRemoteToggle.setOnClickListener(v -> com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity()));
         initOverflowButton();
         initQuickActionView();
         initCoverLyricsSlideView();
@@ -166,54 +155,19 @@ public class PlayerControllerFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        com.eddyizm.tempus.App.getInstance().getPreferences().unregisterOnSharedPreferenceChangeListener(lanSwitchListener);
         if (bind != null) bind.nowPlayingMediaControllerView.setPlayer(null);
-        if (remotePlayer != null) remotePlayer.release();
-        remotePlayer = null;
         bind = null;
     }
 
     private void refreshPlaybackDestination() {
-        if (bind == null || remotePlayer == null) return;
-        updateRemoteToggleVisibility();
-        if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
-            remotePlayer.refresh();
-            bind.nowPlayingMediaControllerView.setPlayer(remotePlayer);
-            com.eddyizm.tempus.lan.LanRemoteState state = com.eddyizm.tempus.lan.LanRemoteSession.current();
-            bind.playerRemoteToggle.setText(getString(R.string.lan_operating_on, state.getName()));
-            bind.playerRemoteToggle.setContentDescription(getString(R.string.lan_controlling, state.getName()));
-            bind.playerRemoteToggle.setSelected(true);
-            bind.nowPlayingMediaControllerView.setShowShuffleButton(true);
-            bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
-            bind.nowPlayingMediaControllerView.setShowRewindButton(false);
-            bind.nowPlayingMediaControllerView.setShowFastForwardButton(false);
-            bind.nowPlayingMediaControllerView.setShowPreviousButton(true);
-            bind.nowPlayingMediaControllerView.setShowNextButton(true);
-            playbackSpeedButton.setVisibility(View.VISIBLE);
-            skipSilenceToggleButton.setVisibility(View.GONE);
-            buttonFavorite.setVisibility(View.VISIBLE);
-            var displayedSong = playerBottomSheetViewModel.getLiveMedia().getValue();
-            buttonFavorite.setEnabled(displayedSong != null && Objects.equals(displayedSong.getId(), state.getMediaId()));
-            renderingRemote = true;
-            try {
-                MediaMetadata metadata = com.eddyizm.tempus.lan.LanPlayerAdapter.metadata(com.eddyizm.tempus.lan.LanRemoteSession.currentSong());
-                setMetadata(metadata);
-                setMediaInfo(metadata);
-                playbackSpeedButton.setText(getString(R.string.player_playback_speed, state.getSpeed()));
-                updateSleepTimerUI();
-            } finally { renderingRemote = false; }
-        } else {
-            bind.playerRemoteToggle.setText(R.string.lan_play_on);
-            bind.playerRemoteToggle.setContentDescription(getString(R.string.lan_play_on));
-            bind.playerRemoteToggle.setSelected(false);
-            buttonFavorite.setEnabled(true);
-            MediaBrowser browser = getBrowser();
-            if (browser != null) {
-                bind.nowPlayingMediaControllerView.setPlayer(browser);
-                setMediaControllerUI(browser);
-                setMetadata(browser.getMediaMetadata());
-                setMediaInfo(browser.getMediaMetadata());
-            }
+        if (bind == null) return;
+        buttonFavorite.setEnabled(true);
+        MediaBrowser browser = getBrowser();
+        if (browser != null) {
+            bind.nowPlayingMediaControllerView.setPlayer(browser);
+            setMediaControllerUI(browser);
+            setMetadata(browser.getMediaMetadata());
+            setMediaInfo(browser.getMediaMetadata());
         }
     }
 
@@ -250,15 +204,8 @@ public class PlayerControllerFragment extends Fragment {
                 PopupMenu popup = new PopupMenu(requireContext(), v);
                 popup.inflate(R.menu.player_overflow_menu);
 
-                if (!com.eddyizm.tempus.lan.LanDevicePicker.isOffered()) {
-                    popup.getMenu().removeItem(R.id.action_lan_playback);
-                }
 
                 popup.setOnMenuItemClickListener(item -> {
-                    if (item.getItemId() == R.id.action_lan_playback) {
-                        com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity());
-                        return true;
-                    }
                     if (item.getItemId() == R.id.action_add_to_playlist) {
                         openAddToPlaylistDialog();
                         return true;
@@ -308,7 +255,7 @@ public class PlayerControllerFragment extends Fragment {
             try {
                 MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
 
-                bind.nowPlayingMediaControllerView.setPlayer(com.eddyizm.tempus.lan.LanRemoteSession.isActive() ? remotePlayer : mediaBrowser);
+                bind.nowPlayingMediaControllerView.setPlayer(mediaBrowser);
                 mediaBrowser.setShuffleModeEnabled(Preferences.isShuffleModeEnabled());
                 mediaBrowser.setRepeatMode(Preferences.getRepeatMode());
                 setMediaControllerListener(mediaBrowser);
@@ -359,7 +306,7 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setMetadata(MediaMetadata mediaMetadata) {
-        if (bind == null || (com.eddyizm.tempus.lan.LanRemoteSession.isActive() && !renderingRemote)) return;
+        if (bind == null) return;
         String type = mediaMetadata.extras != null ? mediaMetadata.extras.getString("type") : null;
 
         if (Objects.equals(type, Constants.MEDIA_TYPE_RADIO)) {
@@ -439,8 +386,8 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setMediaInfo(MediaMetadata mediaMetadata) {
-        if (bind == null || (com.eddyizm.tempus.lan.LanRemoteSession.isActive() && !renderingRemote)) return;
-        boolean isLocal = !com.eddyizm.tempus.lan.LanRemoteSession.isActive() && MusicUtil.isCurrentTrackLocal(getBrowser());
+        if (bind == null) return;
+        boolean isLocal = MusicUtil.isCurrentTrackLocal(getBrowser());
 
         if (mediaMetadata.extras != null) {
             String extension = mediaMetadata.extras.getString("suffix", getString(R.string.player_unknown_format));
@@ -500,7 +447,6 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setMediaFormatFromFileReturnedByServer() {
-        if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
         if (playerMediaExtension == null) return;
 
         MediaBrowser browser = getBrowser();
@@ -684,7 +630,7 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setMediaControllerUI(MediaBrowser mediaBrowser) {
-        if (bind == null || com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
+        if (bind == null) return;
         initPlaybackSpeedButton(mediaBrowser);
 
         if (mediaBrowser.getMediaMetadata().extras != null) {
@@ -747,21 +693,18 @@ public class PlayerControllerFragment extends Fragment {
             dialog.setSleepTimerListener(new SleepTimerDialog.SleepTimerListener() {
                 @Override
                 public void onTimerSet(int minutes) {
-                    if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) { com.eddyizm.tempus.lan.LanRemoteSession.sleepTimer("minutes", minutes); return; }
                     SleepTimerManager.getInstance().startTimer(minutes);
                     connectSleepTimerTick(mediaBrowser);
                 }
 
                 @Override
                 public void onTimerCancelled() {
-                    if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) { com.eddyizm.tempus.lan.LanRemoteSession.sleepTimer("cancel", 0); return; }
                     SleepTimerManager.getInstance().cancelTimer();
                     updateSleepTimerUI();
                 }
 
                 @Override
                 public void onEndOfTrackSet() {
-                    if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) { com.eddyizm.tempus.lan.LanRemoteSession.sleepTimer("end", 0); return; }
                     SleepTimerManager.getInstance().startEndOfTrack();
                     connectSleepTimerTick(mediaBrowser);
                 }
@@ -792,15 +735,13 @@ public class PlayerControllerFragment extends Fragment {
         if (sleepTimerButton == null || sleepTimerLabel == null)
             return;
 
-        boolean remote = com.eddyizm.tempus.lan.LanRemoteSession.isActive();
-        com.eddyizm.tempus.lan.LanRemoteState remoteState = com.eddyizm.tempus.lan.LanRemoteSession.current();
-        boolean active = remote ? remoteState.getTimerActive() : SleepTimerManager.getInstance().isActive();
+        boolean active = SleepTimerManager.getInstance().isActive();
 
         if (active) {
-            boolean isEndOfTrack = remote ? remoteState.getTimerEndOfTrack() : SleepTimerManager.getInstance().isEndOfTrack();
+            boolean isEndOfTrack = SleepTimerManager.getInstance().isEndOfTrack();
             String label = isEndOfTrack
                     ? getString(R.string.sleep_timer_end_of_track_label)
-                    : remote ? remoteState.getTimerRemaining() : SleepTimerManager.getInstance().getRemainingFormatted();
+                    : SleepTimerManager.getInstance().getRemainingFormatted();
             sleepTimerLabel.setText(label);
             sleepTimerLabel.setVisibility(View.VISIBLE);
             int accentColor = com.google.android.material.color.MaterialColors.getColor(
@@ -872,8 +813,6 @@ public class PlayerControllerFragment extends Fragment {
     private void initMediaListenable() {
         playerBottomSheetViewModel.getLiveMedia().observe(getViewLifecycleOwner(), media -> {
             if (media != null) {
-                if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()
-                        && !Objects.equals(media.getId(), com.eddyizm.tempus.lan.LanRemoteSession.current().getMediaId())) return;
                 buttonFavorite.setEnabled(true);
                 ratingViewModel.setSong(media);
                 buttonFavorite.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, media.getId(), media.getStarred() != null));
@@ -1023,11 +962,6 @@ public class PlayerControllerFragment extends Fragment {
 
     private void applyPlaybackSpeed(float speed) {
         playbackSpeedButton.setText(getString(R.string.player_playback_speed, speed));
-        if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
-            com.eddyizm.tempus.lan.LanRemoteSession.playbackParameters(speed, getPlaybackParameters(speed).pitch);
-            return;
-        }
-
         if (mediaBrowserListenableFuture == null) {
             return;
         }
@@ -1080,11 +1014,6 @@ public class PlayerControllerFragment extends Fragment {
     public void onResume() {
         super.onResume();
         bindMediaService();
-    }
-
-    private void updateRemoteToggleVisibility() {
-        if (bind == null) return;
-        bind.playerRemoteToggle.setVisibility(com.eddyizm.tempus.lan.LanDevicePicker.isOffered() ? View.VISIBLE : View.GONE);
     }
 
     @Override

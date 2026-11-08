@@ -20,7 +20,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import com.eddyizm.tempus.R
-import com.eddyizm.tempus.lan.LanRemoteSession
 import com.eddyizm.tempus.model.Download
 import com.eddyizm.tempus.repository.DownloadRepository
 import com.eddyizm.tempus.service.MediaManager
@@ -95,10 +94,6 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     playbackViewModel.isPlaying.value ?: false
                 )
 
-                val lanQueue by LanRemoteSession.queueState().observeAsState(emptyList())
-                val lanState by LanRemoteSession.state().observeAsState(LanRemoteSession.current())
-                val isLanActive = lanState?.active == true
-
                 val liveDownloads by downloadRepository.liveDownload.observeAsState(emptyList())
                 val downloadedIds = remember(liveDownloads) {
                     liveDownloads?.mapNotNull { it.id }?.toSet() ?: emptySet()
@@ -124,17 +119,15 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     val pre = preIds.toList()
                     scope.launch {
                         delay(2000)
-                        if (!LanRemoteSession.isActive() && latestRaw.map { it.id } == pre) {
+                        if (latestRaw.map { it.id } == pre) {
                             queueState = latestRaw
                         }
                     }
                 }
 
-                val currentRawSongs = if (isLanActive) (lanQueue ?: emptyList()) else queueState
+                val currentRawSongs = queueState
 
-                val currentIndex = if (isLanActive) {
-                    lanState?.index ?: -1
-                } else remember(currentRawSongs, currentItemIndexState, currentSongIdState) {
+                val currentIndex = remember(currentRawSongs, currentItemIndexState, currentSongIdState) {
                     val playerIdx = currentItemIndexState ?: -1
                     if (playerIdx in currentRawSongs.indices &&
                         (currentSongIdState == null || currentRawSongs[playerIdx].id == currentSongIdState)
@@ -147,7 +140,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
                         -1
                     }
                 }
-                val effectiveIsPlaying = if (isLanActive) (lanState?.playing == true) else (isPlayingState ?: false)
+                val effectiveIsPlaying = isPlayingState ?: false
 
                 PlayerQueueSheet(
                     isOpen = isQueueOpen,
@@ -159,15 +152,6 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     downloadedIds = downloadedIds,
                     externalRefreshTrigger = externalRefresh,
                     onTrackClick = { clickedIndex, clickedSong, currentSnapshot ->
-                        if (LanRemoteSession.isActive()) {
-                            val state = LanRemoteSession.current()
-                            if (clickedIndex == state.index) {
-                                LanRemoteSession.command(if (state.playWhenReady) "pause" else "play")
-                            } else {
-                                LanRemoteSession.routeEdit("select", clickedIndex, clickedIndex)
-                            }
-                            return@PlayerQueueSheet
-                        }
                         val browserFuture = fragment.mediaBrowserListenableFuture ?: return@PlayerQueueSheet
                         browserFuture.addListener({
                             try {
@@ -196,13 +180,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
                         }, ContextCompat.getMainExecutor(context))
                     },
                     onRemoveTrack = { removeIndex ->
-                        if (LanRemoteSession.isActive()) {
-                            MediaManager.remove(
-                                fragment.mediaBrowserListenableFuture,
-                                ArrayList(currentRawSongs),
-                                removeIndex
-                            )
-                        } else {
+                        run {
                             val browser = browserSnapshot()
                             val realIndex = browser?.currentMediaItemIndex
                             val count = browser?.mediaItemCount ?: currentRawSongs.size
@@ -220,14 +198,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
                         }
                     },
                     onSwapTracks = { from, to ->
-                        if (LanRemoteSession.isActive()) {
-                            MediaManager.swap(
-                                fragment.mediaBrowserListenableFuture,
-                                currentRawSongs,
-                                from,
-                                to
-                            )
-                        } else {
+                        run {
                             val reordered = queueState.toMutableList()
                             if (from in reordered.indices && to in reordered.indices) {
                                 watchConvergence(latestRaw.map { it.id })
@@ -245,35 +216,23 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     },
                     onClearUpcoming = { songs, curIdx ->
                         val browserFuture = fragment.mediaBrowserListenableFuture ?: return@PlayerQueueSheet
-                        val startPos = if (LanRemoteSession.isActive()) {
-                            LanRemoteSession.current().index + 1
-                        } else {
-                            (browserSnapshot()?.currentMediaItemIndex ?: curIdx) + 1
-                        }
+                        val startPos = (browserSnapshot()?.currentMediaItemIndex ?: curIdx) + 1
                         val endPos = songs.size
                         if (startPos in 1..endPos) {
-                            if (!LanRemoteSession.isActive()) {
-                                watchConvergence(latestRaw.map { it.id })
-                                queueState = queueState.take(startPos)
-                            }
+                            watchConvergence(latestRaw.map { it.id })
+                            queueState = queueState.take(startPos)
                             MediaManager.removeRange(browserFuture, ArrayList(songs), startPos, endPos)
                         }
                     },
                     onShuffleUpcoming = { songs, curIdx ->
                         val browserFuture = fragment.mediaBrowserListenableFuture ?: return@PlayerQueueSheet
-                        val startPos = if (LanRemoteSession.isActive()) {
-                            LanRemoteSession.current().index + 1
-                        } else {
-                            (browserSnapshot()?.currentMediaItemIndex ?: curIdx) + 1
-                        }
+                        val startPos = (browserSnapshot()?.currentMediaItemIndex ?: curIdx) + 1
                         val endPos = songs.size - 1
                         if (startPos in 1..endPos && startPos < endPos) {
                             val childList = songs.toMutableList()
                             childList.subList(startPos, endPos + 1).shuffle()
-                            if (!LanRemoteSession.isActive()) {
-                                watchConvergence(latestRaw.map { it.id })
-                                queueState = ArrayList(childList)
-                            }
+                            watchConvergence(latestRaw.map { it.id })
+                            queueState = ArrayList(childList)
                             MediaManager.shuffle(browserFuture, childList, startPos, endPos)
                         }
                     },
