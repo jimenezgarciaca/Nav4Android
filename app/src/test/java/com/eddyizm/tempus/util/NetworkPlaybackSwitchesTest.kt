@@ -2,7 +2,6 @@ package com.eddyizm.tempus.util
 
 import android.content.SharedPreferences
 import com.eddyizm.tempus.App
-import com.eddyizm.tempus.upnp.UpnpRoutesGate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,14 +30,6 @@ class NetworkPlaybackSwitchesTest {
     }
 
     @Test
-    fun upnpIsOffUntilTurnedOn() {
-        // An update must not start discovering renderers on its own.
-        withPreferences(emptyMap()) {
-            assertFalse(Preferences.isUpnpEnabled())
-        }
-    }
-
-    @Test
     fun lanRemoteIsOffUntilTurnedOn() {
         withPreferences(emptyMap()) {
             assertFalse(Preferences.isLanRemoteEnabled())
@@ -47,21 +38,8 @@ class NetworkPlaybackSwitchesTest {
 
     @Test
     fun switchesReadWhatWasSaved() {
-        withPreferences(mapOf(Preferences.UPNP_ENABLED to true, Preferences.LAN_REMOTE_ENABLED to true)) {
-            assertTrue(Preferences.isUpnpEnabled())
+        withPreferences(mapOf(Preferences.LAN_REMOTE_ENABLED to true)) {
             assertTrue(Preferences.isLanRemoteEnabled())
         }
-    }
-
-    @Test
-    fun upnpRoutesAreRegisteredOnlyWhenTheSwitchIsOn() {
-        assertEquals(UpnpRoutesGate.Change.REGISTER, UpnpRoutesGate.change(enabled = true, registered = false))
-        assertEquals(UpnpRoutesGate.Change.NONE, UpnpRoutesGate.change(enabled = false, registered = false))
-    }
-
-    @Test
-    fun upnpRoutesAreReleasedWhenTheSwitchIsTurnedOff() {
-        assertEquals(UpnpRoutesGate.Change.RELEASE, UpnpRoutesGate.change(enabled = false, registered = true))
-        assertEquals(UpnpRoutesGate.Change.NONE, UpnpRoutesGate.change(enabled = true, registered = true))
     }
 }

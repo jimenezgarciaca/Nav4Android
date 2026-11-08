@@ -22,7 +22,6 @@ import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.service.DownloaderService;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.dialog.BatteryOptimizationDialog;
-import com.eddyizm.tempus.util.Flavors;
 import com.eddyizm.tempus.util.Preferences;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -43,7 +42,6 @@ public class BaseActivity extends AppCompatActivity {
         ThemeHelper.enableThemeSwitch(this);
         themeSignature = generateThemeSignature();
         super.onCreate(savedInstanceState);
-        Flavors.initializeCastContext(this);
         initializeDownloader();
         checkBatteryOptimization();
         checkPermission();

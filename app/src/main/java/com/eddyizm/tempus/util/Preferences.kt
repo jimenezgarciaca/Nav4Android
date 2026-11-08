@@ -9,10 +9,8 @@ import com.eddyizm.tempus.subsonic.models.OpenSubsonicExtension
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
-
 object Preferences {
     const val THEME = "theme"
-    const val UPNP_ENABLED = "upnp_enabled"
     const val LAN_REMOTE_ENABLED = "lan_remote_enabled"
     private const val DARK_THEME_BLACK = "dark_theme_black"
     private const val COLOR_ACCENT = "color_accent"
@@ -103,11 +101,6 @@ object Preferences {
     private const val ALLOW_PLAYLIST_DUPLICATES = "allow_playlist_duplicates"
     private const val HOME_SORT_PLAYLISTS = "home_sort_playlists"
     private const val DEFAULT_HOME_SORT_PLAYLISTS_SORT_ORDER = Constants.PLAYLIST_ORDER_BY_NAME
-    private const val SELECTED_EQUALIZER = "selected_equalizer"
-    private const val EQUALIZER_ENABLED = "equalizer_enabled"
-    private const val EQUALIZER_BAND_LEVELS = "equalizer_band_levels"
-    private const val PARAMETRIC_EQ_PROFILE = "parametric_eq_profile"
-    private const val PARAMETRIC_EQ_NAME = "parametric_eq_name"
     private const val MINI_SHUFFLE_BUTTON_VISIBILITY = "mini_shuffle_button_visibility"
     private const val CUSTOM_COMMAND_FIRST_BUTTON = "custom_command_first_button"
     private const val CUSTOM_COMMAND_SECOND_BUTTON = "custom_command_second_button"
@@ -962,10 +955,6 @@ object Preferences {
 
     
     // Off until the user turns them on, so an update starts nothing on the local network by itself.
-    @JvmStatic
-    fun isUpnpEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(UPNP_ENABLED, false)
-    }
 
     @JvmStatic
     fun isLanRemoteEnabled(): Boolean {
@@ -1028,62 +1017,6 @@ object Preferences {
     @JvmStatic
     fun setHomeSortPlaylists(sortOrder: String) {
         App.getInstance().preferences.edit().putString(HOME_SORT_PLAYLISTS, sortOrder).apply()
-    }
-
-    @JvmStatic
-    fun setEqualizerEnabled(enabled: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(EQUALIZER_ENABLED, enabled).apply()
-    }
-
-    @JvmStatic
-    fun isEqualizerEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(EQUALIZER_ENABLED, false)
-    }
-
-    @JvmStatic
-    fun getSelectedEqualizer(): Int {
-        return App.getInstance().preferences.getString(SELECTED_EQUALIZER, "0")!!.toInt()
-    }
-
-    @JvmStatic
-    fun setSelectedEqualizer(selectedEqualizer: String) {
-        App.getInstance().preferences.edit().putString(SELECTED_EQUALIZER, selectedEqualizer)
-            .apply()
-    }
-
-    @JvmStatic
-    fun getParametricEqProfile(): String? {
-        return App.getInstance().preferences.getString(PARAMETRIC_EQ_PROFILE, null)
-    }
-
-    @JvmStatic
-    fun getParametricEqName(): String? {
-        return App.getInstance().preferences.getString(PARAMETRIC_EQ_NAME, null)
-    }
-
-    @JvmStatic
-    fun setParametricEqProfile(profile: String, name: String) {
-        App.getInstance().preferences.edit()
-            .putString(PARAMETRIC_EQ_PROFILE, profile)
-            .putString(PARAMETRIC_EQ_NAME, name)
-            .apply()
-    }
-
-    @JvmStatic
-    fun setEqualizerBandLevels(bandLevels: ShortArray) {
-        val asString = bandLevels.joinToString(",")
-        App.getInstance().preferences.edit().putString(EQUALIZER_BAND_LEVELS, asString).apply()
-    }
-
-    @JvmStatic
-    fun getEqualizerBandLevels(bandCount: Short): ShortArray {
-        val str = App.getInstance().preferences.getString(EQUALIZER_BAND_LEVELS, null)
-        if (str.isNullOrBlank()) {
-            return ShortArray(bandCount.toInt())
-        }
-        val parts = str.split(",")
-        if (parts.size < bandCount) return ShortArray(bandCount.toInt())
-        return ShortArray(bandCount.toInt()) { i -> parts[i].toShortOrNull() ?: 0 }
     }
 
     @JvmStatic

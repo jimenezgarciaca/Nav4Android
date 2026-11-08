@@ -63,7 +63,6 @@ import com.eddyizm.tempus.ui.dialog.TrackInfoDialog;
 import com.eddyizm.tempus.ui.fragment.pager.PlayerControllerHorizontalPager;
 import com.eddyizm.tempus.util.AssetLinkUtil;
 import com.eddyizm.tempus.util.Constants;
-import com.eddyizm.tempus.upnp.UpnpPlayer;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlayerBottomSheetViewModel;
@@ -251,10 +250,6 @@ public class PlayerControllerFragment extends Fragment {
                 PopupMenu popup = new PopupMenu(requireContext(), v);
                 popup.inflate(R.menu.player_overflow_menu);
 
-                int selectedEq = Preferences.getSelectedEqualizer();
-                if (selectedEq != 1) {
-                    popup.getMenu().removeItem(R.id.action_open_equalizer);
-                }
                 if (!com.eddyizm.tempus.lan.LanDevicePicker.isOffered()) {
                     popup.getMenu().removeItem(R.id.action_lan_playback);
                 }
@@ -264,10 +259,7 @@ public class PlayerControllerFragment extends Fragment {
                         com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity());
                         return true;
                     }
-                    if (item.getItemId() == R.id.action_open_equalizer) {
-                        navigateToEqualizerFragment();
-                        return true;
-                    } else if (item.getItemId() == R.id.action_add_to_playlist) {
+                    if (item.getItemId() == R.id.action_add_to_playlist) {
                         openAddToPlaylistDialog();
                         return true;
                     } else {
@@ -519,15 +511,8 @@ public class PlayerControllerFragment extends Fragment {
         Format format = MusicUtil.getCurrentAudioFormat(browser);
         if (format == null) return;
 
-        // A renderer's unknown format says nothing about the stream, and it carries no bitrate.
-        boolean renderer = UpnpPlayer.FORMAT_ID.equals(format.id);
-        if (renderer && MimeTypes.AUDIO_UNKNOWN.equals(format.sampleMimeType)) return;
-
         String actual = MusicUtil.audioFormatLabel(format.sampleMimeType);
-        // A renderer plays the server's file, not a transcoded download.
-        String original = renderer
-                ? MusicUtil.sourceSuffix(browser.getMediaMetadata().extras)
-                : MusicUtil.getCurrentOriginalSuffix(browser);
+        String original = MusicUtil.getCurrentOriginalSuffix(browser);
         boolean transcoded = MusicUtil.isTranscodedFormat(actual, original);
 
         if (actual != null && !actual.isEmpty()) {
@@ -994,21 +979,6 @@ public class PlayerControllerFragment extends Fragment {
             dialog.setArguments(bundle);
             dialog.show(requireActivity().getSupportFragmentManager(), null);
         }
-    }
-
-    private void navigateToEqualizerFragment() {
-        if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
-            Toast.makeText(requireContext(), R.string.lan_receiver_audio_settings, Toast.LENGTH_LONG).show();
-            return;
-        }
-        NavController navController = NavHostFragment.findNavController(this);
-        NavOptions navOptions = new NavOptions.Builder()
-                .setLaunchSingleTop(true)
-                .setPopUpTo(R.id.equalizerFragment, true)
-                .build();
-        navController.navigate(R.id.equalizerFragment, null, navOptions);
-        if (activity != null)
-            activity.collapseBottomSheetDelayed();
     }
 
     public void goToControllerPage() {

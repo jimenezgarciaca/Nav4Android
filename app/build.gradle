@@ -56,16 +56,6 @@ android {
             dimension = "default"
             applicationId = 'io.github.jimenezgarciaca.nav4android'
         }
-
-        degoogled {
-            dimension = "default"
-            applicationId = "com.eddyizm.degoogled.tempus"
-        }
-
-        play {
-            dimension = "default"
-            applicationId = "com.eddyizm.play.tempus"
-        }
     }
 
     // Clave de firma del fork: solo se configura si la integración continua
@@ -111,14 +101,6 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
         disable += "MissingTranslation"
-    }
-
-    sourceSets {
-        play {
-            java.srcDirs += ['src/tempus/java']
-            kotlin.srcDirs += ['src/tempus/java']
-            res.srcDirs += ['src/tempus/res']
-        }
     }
 }
 
@@ -170,12 +152,6 @@ dependencies {
     implementation libs.media3.ui
     implementation libs.media3.exoplayer.hls
     implementation libs.media3.datasource.okhttp
-    tempusImplementation libs.media3.cast
-    playImplementation libs.media3.cast
-
-    // Route picker. Pulled in transitively by the Cast SDK for the tempus flavor
-    // already; declared here at the same version so the degoogled flavor has it too.
-    implementation libs.mediarouter
 
     // Room Compiler
     annotationProcessor libs.androidx.room.compiler

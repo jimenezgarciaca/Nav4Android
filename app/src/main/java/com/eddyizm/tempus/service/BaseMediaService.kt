@@ -32,26 +32,12 @@ import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import com.eddyizm.tempus.App
-import com.eddyizm.tempus.equalizer.BuiltinBackend
-import com.eddyizm.tempus.equalizer.EqualizerBackend
-import com.eddyizm.tempus.equalizer.EqualizerManager
-import com.eddyizm.tempus.equalizer.ExternalBackend
-import com.eddyizm.tempus.equalizer.DefaultBackend
-import com.eddyizm.tempus.equalizer.ParametricBackend
-import com.eddyizm.tempus.equalizer.ParametricEqAudioProcessor
-import androidx.mediarouter.media.MediaRouter
 import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.subsonic.base.ApiResponse
 import com.eddyizm.tempus.subsonic.utils.CacheUtil
-import com.eddyizm.tempus.upnp.UpnpControlPoint
-import com.eddyizm.tempus.upnp.UpnpDevice
-import com.eddyizm.tempus.upnp.UpnpPlayer
-import com.eddyizm.tempus.upnp.UpnpRouteProvider
-import com.eddyizm.tempus.upnp.UpnpRoutesGate
 import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.util.*
 import com.eddyizm.tempus.util.SleepTimerManager
-import com.eddyizm.tempus.widget.WidgetUpdateManager
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -74,20 +60,14 @@ private const val TAG = "BaseMediaService"
 open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     companion object {
         const val ACTION_BIND_EQUALIZER = "com.eddyizm.tempus.service.BIND_EQUALIZER"
-        const val ACTION_EQUALIZER_UPDATED = "com.eddyizm.tempus.service.EQUALIZER_UPDATED"
-        const val ACTION_RELOAD_EQUALIZER = "com.eddyizm.tempus.service.ACTION_RELOAD_EQUALIZER"
         var activeBrowserCount = 0
     }
 
     protected lateinit var exoplayer: ExoPlayer
     protected lateinit var mediaLibrarySession: MediaLibrarySession
     protected var sessionCallback: MediaLibrarySession.Callback? = null
-    private var upnpRouteProvider: UpnpRouteProvider? = null
-    private var upnpPlayer: UpnpPlayer? = null
     private lateinit var bitmapLoader: SyncBitmapLoader
     private lateinit var networkCallback: CustomNetworkCallback
-    private lateinit var equalizerManager: EqualizerManager
-    private val parametricEqProcessor = ParametricEqAudioProcessor()
     private val widgetUpdateHandler = Handler(Looper.getMainLooper())
     private var widgetUpdateScheduled = false
     // Set in onDestroy. restorePlayerFromQueue maps the saved queue on a background thread and
@@ -95,6 +75,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     // swiped away during launch), that post must not touch the now released player.
     @Volatile private var serviceDestroyed = false
     private var lastResumeSaveAt = 0L
+    // Antes refrescaba también el widget; ahora solo guarda el punto de reanudación durante la reproducción.
     private val widgetUpdateRunnable = object : Runnable {
         override fun run() {
             val player = mediaLibrarySession.player
@@ -109,7 +90,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 lastResumeSaveAt = now
                 MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition)
             }
-            updateWidget(player)
             widgetUpdateHandler.postDelayed(this, WIDGET_UPDATE_INTERVAL_MS)
         }
     }
@@ -133,13 +113,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         }
     }
     private val binder = LocalBinder()
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_RELOAD_EQUALIZER -> reloadEqualizer()
-        }
-        return super.onStartCommand(intent, flags, startId)
-    }
 
     open fun playerInitHook() {
         initializeExoPlayer()
@@ -319,7 +292,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 }
                 player.setMediaItems(mediaItems, lastIndex, lastPosition)
                 player.prepare()
-                updateWidget(player)
             }
         }.start()
     }
@@ -417,7 +389,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     stopRadioHeaderChecks()
                 }
 
-                updateWidget(player)
                 QueuePreloader.preload(this@BaseMediaService, player)
             }
 
@@ -564,7 +535,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     exo.replaceMediaItem(currentIndex, currentItem.buildUpon()
                         .setMediaMetadata(metadataBuilder.setExtras(newExtras).build())
                         .build())
-                    updateWidget(exo)
                 }
             }
 
@@ -593,7 +563,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     stopRadioHeaderChecks()
                     queueSyncHandler.removeCallbacks(queueSyncRunnable)
                 }
-                updateWidget(player)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -609,7 +578,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     // Last track played to completion - drop it from Continue listening.
                     MediaManager.deleteResumePoint(player.currentMediaItem)
                 }
-                updateWidget(player)
             }
 
             override fun onPositionDiscontinuity(
@@ -677,12 +645,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             override fun onRepeatModeChanged(repeatMode: Int) {
                 Preferences.setRepeatMode(repeatMode)
             }
-
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                Log.d(TAG, "onAudioSessionIdChanged")
-                equalizerManager.attach(audioSessionId)
-                sendBroadcast(Intent(ACTION_EQUALIZER_UPDATED))
-            }
         })
         if (player.isPlaying) {
             scheduleWidgetUpdates()
@@ -748,71 +710,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         (sessionCallback as? BaseSessionCallback)?.handlePlayerChanged(oldPlayer, newPlayer)
     }
 
-    /** Offers renderers as routes and moves playback onto one through [setPlayer], as Cast does. */
-    private fun initializeUpnpRoutes() {
-        val controlPoint = upnpControlPoint
-        val provider = UpnpRouteProvider(this, controlPoint)
-        provider.selectionListener = object : UpnpRouteProvider.SelectionListener {
-            override fun onRendererSelected(device: UpnpDevice) {
-                val previous = upnpPlayer
-                val player = UpnpPlayer(controlPoint, device, mainLooper, context = this@BaseMediaService)
-                upnpPlayer = player
-                initializePlayerListener(player)
-                setPlayer(mediaLibrarySession.player, player)
-                // The unselect that follows names the old renderer, so it is released here.
-                previous?.release()
-            }
-
-            override fun onRendererUnselected(device: UpnpDevice) {
-                val player = upnpPlayer ?: return
-                if (player.device != device) return
-                upnpPlayer = null
-                setPlayer(player, exoplayer)
-                // Paused, as when Bluetooth headphones drop, so ending the cast does not start the phone's speaker.
-                exoplayer.playWhenReady = false
-                player.release()
-            }
-        }
-        MediaRouter.getInstance(this).addProvider(provider)
-        upnpRouteProvider = provider
-    }
-
-    // One per service, so turning the UPnP switch off and on again does not leave an HTTP client behind each time.
-    private val upnpControlPoint by lazy { UpnpControlPoint() }
-
-    // The UPnP switch is read at start and on every change, so turning it off takes effect without a restart.
-    private val upnpSwitchListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Preferences.UPNP_ENABLED) applyUpnpSwitch()
-    }
-
-    private fun applyUpnpSwitch() {
-        when (UpnpRoutesGate.change(Preferences.isUpnpEnabled(), upnpRouteProvider != null)) {
-            UpnpRoutesGate.Change.REGISTER -> initializeUpnpRoutes()
-            UpnpRoutesGate.Change.RELEASE -> {
-                // Bring playback home first, or the renderer keeps playing with nothing left to control it.
-                // Paused there, since a settings switch should not start the phone's speaker by itself.
-                upnpPlayer?.let {
-                    setPlayer(it, exoplayer)
-                    exoplayer.playWhenReady = false
-                }
-                releaseUpnpRoutes()
-            }
-            UpnpRoutesGate.Change.NONE -> Unit
-        }
-    }
-
-    private fun releaseUpnpRoutes() {
-        upnpRouteProvider?.let { provider ->
-            provider.selectionListener = null
-            MediaRouter.getInstance(this).removeProvider(provider)
-            provider.release()
-        }
-        upnpRouteProvider = null
-        // Left playing on the renderer otherwise, with nothing left to control it.
-        upnpPlayer?.release()
-        upnpPlayer = null
-    }
-
     open fun releasePlayers() {
         exoplayer.release()
     }
@@ -838,10 +735,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         super.onCreate()
 
         playerInitHook()
-        initializeEqualizer()
         initializeNetworkListener()
-        applyUpnpSwitch()
-        App.getInstance().preferences.registerOnSharedPreferenceChangeListener(upnpSwitchListener)
         restorePlayerFromQueue(mediaLibrarySession.player)
     }
 
@@ -856,7 +750,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         MediaServiceExtensionRegistry.handler = null
         FavoriteRegistry.onChange = null
         releaseNetworkCallback()
-        equalizerManager.release(exoplayer.audioSessionId)
         ReplayGainUtil.release()
         stopWidgetUpdates()
         queueSyncHandler.removeCallbacks(queueSyncRunnable)
@@ -865,15 +758,13 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         SleepTimerManager.getInstance().setServiceActionListener(null)
         radioHeaderCheckExecutor.shutdown()
         if (::bitmapLoader.isInitialized) bitmapLoader.shutdown()
-        App.getInstance().preferences.unregisterOnSharedPreferenceChangeListener(upnpSwitchListener)
-        releaseUpnpRoutes()
         releasePlayers()
         mediaLibrarySession.release()
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? {
-        // Check if the intent is for our custom equalizer binder
+        // Binder local para la pantalla de Ajustes (acceso al reproductor).
         if (intent?.action == ACTION_BIND_EQUALIZER) {
             return binder
         }
@@ -907,27 +798,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         } else {
             speed
         }
-    }
-
-    private fun buildBackend(): EqualizerBackend =
-        when (Preferences.getSelectedEqualizer()) {
-            1 -> BuiltinBackend()
-            2 -> ExternalBackend()
-            3 -> ParametricBackend(parametricEqProcessor)
-            else -> DefaultBackend()
-        }
-
-    private fun initializeEqualizer() {
-        equalizerManager = EqualizerManager(buildBackend(), baseContext)
-        equalizerManager.attach(exoplayer.audioSessionId)
-        sendBroadcast(Intent(ACTION_EQUALIZER_UPDATED))
-    }
-
-    fun reloadEqualizer() {
-        equalizerManager.release(exoplayer.audioSessionId)
-        equalizerManager = EqualizerManager(buildBackend(), baseContext)
-        equalizerManager.attach(exoplayer.audioSessionId)
-        sendBroadcast(Intent(ACTION_RELOAD_EQUALIZER))
     }
 
     private fun initializeMediaLibrarySession(player: Player) {
@@ -977,41 +847,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
     private fun releaseNetworkCallback() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
-    }
-
-    private fun updateWidget(player: Player) {
-        val mi = player.currentMediaItem
-        val title = mi?.mediaMetadata?.title?.toString()
-            ?: mi?.mediaMetadata?.extras?.getString("title")
-        val artist = mi?.mediaMetadata?.artist?.toString()
-            ?: mi?.mediaMetadata?.extras?.getString("artist")
-        val album = mi?.mediaMetadata?.albumTitle?.toString()
-            ?: mi?.mediaMetadata?.extras?.getString("album")
-        val extras = mi?.mediaMetadata?.extras
-        val coverId = extras?.getString("coverArtId")
-        val songLink = extras?.getString("assetLinkSong")
-            ?: AssetLinkUtil.buildLink(AssetLinkUtil.TYPE_SONG, extras?.getString("id"))
-        val albumLink = extras?.getString("assetLinkAlbum")
-            ?: AssetLinkUtil.buildLink(AssetLinkUtil.TYPE_ALBUM, extras?.getString("albumId"))
-        val artistLink = extras?.getString("assetLinkArtist")
-            ?: AssetLinkUtil.buildLink(AssetLinkUtil.TYPE_ARTIST, extras?.getString("artistId"))
-        val position = player.currentPosition.takeIf { it != C.TIME_UNSET } ?: 0L
-        val duration = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
-        WidgetUpdateManager.updateFromState(
-            this,
-            title ?: "",
-            artist ?: "",
-            album ?: "",
-            coverId,
-            player.isPlaying,
-            player.shuffleModeEnabled,
-            player.repeatMode,
-            position,
-            duration,
-            songLink,
-            albumLink,
-            artistLink
-        )
     }
 
     private fun scheduleQueueSync() {
@@ -1178,7 +1013,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 exo.replaceMediaItem(currentIndex, currentItemNow.buildUpon()
                     .setMediaMetadata(metadataBuilder.build())
                     .build())
-                updateWidget(exo)
             }
         }
     }
@@ -1200,7 +1034,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
                 return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf<AudioProcessor>(ReplayGainUtil.getAudioProcessor(), parametricEqProcessor))
+                    .setAudioProcessors(arrayOf<AudioProcessor>(ReplayGainUtil.getAudioProcessor()))
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
                     .build()
@@ -1300,18 +1134,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     }
 
     inner class LocalBinder : Binder() {
-        fun getEqualizerManager(): EqualizerManager {
-            return equalizerManager
-        }
-
         fun getPlayer(): ExoPlayer {
             return exoplayer
-        }
-
-        fun reloadEqualizer() {
-            this@BaseMediaService.reloadEqualizer()
-        }
-    }
+        }    }
 }
 private const val QUEUE_SYNC_DEBOUNCE_MS = 2000L
 // Delay after the last skip/seek/play before saving; each new trigger restarts it,

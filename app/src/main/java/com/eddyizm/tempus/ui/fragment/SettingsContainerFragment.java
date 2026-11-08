@@ -49,8 +49,6 @@ import com.eddyizm.tempus.BuildConfig;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.interfaces.DialogClickCallback;
 import com.eddyizm.tempus.interfaces.ScanCallback;
-import com.eddyizm.tempus.equalizer.EqualizerManager;
-import com.eddyizm.tempus.equalizer.ParametricProfile;
 import com.eddyizm.tempus.service.DownloaderService;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
@@ -95,11 +93,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
     private MediaService.LocalBinder mediaServiceBinder;
     private boolean isServiceBound = false;
-    private boolean pendingEqualizerReload = false;
-    private ActivityResultLauncher<Intent> equalizerResultLauncher;
-    private ActivityResultLauncher<String[]> parametricEqPickerLauncher;
-
-    private static final int PARAMETRIC_EQ_MAX_BYTES = 16 * 1024;
 
     private final Set<String> expandedCategories = new HashSet<>();
 
@@ -118,17 +111,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        equalizerResultLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {}
-        );
-
-        parametricEqPickerLauncher = registerForActivityResult(
-                new ActivityResultContracts.OpenDocument(),
-                uri -> {
-                    if (uri != null) importParametricEq(uri);
-                });
 
         directoryPickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -205,9 +187,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         actionLanRemote();
 
         bindMediaService();
-        actionBuiltinEqualizer();
-        actionEqualizerSelector();
-        actionParametricEqImport();
         actionReplayGainPreamp();
 
         applyAccordionState();
@@ -281,11 +260,9 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
         resetVisibility(screen);
 
-        checkSystemEqualizer();
         checkCacheStorage();
         checkStorage();
         checkDownloadDirectory();
-        checkEqualizerBands();
         checkMusicLibrary();
         checkLanPlayback();
 
@@ -365,36 +342,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             }
         }
         return hasVisibleChild;
-    }
-
-    private void checkSystemEqualizer() {
-        Preference equalizer = findPreference("system_equalizer");
-        Preference builtinEqualizer = findPreference("builtin_equalizer");
-
-        int selectedEqValue = Preferences.getSelectedEqualizer();
-
-        if (builtinEqualizer != null) {
-            builtinEqualizer.setVisible(selectedEqValue == 1);
-        }
-
-        Preference parametricEqImport = findPreference("parametric_eq_import");
-        if (parametricEqImport != null) {
-            parametricEqImport.setVisible(selectedEqValue == 3);
-        }
-
-        if (equalizer != null) {
-            Intent intent = new Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
-
-            if ((intent.resolveActivity(requireActivity().getPackageManager()) != null)) {
-                equalizer.setOnPreferenceClickListener(preference -> {
-                    equalizerResultLauncher.launch(intent);
-                    return true;
-                });
-                equalizer.setVisible(selectedEqValue == 2);
-            } else {
-                equalizer.setVisible(false);
-            }
-        }
     }
 
     private void checkCacheStorage() {
@@ -931,11 +878,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         public void onServiceConnected(ComponentName name, IBinder service) {
             mediaServiceBinder = (MediaService.LocalBinder) service;
             isServiceBound = true;
-            if (pendingEqualizerReload) {
-                mediaServiceBinder.reloadEqualizer();
-                pendingEqualizerReload = false;
-            }
-            checkEqualizerBands();
             applyAccordionState();
         }
 
@@ -951,17 +893,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         intent.setAction(MediaService.ACTION_BIND_EQUALIZER);
         requireActivity().bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
         isServiceBound = true;
-    }
-
-    private void checkEqualizerBands() {
-        if (mediaServiceBinder != null) {
-            EqualizerManager eqManager = mediaServiceBinder.getEqualizerManager();
-            short numBands = eqManager.getNumberOfBands();
-            Preference appEqualizer = findPreference("app_equalizer");
-            if (appEqualizer != null) {
-                appEqualizer.setVisible(numBands > 0);
-            }
-        }
     }
 
     private void actionReplayGainPreamp() {
@@ -987,118 +918,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
             return true;
         });
-    }
-
-    private void actionEqualizerSelector() {
-        final ListPreference selectedEqualizer = findPreference("selected_equalizer");
-        if (selectedEqualizer != null) {
-            selectedEqualizer.setSummary(selectedEqualizer.getEntry());
-            selectedEqualizer.setOnPreferenceChangeListener(
-                    (preference, newValue) -> {
-                        String newValStr = (String) newValue;
-                        int idx = selectedEqualizer.findIndexOfValue(newValStr);
-                        CharSequence newEntry = "";
-                        if (idx >= 0 && selectedEqualizer.getEntries() != null) {
-                            newEntry = selectedEqualizer.getEntries()[idx];
-                        }
-                        selectedEqualizer.setSummary(newEntry);
-                        Preferences.setSelectedEqualizer(newValStr);
-
-                        checkSystemEqualizer();
-
-                        if (mediaServiceBinder != null) {
-                            mediaServiceBinder.reloadEqualizer();
-                        } else {
-                            pendingEqualizerReload = true;
-                        }
-                        return true;
-                    });
-        }
-    }
-
-    private void actionParametricEqImport() {
-        Preference importPref = findPreference("parametric_eq_import");
-        if (importPref == null) return;
-
-        String text = Preferences.getParametricEqProfile();
-        ParametricProfile profile = text != null ? ParametricProfile.parse(text) : null;
-        if (profile != null) {
-            double preampDb = profile.getPreampDb();
-            importPref.setSummary(getString(preampDb > 0
-                            ? R.string.settings_parametric_eq_summary_louder
-                            : R.string.settings_parametric_eq_summary,
-                    Preferences.getParametricEqName(),
-                    String.format(Locale.getDefault(), "%.1f", Math.abs(preampDb))));
-        }
-
-        importPref.setOnPreferenceClickListener(preference -> {
-            parametricEqPickerLauncher.launch(new String[]{"text/*", "application/octet-stream"});
-            return true;
-        });
-    }
-
-    private void importParametricEq(Uri uri) {
-        String text = readParametricEqFile(uri);
-        ParametricProfile profile = text != null ? ParametricProfile.parse(text) : null;
-        if (profile == null) {
-            int message = text != null && ParametricProfile.isPerEarExport(text)
-                    ? R.string.settings_parametric_eq_per_ear
-                    : R.string.settings_parametric_eq_invalid;
-            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
-            return;
-        }
-
-        String name = displayName(uri);
-        Preferences.setParametricEqProfile(profile.toText(), name);
-        if (mediaServiceBinder != null) {
-            mediaServiceBinder.reloadEqualizer();
-        } else {
-            pendingEqualizerReload = true;
-        }
-        actionParametricEqImport();
-        Toast.makeText(requireContext(), getString(R.string.settings_parametric_eq_imported, name), Toast.LENGTH_SHORT).show();
-    }
-
-    private String readParametricEqFile(Uri uri) {
-        try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
-            if (in == null) return null;
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int read;
-            while ((read = in.read(buffer)) != -1 && bytes.size() <= PARAMETRIC_EQ_MAX_BYTES) {
-                bytes.write(buffer, 0, read);
-            }
-            return bytes.size() <= PARAMETRIC_EQ_MAX_BYTES
-                    ? new String(bytes.toByteArray(), StandardCharsets.UTF_8)
-                    : null;
-        } catch (IOException | SecurityException e) {
-            return null;
-        }
-    }
-
-    private String displayName(Uri uri) {
-        String name = DocumentFile.fromSingleUri(requireContext(), uri).getName();
-        if (name == null) name = uri.getLastPathSegment();
-        if (name == null) name = "AutoEq";
-        int dot = name.lastIndexOf('.');
-        return dot > 0 ? name.substring(0, dot) : name;
-    }
-
-    private void actionBuiltinEqualizer() {
-        Preference appEqualizer = findPreference("builtin_equalizer");
-        if (appEqualizer != null) {
-            appEqualizer.setOnPreferenceClickListener(preference -> {
-                NavController navController = NavHostFragment.findNavController(this);
-                NavOptions navOptions = new NavOptions.Builder()
-                        .setLaunchSingleTop(true)
-                        .setPopUpTo(R.id.equalizerFragment, true)
-                        .build();
-                activity.setBottomNavigationBarVisibility(true);
-                activity.setBottomSheetVisibility(true);
-                navController.navigate(R.id.equalizerFragment, null, navOptions);
-                return true;
-            });
-        }
     }
 
     @Override

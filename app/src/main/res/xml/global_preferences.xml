@@ -158,34 +158,6 @@
 
     <com.eddyizm.tempus.util.ClickablePreferenceCategory app:title="@string/settings_title_sound">
 
-        <PreferenceCategory app:title="@string/settings_title_equalizer">
-            <ListPreference
-                android:key="selected_equalizer"
-                android:title="@string/settings_equalizer_select"
-                android:summary="None"
-                android:dialogTitle="@string/settings_equalizer_dialog_title"
-                android:entries="@array/selected_equalizer_entries"
-                android:entryValues="@array/selected_equalizer_values"
-                android:defaultValue="0" />
-            <Preference
-                android:layout_height="match_parent"
-                android:key="system_equalizer"
-                android:summary="@string/settings_system_equalizer_summary"
-                android:title="@string/settings_system_equalizer_title" />
-
-            <Preference
-                android:layout_height="match_parent"
-                android:key="builtin_equalizer"
-                android:summary="@string/settings_app_equalizer_summary"
-                android:title="@string/settings_app_equalizer" />
-
-            <Preference
-                android:layout_height="match_parent"
-                android:key="parametric_eq_import"
-                android:summary="@string/settings_parametric_eq_import_summary"
-                android:title="@string/settings_parametric_eq_import" />
-        </PreferenceCategory>
-
         <PreferenceCategory app:title="@string/settings_title_replay_gain">
             <Preference
                 app:selectable="false"
@@ -283,12 +255,6 @@
     <com.eddyizm.tempus.util.ClickablePreferenceCategory
         android:key="network_playback"
         app:title="@string/settings_network_playback_title">
-
-        <SwitchPreference
-            android:defaultValue="false"
-            android:key="upnp_enabled"
-            android:summary="@string/settings_upnp_summary"
-            android:title="@string/settings_upnp_title" />
 
         <SwitchPreference
             android:defaultValue="false"
