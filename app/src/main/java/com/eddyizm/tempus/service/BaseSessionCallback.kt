@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.service
 
+import com.eddyizm.tempus.util.StartupTrace
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
@@ -22,6 +23,8 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.eddyizm.tempus.App
 import com.eddyizm.tempus.R
+import com.eddyizm.tempus.repository.QueueRepository
+import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.subsonic.base.ApiResponse
 import com.eddyizm.tempus.subsonic.models.ResponseStatus
 import com.eddyizm.tempus.util.Constants
@@ -225,10 +228,51 @@ open class BaseSessionCallback(
     }
 
     @OptIn(UnstableApi::class)
+    // Reanudación de la reproducción desde el sistema y desde Android Auto. Media3 solo la
+    // ofrece si el manifiesto declara MediaButtonReceiver. Devuelve la cola guardada con la
+    // pista y la posición en que se quedó, resueltas fuera del hilo principal.
+    override fun onPlaybackResumption(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        StartupTrace.mark("onPlaybackResumption ${controller.packageName}")
+        val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+        Thread {
+            try {
+                val queueRepository = QueueRepository()
+                val stored = queueRepository.media
+                val items = if (stored.isNullOrEmpty()) emptyList() else MappingUtil.mapMediaItems(stored)
+                if (items.isEmpty()) {
+                    future.setException(IllegalStateException("No hay cola guardada que reanudar"))
+                    return@Thread
+                }
+                var index = 0
+                var position = 0L
+                val lastPlayed = try {
+                    queueRepository.lastPlayedMedia
+                } catch (_: Exception) {
+                    null
+                }
+                if (lastPlayed != null) {
+                    val found = MappingUtil.indexOfMediaId(items, lastPlayed.id)
+                    if (found >= 0) {
+                        index = found
+                        position = MediaManager.resumePosition(lastPlayed)
+                    }
+                }
+                future.set(MediaSession.MediaItemsWithStartPosition(items, index, position))
+            } catch (e: Exception) {
+                future.setException(e)
+            }
+        }.start()
+        return future
+    }
+
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo
     ): MediaSession.ConnectionResult {
+        StartupTrace.mark("onConnect ${controller.packageName}")
         // Reset listener on every AA connection to avoid stale state after reconnection.
         // AA may call onConnect multiple times (double gearhead event observed in logs).
         if (currentSession == null

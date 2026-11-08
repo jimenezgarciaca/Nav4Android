@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.service
 
+import com.eddyizm.tempus.util.StartupTrace
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
@@ -17,10 +18,15 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 private const val TAG = "MediaLibrarySessionCallback"
 private val queueSourceCache = ConcurrentHashMap<String, List<MediaItem>>()
+
+// Hilo para resolver la cola de Android Auto sin bloquear el hilo principal.
+private val queueExecutor = Executors.newSingleThreadExecutor()
 
 @UnstableApi
 class MediaLibrarySessionCallback(
@@ -42,6 +48,7 @@ class MediaLibrarySessionCallback(
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<MediaItem>> {
         Log.d(TAG, "onGetLibraryRoot Start pkg=${browser.packageName}")
+        StartupTrace.mark("onGetLibraryRoot ${browser.packageName}")
         MediaBrowserTree.buildTree()
         return Futures.immediateFuture(LibraryResult.ofItem(MediaBrowserTree.getRootItem(), params))
     }
@@ -223,22 +230,26 @@ class MediaLibrarySessionCallback(
 
             else -> {
                 Log.d(TAG, "Fallback queue for item ${firstItem.mediaId}")
-                val resolvedItems = ArrayList<MediaItem>()
-                mediaItems.forEach { item ->
-                    val sessionItem = item.localConfiguration?.uri?.let { item }
-                        ?: automotiveRepository.getSessionMediaItem(item.mediaId)?.let { session ->
-                            automotiveRepository.getMetadatas(session.timestamp!!)
-                        }
-                    sessionItem?.let { resolved ->
-                        when (resolved) {
-                            is List<*> -> resolvedItems.addAll(resolved.filterIsInstance<MediaItem>())
-                            is MediaItem -> resolvedItems.add(resolved)
-                            else -> { /* ignore */ }
+                // Las consultas a la base de datos se hacen fuera del hilo principal: Media3
+                // llama a este callback desde el hilo de la aplicación.
+                Futures.submit(Callable<List<MediaItem>> {
+                    val resolvedItems = ArrayList<MediaItem>()
+                    mediaItems.forEach { item ->
+                        val sessionItem = item.localConfiguration?.uri?.let { item }
+                            ?: automotiveRepository.getSessionMediaItem(item.mediaId)?.let { session ->
+                                session.timestamp?.let { automotiveRepository.getMetadatas(it) }
+                            }
+                        sessionItem?.let { resolved ->
+                            when (resolved) {
+                                is List<*> -> resolvedItems.addAll(resolved.filterIsInstance<MediaItem>())
+                                is MediaItem -> resolvedItems.add(resolved)
+                                else -> { /* ignore */ }
+                            }
                         }
                     }
-                }
-                if (resolvedItems.isEmpty()) resolvedItems.add(firstItem)
-                Futures.immediateFuture(resolvedItems)
+                    if (resolvedItems.isEmpty()) resolvedItems.add(firstItem)
+                    resolvedItems
+                }, queueExecutor)
             }
         }
 

@@ -969,4 +969,9 @@
     <string name="settings_parametric_eq_imported">%1$s importado</string>
     <string name="settings_parametric_eq_invalid">No es un archivo ParametricEQ de AutoEq válido</string>
     <string name="settings_parametric_eq_per_ear">Los perfiles de dos canales (por oído) aún no son compatibles. Vuelve a exportarlo con un solo canal.</string>
+    <string name="settings_startup_trace_title">Registro de arranque</string>
+    <string name="settings_startup_trace_summary">Tiempos de arranque y de conexión de Android Auto</string>
+    <string name="startup_trace_empty">Todavía no hay registros</string>
+    <string name="startup_trace_share">Compartir</string>
+    <string name="startup_trace_clear">Borrar</string>
 </resources>

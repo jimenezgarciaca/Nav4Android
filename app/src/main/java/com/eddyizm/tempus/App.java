@@ -16,6 +16,7 @@ import com.eddyizm.tempus.subsonic.SubsonicPreferences;
 import com.eddyizm.tempus.ui.crash.CrashActivity;
 import com.eddyizm.tempus.util.ClientCertManager;
 import com.eddyizm.tempus.util.Preferences;
+import com.eddyizm.tempus.util.StartupTrace;
 
 import cat.ereza.customactivityoncrash.config.CaocConfig;
 
@@ -29,6 +30,8 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        StartupTrace.init(this);
+        StartupTrace.mark("App.onCreate inicio");
 
         // Capture crash logs
         CaocConfig.Builder.create()
@@ -55,6 +58,7 @@ public class App extends Application {
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
 
         ClientCertManager.setupSslSocketFactory(context);
+        StartupTrace.mark("App.onCreate fin");
     }
 
     public static App getInstance() {

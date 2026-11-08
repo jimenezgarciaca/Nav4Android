@@ -924,5 +924,9 @@
 
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
-
+    <string name="settings_startup_trace_title">Startup log</string>
+    <string name="settings_startup_trace_summary">Startup and Android Auto connection times</string>
+    <string name="startup_trace_empty">No entries yet</string>
+    <string name="startup_trace_share">Share</string>
+    <string name="startup_trace_clear">Clear</string>
 </resources>

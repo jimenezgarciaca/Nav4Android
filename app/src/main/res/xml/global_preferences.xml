@@ -627,6 +627,11 @@
             app:title="@string/settings_version_title" />
 
         <Preference
+            android:key="startup_trace"
+            app:summary="@string/settings_startup_trace_summary"
+            app:title="@string/settings_startup_trace_title" />
+
+        <Preference
             app:summary="@string/settings_github_summary"
             app:title="@string/settings_github_title">
             <intent

@@ -188,6 +188,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
         bindMediaService();
         actionReplayGainPreamp();
+        actionStartupTrace();
 
         applyAccordionState();
     }
@@ -918,6 +919,47 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
             return true;
         });
+    }
+
+    private void actionStartupTrace() {
+        Preference tracePref = findPreference("startup_trace");
+        if (tracePref == null) return;
+        tracePref.setOnPreferenceClickListener(preference -> {
+            showStartupTrace();
+            return true;
+        });
+    }
+
+    private void showStartupTrace() {
+        String text = com.eddyizm.tempus.util.StartupTrace.read(requireContext());
+        if (text.isEmpty()) text = getString(R.string.startup_trace_empty);
+        final String content = text;
+
+        android.widget.TextView textView = new android.widget.TextView(requireContext());
+        textView.setText(content);
+        textView.setTextIsSelectable(true);
+        textView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        textView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        textView.setPadding(padding, padding, padding, padding);
+
+        final android.widget.ScrollView scrollView = new android.widget.ScrollView(requireContext());
+        scrollView.addView(textView);
+        scrollView.post(() -> scrollView.fullScroll(android.view.View.FOCUS_DOWN));
+
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_startup_trace_title)
+                .setView(scrollView)
+                .setPositiveButton(R.string.startup_trace_share, (dialog, which) -> {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, content);
+                    startActivity(Intent.createChooser(send, getString(R.string.settings_startup_trace_title)));
+                })
+                .setNeutralButton(R.string.startup_trace_clear, (dialog, which) ->
+                        com.eddyizm.tempus.util.StartupTrace.clear(requireContext()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

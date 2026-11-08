@@ -735,4 +735,9 @@
     <string name="playlist_editor_dialog_action_save_empty">Una lista de reproducción debe tener al menos una pista</string>
     <string name="search_title_empty_response">Sin resultados.</string>
     <string name="search_description_empty_response">Hemos comprobado la respuesta de su servidor pero estaba vacía.</string>
+    <string name="settings_startup_trace_title">Registro de arranque</string>
+    <string name="settings_startup_trace_summary">Tiempos de arranque y de conexión de Android Auto</string>
+    <string name="startup_trace_empty">Todavía no hay registros</string>
+    <string name="startup_trace_share">Compartir</string>
+    <string name="startup_trace_clear">Borrar</string>
 </resources>

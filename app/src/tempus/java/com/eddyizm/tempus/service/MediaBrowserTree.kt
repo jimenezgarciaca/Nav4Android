@@ -578,16 +578,22 @@ object MediaBrowserTree {
         return treeNodes[ConstantsAA.ROOT_ID]!!.item
     }
 
+    // Si el nodo no existe (árbol aún sin construir o pestaña no configurada) se devuelve un
+    // error a Android Auto en lugar de lanzar NullPointerException en el proceso del servicio.
+    private fun nodeChildren(id: String): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
+        treeNodes[id]?.getChildren()
+            ?: Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
+
     fun getChildren(
         id: String
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
         return when (id) {
-            ConstantsAA.ROOT_ID -> treeNodes[ConstantsAA.ROOT_ID]?.getChildren()!!
+            ConstantsAA.ROOT_ID -> nodeChildren(ConstantsAA.ROOT_ID)
 
-            ConstantsAA.HOME_ID -> treeNodes[ConstantsAA.HOME_ID]?.getChildren()!!
-            ConstantsAA.MADE_FOR_YOU_ID -> treeNodes[ConstantsAA.MADE_FOR_YOU_ID]?.getChildren()!!
-            ConstantsAA.STARRED_BUNDLE_ID -> treeNodes[ConstantsAA.STARRED_BUNDLE_ID]?.getChildren()!!
-            ConstantsAA.TRACKS_ID -> treeNodes[ConstantsAA.TRACKS_ID]?.getChildren()!!
+            ConstantsAA.HOME_ID -> nodeChildren(ConstantsAA.HOME_ID)
+            ConstantsAA.MADE_FOR_YOU_ID -> nodeChildren(ConstantsAA.MADE_FOR_YOU_ID)
+            ConstantsAA.STARRED_BUNDLE_ID -> nodeChildren(ConstantsAA.STARRED_BUNDLE_ID)
+            ConstantsAA.TRACKS_ID -> nodeChildren(ConstantsAA.TRACKS_ID)
 
             ConstantsAA.LAST_PLAYED_ID -> automotiveRepository.getAlbums(
                 ConstantsAA.ALBUM_ID,

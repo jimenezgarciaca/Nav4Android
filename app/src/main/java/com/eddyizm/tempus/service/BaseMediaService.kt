@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.service
 
+import com.eddyizm.tempus.util.StartupTrace
 import android.app.PendingIntent
 import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
@@ -733,10 +734,12 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
     override fun onCreate() {
         super.onCreate()
+        StartupTrace.mark("Servicio onCreate inicio")
 
         playerInitHook()
         initializeNetworkListener()
         restorePlayerFromQueue(mediaLibrarySession.player)
+        StartupTrace.mark("Servicio onCreate fin")
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
