@@ -20,13 +20,11 @@ import com.eddyizm.tempus.repository.ArtistRepository;
 import com.eddyizm.tempus.repository.ChronologyRepository;
 import com.eddyizm.tempus.repository.FavoriteRepository;
 import com.eddyizm.tempus.repository.PlaylistRepository;
-import com.eddyizm.tempus.repository.SharingRepository;
 import com.eddyizm.tempus.repository.SongRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Playlist;
-import com.eddyizm.tempus.subsonic.models.Share;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Constants.SeedType;
 import com.eddyizm.tempus.util.Preferences;
@@ -50,7 +48,6 @@ public class HomeViewModel extends AndroidViewModel {
     private final ChronologyRepository chronologyRepository;
     private final FavoriteRepository favoriteRepository;
     private final PlaylistRepository playlistRepository;
-    private final SharingRepository sharingRepository;
 
     private final StarredAlbumsSyncViewModel albumsSyncViewModel;
     private final StarredArtistsSyncViewModel artistSyncViewModel;
@@ -73,7 +70,6 @@ public class HomeViewModel extends AndroidViewModel {
     private final MutableLiveData<List<Child>> artistInstantMix = new MutableLiveData<>(null);
     private final MutableLiveData<String> playlistSortOrder = new MutableLiveData<>();
     private final LiveData<List<Playlist>> pinnedPlaylists;
-    private final MutableLiveData<List<Share>> shares = new MutableLiveData<>(null);
 
     private List<HomeSector> sectors;
 
@@ -91,7 +87,6 @@ public class HomeViewModel extends AndroidViewModel {
         chronologyRepository = new ChronologyRepository();
         favoriteRepository = new FavoriteRepository();
         playlistRepository = new PlaylistRepository();
-        sharingRepository = new SharingRepository();
 
         albumsSyncViewModel = new StarredAlbumsSyncViewModel(application);
         artistSyncViewModel = new StarredArtistsSyncViewModel(application);
@@ -283,14 +278,6 @@ public class HomeViewModel extends AndroidViewModel {
         playlistSortOrder.setValue(Preferences.getHomeSortPlaylists());
     }
 
-    public LiveData<List<Share>> getShares(LifecycleOwner owner) {
-        if (shares.getValue() == null) {
-            sharingRepository.getShares().observe(owner, shares::postValue);
-        }
-
-        return shares;
-    }
-
     public LiveData<List<Child>> getAllStarredTracks() {
         return songRepository.getStarredSongs(false, -1);
     }
@@ -433,10 +420,6 @@ public class HomeViewModel extends AndroidViewModel {
 
     public void refreshYearList(LifecycleOwner owner) {
         albumRepository.getDecades().observe(owner, setIfCurrentGeneration(years));
-    }
-
-    public void refreshShares(LifecycleOwner owner) {
-        sharingRepository.getShares().observe(owner, this.shares::postValue);
     }
 
     private void setHomeSectorList() {

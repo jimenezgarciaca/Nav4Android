@@ -11,7 +11,6 @@ import com.eddyizm.tempus.subsonic.api.open.OpenClient;
 import com.eddyizm.tempus.subsonic.api.playlist.PlaylistClient;
 import com.eddyizm.tempus.subsonic.api.podcast.PodcastClient;
 import com.eddyizm.tempus.subsonic.api.searching.SearchingClient;
-import com.eddyizm.tempus.subsonic.api.sharing.SharingClient;
 import com.eddyizm.tempus.subsonic.api.system.SystemClient;
 import com.eddyizm.tempus.subsonic.base.Version;
 
@@ -35,7 +34,6 @@ public class Subsonic {
     private MediaLibraryScanningClient mediaLibraryScanningClient;
     private BookmarksClient bookmarksClient;
     private InternetRadioClient internetRadioClient;
-    private SharingClient sharingClient;
     private OpenClient openClient;
 
     public Subsonic(SubsonicPreferences preferences) {
@@ -123,12 +121,6 @@ public class Subsonic {
         return internetRadioClient;
     }
 
-    public SharingClient getSharingClient() {
-        if (sharingClient == null) {
-            sharingClient = new SharingClient(this);
-        }
-        return sharingClient;
-    }
 
     public OpenClient getOpenClient() {
         if (openClient == null) {

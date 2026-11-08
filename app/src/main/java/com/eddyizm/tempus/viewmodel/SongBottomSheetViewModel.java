@@ -16,12 +16,10 @@ import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.repository.AlbumRepository;
 import com.eddyizm.tempus.repository.ArtistRepository;
 import com.eddyizm.tempus.repository.FavoriteRepository;
-import com.eddyizm.tempus.repository.SharingRepository;
 import com.eddyizm.tempus.repository.SongRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
-import com.eddyizm.tempus.subsonic.models.Share;
 import com.eddyizm.tempus.util.Constants.SeedType;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MappingUtil;
@@ -39,7 +37,6 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
     private final FavoriteRepository favoriteRepository;
-    private final SharingRepository sharingRepository;
 
     private Child song;
 
@@ -52,7 +49,6 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
         albumRepository = new AlbumRepository();
         artistRepository = new ArtistRepository();
         favoriteRepository = new FavoriteRepository();
-        sharingRepository = new SharingRepository();
     }
 
     public Child getSong() {
@@ -145,7 +141,4 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
         });
     }
 
-    public MutableLiveData<Share> shareTrack() {
-        return sharingRepository.createShare(song.getId(), song.getTitle(), null);
-    }
 }

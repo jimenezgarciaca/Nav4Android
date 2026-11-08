@@ -12,10 +12,8 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.repository.PlaylistRepository;
-import com.eddyizm.tempus.repository.SharingRepository;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Playlist;
-import com.eddyizm.tempus.subsonic.models.Share;
 import com.google.common.collect.Lists;
 
 import java.util.ArrayList;
@@ -27,7 +25,6 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     private static final String TAG = "PlaylistEditorViewModel";
 
     private final PlaylistRepository playlistRepository;
-    private final SharingRepository sharingRepository;
 
     private ArrayList<Child> toAdd;
     private Playlist toEdit;
@@ -43,7 +40,6 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         super(application);
 
         playlistRepository = new PlaylistRepository();
-        sharingRepository = new SharingRepository();
     }
 
     public void createPlaylist(String name, PlaylistRepository.PlaylistActionCallback callback) {
@@ -232,7 +228,4 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         return ids;
     }
 
-    public MutableLiveData<Share> sharePlaylist() {
-        return sharingRepository.createShare(toEdit.getId(), toEdit.getName(), null);
-    }
 }

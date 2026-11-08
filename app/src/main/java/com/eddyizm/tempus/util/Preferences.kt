@@ -81,7 +81,6 @@ object Preferences {
     private const val AUDIO_TRANSCODE_DOWNLOAD_PRIORITY = "audio_transcode_download_priority"
     private const val MAX_BITRATE_DOWNLOAD = "max_bitrate_download"
     private const val AUDIO_TRANSCODE_FORMAT_DOWNLOAD = "audio_transcode_format_download"
-    private const val SHARE = "share"
     private const val SCROBBLING = "scrobbling"
     private const val SONG_PRELOAD_BUFFER = "song_preload_buffer"
     private const val PRECACHE_TRACKS_COUNT = "precache_tracks_count"
@@ -890,11 +889,6 @@ object Preferences {
     @JvmStatic
     fun getAudioTranscodeFormatTranscodedDownload(): String {
         return App.getInstance().preferences.getString(AUDIO_TRANSCODE_FORMAT_DOWNLOAD, "raw")!!
-    }
-
-    @JvmStatic
-    fun isSharingEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(SHARE, false)
     }
 
     @JvmStatic

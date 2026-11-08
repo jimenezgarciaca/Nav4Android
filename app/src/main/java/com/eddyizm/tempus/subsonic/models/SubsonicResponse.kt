@@ -14,7 +14,6 @@ class SubsonicResponse {
     var albumInfo: AlbumInfo? = null
     var starred2: Starred2? = null
     var starred: Starred? = null
-    var shares: Shares? = null
     var playQueue: PlayQueue? = null
     var bookmarks: Bookmarks? = null
     var internetRadioStations: InternetRadioStations? = null

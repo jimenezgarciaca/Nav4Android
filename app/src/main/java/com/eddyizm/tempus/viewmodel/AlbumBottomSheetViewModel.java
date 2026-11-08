@@ -17,11 +17,9 @@ import com.eddyizm.tempus.interfaces.StarCallback;
 import com.eddyizm.tempus.repository.AlbumRepository;
 import com.eddyizm.tempus.repository.ArtistRepository;
 import com.eddyizm.tempus.repository.FavoriteRepository;
-import com.eddyizm.tempus.repository.SharingRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
-import com.eddyizm.tempus.subsonic.models.Share;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.NetworkUtil;
@@ -37,7 +35,6 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
     private final FavoriteRepository favoriteRepository;
-    private final SharingRepository sharingRepository;
     private AlbumID3 album;
     private final MutableLiveData<List<Child>> instantMix = new MutableLiveData<>(null);
 
@@ -47,7 +44,6 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
         albumRepository = new AlbumRepository();
         artistRepository = new ArtistRepository();
         favoriteRepository = new FavoriteRepository();
-        sharingRepository = new SharingRepository();
     }
 
     public AlbumID3 getAlbum() {
@@ -80,10 +76,6 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
                 setFavoriteOnline(context);
             }
         }
-    }
-
-    public MutableLiveData<Share> shareAlbum() {
-        return sharingRepository.createShare(album.getId(), album.getName(), null);
     }
 
     private void removeFavoriteOffline() {

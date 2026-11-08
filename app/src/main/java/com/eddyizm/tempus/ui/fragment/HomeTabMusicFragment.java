@@ -45,7 +45,6 @@ import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
-import com.eddyizm.tempus.subsonic.models.Share;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.AlbumAdapter;
 import com.eddyizm.tempus.ui.adapter.AlbumHorizontalAdapter;
@@ -54,7 +53,6 @@ import com.eddyizm.tempus.ui.adapter.ArtistHorizontalAdapter;
 import com.eddyizm.tempus.ui.adapter.DiscoverSongAdapter;
 import com.eddyizm.tempus.ui.adapter.ContinueListeningAdapter;
 import com.eddyizm.tempus.ui.adapter.PlaylistHorizontalAdapter;
-import com.eddyizm.tempus.ui.adapter.ShareHorizontalAdapter;
 import com.eddyizm.tempus.ui.adapter.SimilarTrackAdapter;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
 import com.eddyizm.tempus.ui.adapter.YearAdapter;
@@ -102,7 +100,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private AlbumHorizontalAdapter newReleasesAlbumAdapter;
     private YearAdapter yearAdapter;
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
-    private ShareHorizontalAdapter shareHorizontalAdapter;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private ContinueListeningAdapter continueListeningAdapter;
@@ -148,7 +145,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         initRecentAddedAlbumView();
         initTopSongsView();
         initPinnedPlaylistsView();
-        initSharesView();
         initHomeReorganizer();
         initMusicFolderChangeListener();
 
@@ -173,7 +169,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     @Override
     public void onResume() {
         super.onResume();
-        refreshSharesView();
         refreshPlaylistView();
         if (topSongAdapter != null) setTopSongsMediaBrowserListenableFuture();
         if (starredSongAdapter != null) setStarredSongsMediaBrowserListenableFuture();
@@ -292,11 +287,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         bind.recentlyAddedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
             homeViewModel.refreshMostRecentlyAddedAlbums(getViewLifecycleOwner());
-            return true;
-        });
-
-        bind.sharesTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshShares(getViewLifecycleOwner());
             return true;
         });
 
@@ -1125,41 +1115,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         );
     }
 
-    private void initSharesView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_SHARED)) return;
-
-        bind.sharesRecyclerView.setHasFixedSize(true);
-
-        shareHorizontalAdapter = new ShareHorizontalAdapter(this);
-        bind.sharesRecyclerView.setAdapter(shareHorizontalAdapter);
-        if (Preferences.isSharingEnabled()) {
-            homeViewModel.getShares(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), shares -> {
-                if (shares == null) {
-                    if (bind != null) bind.sharesSector.setVisibility(View.GONE);
-                } else {
-                    if (bind != null)
-                        bind.sharesSector.setVisibility(!shares.isEmpty() ? View.VISIBLE : View.GONE);
-                    if (bind != null)
-                        bind.sharesRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(shares.size(), 10), GridLayoutManager.HORIZONTAL, false));
-
-                    shareHorizontalAdapter.setItems(shares);
-                }
-            });
-        }
-
-        SnapHelper starredTrackSnapHelper = new PagerSnapHelper();
-        starredTrackSnapHelper.attachToRecyclerView(bind.sharesRecyclerView);
-
-        bind.sharesRecyclerView.addItemDecoration(
-                new DotsIndicatorDecoration(
-                        getResources().getDimensionPixelSize(R.dimen.radius),
-                        getResources().getDimensionPixelSize(R.dimen.radius) * 4,
-                        getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
-        );
-    }
-
     private void initMusicFolderChangeListener() {
         mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
                 homeViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner()));
@@ -1176,16 +1131,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             HomeRearrangementDialog dialog = new HomeRearrangementDialog();
             dialog.show(requireActivity().getSupportFragmentManager(), null);
         });
-    }
-
-    private void refreshSharesView() {
-        final Handler handler = new Handler();
-        final Runnable runnable = () -> {
-            if (getView() != null && bind != null && Preferences.isSharingEnabled()) {
-                homeViewModel.refreshShares(getViewLifecycleOwner());
-            }
-        };
-        handler.postDelayed(runnable, 100);
     }
 
     private void setSlideViewOffset(ViewPager2 viewPager, float pageOffset, float pageMargin) {
@@ -1316,9 +1261,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                     break;
                 case Constants.HOME_SECTOR_PINNED_PLAYLISTS:
                     desired.add(bind.pinnedPlaylistsSector);
-                    break;
-                case Constants.HOME_SECTOR_SHARED:
-                    desired.add(bind.sharesSector);
                     break;
             }
         }
@@ -1463,13 +1405,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     }
 
     @Override
-    public void onShareClick(Bundle bundle) {
-        Share share = bundle.getParcelable(Constants.SHARE_OBJECT);
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(share.getUrl())).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
-    }
-
-    @Override
     public void onPlaylistClick(Bundle bundle) {
         Navigation.findNavController(requireView()).navigate(R.id.playlistPageFragment, bundle);
     }
@@ -1479,11 +1414,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         Navigation.findNavController(requireView()).navigate(R.id.playlistRowBottomSheetDialog, bundle);
     }
 
-
-    @Override
-    public void onShareLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.shareBottomSheetDialog, bundle);
-    }
 
     private void observeStarredSongsPlayback() {
         playbackViewModel.getCurrentSongId().observe(getViewLifecycleOwner(), id -> {
