@@ -9,7 +9,6 @@ import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.preference.PreferenceManager;
 
-import com.eddyizm.tempus.github.Github;
 import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.model.Server;
 import com.eddyizm.tempus.subsonic.Subsonic;
@@ -24,7 +23,6 @@ public class App extends Application {
     private static App instance;
     private static Context context;
     private static Subsonic subsonic;
-    private static Github github;
     private static SharedPreferences preferences;
 
     @OptIn(markerClass = UnstableApi.class)
@@ -117,13 +115,6 @@ public class App extends Application {
         preferences.setAuthentication(password, token, salt, isLowSecurity);
 
         return new Subsonic(preferences);
-    }
-
-    public static Github getGithubClientInstance() {
-        if (github == null) {
-            github = new Github();
-        }
-        return github;
     }
 
     public SharedPreferences getPreferences() {

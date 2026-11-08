@@ -7,7 +7,7 @@ import java.util.UUID;
 public class SubsonicPreferences {
     private String serverUrl;
     private String username;
-    private String clientName = "Tempus";
+    private String clientName = "Nav4Android";
     private SubsonicAuthentication authentication;
 
     public String getServerUrl() {

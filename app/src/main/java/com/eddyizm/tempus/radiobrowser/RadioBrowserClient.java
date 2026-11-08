@@ -33,7 +33,7 @@ public class RadioBrowserClient {
             "nl1.api.radio-browser.info",
             "at1.api.radio-browser.info"
     );
-    private static final String USER_AGENT = "Tempo/" + BuildConfig.VERSION_NAME;
+    private static final String USER_AGENT = "Nav4Android/" + BuildConfig.VERSION_NAME;
 
     private static RadioBrowserClient instance;
     private final RadioBrowserService service;

@@ -226,13 +226,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.global_preferences, rootKey);
 
-        if (!BuildConfig.FLAVOR.equals("tempus")) {
-            PreferenceCategory githubUpdateCategory = findPreference("settings_github_update_category_key");
-            if (githubUpdateCategory != null) {
-                getPreferenceScreen().removePreference(githubUpdateCategory);
-            }
-        }
-
         if (BuildConfig.FLAVOR.equals("degoogled")) {
             ClickablePreferenceCategory androidAutoCategory = findPreference("settings_androidauto_category_key");
             if (androidAutoCategory != null) {
