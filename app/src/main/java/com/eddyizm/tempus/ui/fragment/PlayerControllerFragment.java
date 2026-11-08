@@ -228,6 +228,31 @@ public class PlayerControllerFragment extends Fragment {
         });
     }
 
+    // Retroceder y avanzar 10 s (los incrementos los fija el reproductor del servicio) y parar:
+    // detiene la reproducción y deja la pista al principio, sin vaciar la cola.
+    private void initTransportExtras(MediaBrowser mediaBrowser) {
+        if (bind == null) return;
+        View seekBack = bind.getRoot().findViewById(R.id.player_seek_back_button);
+        View seekForward = bind.getRoot().findViewById(R.id.player_seek_forward_button);
+        View stop = bind.getRoot().findViewById(R.id.player_stop_button);
+        if (seekBack != null) seekBack.setOnClickListener(v -> mediaBrowser.seekBack());
+        if (seekForward != null) seekForward.setOnClickListener(v -> mediaBrowser.seekForward());
+        if (stop != null) stop.setOnClickListener(v -> {
+            // Primero al principio y luego pausa, para que el punto de reanudación quede en 0.
+            if (mediaBrowser.getCurrentMediaItem() != null) mediaBrowser.seekTo(0);
+            mediaBrowser.pause();
+            mediaBrowser.stop();
+        });
+    }
+
+    private void setSeekButtonsVisible(boolean visible) {
+        if (bind == null) return;
+        View seekBack = bind.getRoot().findViewById(R.id.player_seek_back_button);
+        View seekForward = bind.getRoot().findViewById(R.id.player_seek_forward_button);
+        if (seekBack != null) seekBack.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (seekForward != null) seekForward.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
     private void initializeBrowser() {
         mediaBrowserListenableFuture = new MediaBrowser.Builder(requireContext(),
                 new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class)))
@@ -250,6 +275,7 @@ public class PlayerControllerFragment extends Fragment {
                 setMediaControllerListener(mediaBrowser);
                 initSleepTimerButton(mediaBrowser);
                 initPlaybackSpeedButton(mediaBrowser);
+                initTransportExtras(mediaBrowser);
                 refreshPlaybackDestination();
             } catch (Exception e) {
                 e.printStackTrace();
@@ -637,6 +663,7 @@ public class PlayerControllerFragment extends Fragment {
                     setPlaybackParameters(mediaBrowser);
                     break;
                 case Constants.MEDIA_TYPE_RADIO:
+                    setSeekButtonsVisible(false);
                     bind.nowPlayingMediaControllerView.setShowShuffleButton(false);
                     bind.nowPlayingMediaControllerView.setShowRewindButton(false);
                     bind.nowPlayingMediaControllerView.setShowPreviousButton(false);
@@ -650,6 +677,7 @@ public class PlayerControllerFragment extends Fragment {
                     break;
                 case Constants.MEDIA_TYPE_MUSIC:
                 default:
+                    setSeekButtonsVisible(true);
                     bind.nowPlayingMediaControllerView.setShowShuffleButton(true);
                     bind.nowPlayingMediaControllerView.setShowRewindButton(false);
                     bind.nowPlayingMediaControllerView.setShowPreviousButton(true);

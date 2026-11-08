@@ -935,4 +935,8 @@
     <string name="startup_trace_share">Share</string>
     <string name="startup_trace_clear">Clear</string>
     <string name="similar_radio_title">Similar to %1$s</string>
+    <string name="player_seek_back">Back 10 seconds</string>
+    <string name="player_stop">Stop</string>
+    <string name="player_seek_forward">Forward 10 seconds</string>
+    <string name="player_previous">Previous</string>
 </resources>

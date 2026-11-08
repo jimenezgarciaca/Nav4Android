@@ -62,6 +62,8 @@ private const val TAG = "BaseMediaService"
 open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     companion object {
         const val ACTION_BIND_EQUALIZER = "com.eddyizm.tempus.service.BIND_EQUALIZER"
+        private const val SEEK_INCREMENT_MS = 10_000L
+        private const val MAX_SEEK_TO_PREVIOUS_MS = 3_000L
         var activeBrowserCount = 0
     }
 
@@ -808,6 +810,10 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setLoadControl(initializeLoadControl())
+            // Saltos de 10 s y "anterior" que reinicia la pista si lleva más de 3 s.
+            .setSeekBackIncrementMs(SEEK_INCREMENT_MS)
+            .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
+            .setMaxSeekToPreviousPositionMs(MAX_SEEK_TO_PREVIOUS_MS)
             .build()
 
         // El orden aleatorio de ExoPlayer es siempre el de la lista; el aleatorio lo aplica

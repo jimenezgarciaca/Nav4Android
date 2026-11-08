@@ -302,12 +302,20 @@ public class PlayerBottomSheetFragment extends Fragment {
                     bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.VISIBLE);
                     bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.VISIBLE);
                     bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.GONE);
+                    bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setVisibility(View.GONE);
+                    break;
+                case Constants.MEDIA_TYPE_RADIO:
+                    bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.GONE);
+                    bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.GONE);
+                    bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.VISIBLE);
+                    bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setVisibility(View.GONE);
                     break;
                 case Constants.MEDIA_TYPE_MUSIC:
                 default:
                     bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.GONE);
                     bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.GONE);
                     bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.VISIBLE);
+                    bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setVisibility(View.VISIBLE);
                     break;
             }
         }
@@ -335,6 +343,9 @@ public class PlayerBottomSheetFragment extends Fragment {
         });
         bind.playerHeaderLayout.playerHeaderNextMediaButton.setOnClickListener(view -> {
             bind.getRoot().findViewById(R.id.exo_next).performClick();
+        });
+        bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setOnClickListener(view -> {
+            bind.getRoot().findViewById(R.id.exo_prev).performClick();
         });
         bind.playerHeaderLayout.playerHeaderRewindMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_rew).performClick());
         bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_ffwd).performClick());

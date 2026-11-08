@@ -94,7 +94,15 @@ jobs:
           manifest=$(find app/build/intermediates -path '*tempusRelease*' -name AndroidManifest.xml \
             | grep -i merged | head -n 1)
           echo "== Componentes del manifiesto fusionado ($manifest) =="
-          grep -nE '<(service|receiver|provider|activity) |android:exported|android:permission=' "$manifest" || true
+          python3 - "$manifest" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          A = '{http://schemas.android.com/apk/res/android}'
+          app = ET.parse(sys.argv[1]).getroot().find('application')
+          for c in app:
+              if c.tag in ('activity', 'service', 'receiver', 'provider'):
+                  print(c.tag, c.get(A + 'name'), 'exported=' + str(c.get(A + 'exported')),
+                        'permission=' + str(c.get(A + 'permission')))
+          PY
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
