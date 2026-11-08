@@ -348,9 +348,7 @@
         <item>Albomlar</item>
         <item>İfaçılar</item>
         <item>Pleylistlər</item>
-        <item>Podkast</item>
         <item>Radio</item>
-        <item>Qovluq</item>
         <item>Ən çox dinlənilən albomlar</item>
         <item>Əlavə edilmiş albomlar</item>
         <item>Sizin üçün</item>
@@ -375,8 +373,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-        <item>16</item>
     </string-array>
 
     <string-array name="aa_starred_for_made_for_you_titles">

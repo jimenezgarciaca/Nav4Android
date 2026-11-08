@@ -68,9 +68,6 @@
         <action
             android:id="@+id/action_homeFragment_to_playlistCatalogueFragment"
             app:destination="@id/playlistCatalogueFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_podcastChannelCatalogueFragment"
-            app:destination="@id/podcastChannelCatalogueFragment" />
     </fragment>
     <fragment
         android:id="@+id/libraryFragment"
@@ -110,9 +107,6 @@
         <action
             android:id="@+id/action_libraryFragment_to_albumListPageFragment"
             app:destination="@id/albumListPageFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_indexFragment"
-            app:destination="@id/indexFragment" />
     </fragment>
     <fragment
         android:id="@+id/downloadFragment"
@@ -281,38 +275,6 @@
         android:label="PlaylistEditorFragment"
         tools:layout="@layout/fragment_playlist_editor" />
     <fragment
-        android:id="@+id/podcastChannelCatalogueFragment"
-        android:name="com.eddyizm.tempus.ui.fragment.PodcastChannelCatalogueFragment"
-        android:label="PodcastChannelCatalogueFragment"
-        tools:layout="@layout/fragment_podcast_channel_catalogue">
-        <action
-            android:id="@+id/action_podcastChannelCatalogueFragment_to_podcastChannelPageFragment"
-            app:destination="@id/podcastChannelPageFragment" />
-    </fragment>
-    <fragment
-        android:id="@+id/podcastChannelPageFragment"
-        android:name="com.eddyizm.tempus.ui.fragment.PodcastChannelPageFragment"
-        android:label="PodcastChannelPageFragment"
-        tools:layout="@layout/fragment_podcast_channel_page" />
-    <fragment
-        android:id="@+id/directoryFragment"
-        android:name="com.eddyizm.tempus.ui.fragment.DirectoryFragment"
-        android:label="DirectoryFragment"
-        tools:layout="@layout/fragment_directory">
-        <action
-            android:id="@+id/action_directoryFragment_to_directoryFragment"
-            app:destination="@id/directoryFragment" />
-    </fragment>
-    <fragment
-        android:id="@+id/indexFragment"
-        android:name="com.eddyizm.tempus.ui.fragment.IndexFragment"
-        android:label="IndexFragment"
-        tools:layout="@layout/fragment_index">
-        <action
-            android:id="@+id/action_indexFragment_to_directoryFragment"
-            app:destination="@id/directoryFragment" />
-    </fragment>
-    <fragment
         android:id="@+id/playerControllerFragment"
         android:name="com.eddyizm.tempus.ui.fragment.PlayerControllerFragment"
         android:label="PlayerControllerFragment"
@@ -348,14 +310,4 @@
         android:name="com.eddyizm.tempus.ui.fragment.bottomsheetdialog.DownloadedBottomSheetDialog"
         android:label="DownloadBottomSheetDialog"
         tools:layout="@layout/bottom_sheet_downloaded_dialog" />
-    <dialog
-        android:id="@+id/podcastEpisodeBottomSheetDialog"
-        android:name="com.eddyizm.tempus.ui.fragment.bottomsheetdialog.PodcastEpisodeBottomSheetDialog"
-        android:label="PodcastEpisodeBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_podcast_episode_dialog" />
-    <dialog
-        android:id="@+id/podcastChannelBottomSheetDialog"
-        android:name="com.eddyizm.tempus.ui.fragment.bottomsheetdialog.PodcastChannelBottomSheetDialog"
-        android:label="PodcastChannelBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_podcast_channel_dialog" />
 </navigation>

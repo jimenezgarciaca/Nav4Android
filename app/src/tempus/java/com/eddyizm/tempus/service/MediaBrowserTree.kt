@@ -125,7 +125,6 @@ object MediaBrowserTree {
         val albumView: Boolean = Preferences.isAndroidAutoAlbumViewEnabled()
         val homeView: Boolean = Preferences.isAndroidAutoHomeViewEnabled()
         val playlistView: Boolean = Preferences.isAndroidAutoPlaylistViewEnabled()
-        val podcastView: Boolean = Preferences.isAndroidAutoPodcastViewEnabled()
         val radioView: Boolean = Preferences.isAndroidAutoRadioViewEnabled()
 
         // clear before rebuild
@@ -138,9 +137,7 @@ object MediaBrowserTree {
             ConstantsAA.ALBUMS_ID,
             ConstantsAA.ARTISTS_ID,
             ConstantsAA.PLAYLIST_ID,
-            ConstantsAA.PODCAST_ID,
             ConstantsAA.RADIO_ID,
-            ConstantsAA.FOLDER_ID,
             ConstantsAA.MOST_PLAYED_ID,
             ConstantsAA.RECENTLY_ADDED_ID,
             ConstantsAA.MADE_FOR_YOU_ID,
@@ -259,19 +256,6 @@ object MediaBrowserTree {
                     isBrowsable = true,
                     imageUri = iconUri(R.drawable.ic_aa_playlist),
                     mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS
-                )
-            )
-
-        treeNodes[ConstantsAA.PODCAST_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = podcastView,
-                    title = appContext.getString(R.string.aa_podcast),
-                    mediaId = ConstantsAA.PODCAST_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_podcasts),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PODCASTS
                 )
             )
 
@@ -401,19 +385,6 @@ object MediaBrowserTree {
                     isBrowsable = true,
                     imageUri = iconUri(R.drawable.ic_aa_artists),
                     mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS
-                )
-            )
-
-        treeNodes[ConstantsAA.FOLDER_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_music_folder),
-                    mediaId = ConstantsAA.FOLDER_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_folders),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
                 )
             )
 
@@ -609,9 +580,7 @@ object MediaBrowserTree {
                 ConstantsAA.ARTIST_ID,
                 true)
             ConstantsAA.PLAYLIST_ID -> automotiveRepository.getPlaylists(ConstantsAA.PLAYLIST_ID)
-            ConstantsAA.PODCAST_ID -> automotiveRepository.getNewestPodcastEpisodes(ConstantsAA.NUMBER_OF_DISPLAYED_PODCASTS)
             ConstantsAA.RADIO_ID -> automotiveRepository.getInternetRadioStations()
-            ConstantsAA.FOLDER_ID -> automotiveRepository.getMusicFolders(ConstantsAA.FOLDER_ID)
             ConstantsAA.MOST_PLAYED_ID -> automotiveRepository.getAlbums(
                 ConstantsAA.ALBUM_ID,
                 "frequent",
@@ -674,18 +643,6 @@ object MediaBrowserTree {
 
                 if (id.startsWith(ConstantsAA.ARTIST_ID)) {
                     return automotiveRepository.getArtistAlbum(ConstantsAA.ALBUM_ID,id.removePrefix(ConstantsAA.ARTIST_ID))
-                }
-
-                if (id.startsWith(ConstantsAA.FOLDER_ID)) {
-                    return automotiveRepository.getIndexes(ConstantsAA.INDEX_ID,id.removePrefix(ConstantsAA.FOLDER_ID))
-                }
-
-                if (id.startsWith(ConstantsAA.INDEX_ID)) {
-                    return automotiveRepository.getDirectories(ConstantsAA.DIRECTORY_ID,id.removePrefix(ConstantsAA.INDEX_ID))
-                }
-
-                if (id.startsWith(ConstantsAA.DIRECTORY_ID)) {
-                    return automotiveRepository.getDirectories(ConstantsAA.DIRECTORY_ID,id.removePrefix(ConstantsAA.DIRECTORY_ID))
                 }
 
                 return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))

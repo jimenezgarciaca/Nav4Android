@@ -318,9 +318,7 @@
         <item>Alben</item>
         <item>Interpreten</item>
         <item>Wiedergabelisten</item>
-        <item>Podcasts</item>
         <item>Radio</item>
-        <item>Ordner</item>
         <item>Oft gespielte Alben</item>
         <item>Hinzugefügte Alben</item>
         <item>Für dich</item>
@@ -345,8 +343,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-        <item>16</item>
     </string-array>
     <string-array name="aa_starred_for_made_for_you_titles">
         <item>Favorisierte Interpreten</item>

@@ -17,7 +17,6 @@ import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Genre;
-import com.eddyizm.tempus.subsonic.models.Indexes;
 import com.eddyizm.tempus.subsonic.models.MusicFolder;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.util.Preferences;
@@ -35,7 +34,6 @@ public class LibraryViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
-    private final MutableLiveData<Indexes> indexes = new MutableLiveData<>(null);
     private final MutableLiveData<List<Playlist>> playlistSample = new MutableLiveData<>(null);
     private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
@@ -100,13 +98,6 @@ public class LibraryViewModel extends AndroidViewModel {
         return musicFolders;
     }
 
-    public LiveData<Indexes> getIndexes(LifecycleOwner owner) {
-        if (indexes.getValue() == null) {
-            directoryRepository.getIndexes("0", null).observe(owner, indexes::postValue);
-        }
-
-        return indexes;
-    }
 
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
         if (sampleAlbum.getValue() == null) {

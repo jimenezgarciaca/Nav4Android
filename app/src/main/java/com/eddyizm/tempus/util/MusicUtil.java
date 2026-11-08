@@ -235,17 +235,6 @@ public class MusicUtil {
                 detail;
     }
 
-    public static String getReadablePodcastDurationString(long duration) {
-        long minutes = duration / 60;
-
-        if (minutes < 60) {
-            return String.format(Locale.getDefault(), "%01d min", minutes);
-        } else {
-            long hours = minutes / 60;
-            minutes = minutes % 60;
-            return String.format(Locale.getDefault(), "%d h %02d min", hours, minutes);
-        }
-    }
 
     public static String getReadableTrackNumber(Context context, Integer trackNumber) {
         if (trackNumber != null) {

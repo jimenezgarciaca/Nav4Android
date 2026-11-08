@@ -327,9 +327,7 @@
         <item>Àlbums</item>
         <item>Artistes</item>
         <item>Llistes de reproducció</item>
-        <item>Pòdcasts</item>
         <item>Ràdio</item>
-        <item>Carpeta</item>
         <item>Àlbums més reproduïts</item>
         <item>Àlbums afegits</item>
         <item>Per a vós</item>
@@ -354,8 +352,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-        <item>16</item>
     </string-array>
 
     <string-array name="aa_starred_for_made_for_you_titles">

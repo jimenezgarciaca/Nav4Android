@@ -348,9 +348,7 @@
         <item>Альбомы</item>
         <item>Исполнители</item>
         <item>Плейлисты</item>
-        <item>Подкасты</item>
         <item>Радио</item>
-        <item>Папки</item>
         <item>Часто слушаемые альбомы</item>
         <item>Недавно добавленные альбомы</item>
         <item>Для вас</item>
@@ -375,8 +373,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-        <item>16</item>
     </string-array>
 
     <string-array name="aa_starred_for_made_for_you_titles">

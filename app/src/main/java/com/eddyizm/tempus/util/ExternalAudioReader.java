@@ -10,7 +10,6 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.subsonic.models.Child;
-import com.eddyizm.tempus.subsonic.models.PodcastEpisode;
 
 import java.text.Normalizer;
 import java.util.HashMap;
@@ -119,9 +118,6 @@ public class ExternalAudioReader {
         return findUri(media.getArtist(), media.getTitle(), media.getAlbum());
     }
 
-    public static Uri getUri(PodcastEpisode episode) {
-        return findUri(episode.getArtist(), episode.getTitle(), episode.getAlbum());
-    }
 
     public static synchronized void removeMetadata(Child media) {
         if (media == null) {

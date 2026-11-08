@@ -259,9 +259,7 @@
         <item>Albums</item>
         <item>Artists</item>
         <item>Playlists</item>
-        <item>Podcast</item>
         <item>Radio</item>
-        <item>Dossiers</item>
         <item>Albums les plus joués</item>
         <item>Albums ajouté</item>
         <item>Pour vous</item>
@@ -286,8 +284,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-        <item>16</item>
     </string-array>
 
     <string-array name="aa_starred_for_made_for_you_titles">

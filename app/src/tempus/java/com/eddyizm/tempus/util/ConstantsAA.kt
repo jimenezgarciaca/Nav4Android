@@ -7,7 +7,6 @@ object ConstantsAA {
 
     // Android Auto displayed constants
     const val NUMBER_OF_DISPLAYED_ALBUMS = 15
-    const val NUMBER_OF_DISPLAYED_PODCASTS = 100
     const val NUMBER_OF_DISPLAYED_RECENT_TRACKS = 100
 
     // Android Root function
@@ -19,7 +18,6 @@ object ConstantsAA {
     const val ARTISTS_ID = "[artistsID]"
     const val MOST_PLAYED_ID = "[mostPlayedID]"
     const val PLAYLIST_ID = "[playlistID]"
-    const val PODCAST_ID = "[podcastID]"
     const val RADIO_ID = "[radioID]"
     const val RECENTLY_ADDED_ID = "[recentlyAddedID]"
     const val MADE_FOR_YOU_ID = "[madeForYouID]"
@@ -28,15 +26,12 @@ object ConstantsAA {
     const val STARRED_ALBUMS_ID = "[starredAlbumsID]"
     const val STARRED_ARTISTS_ID = "[starredArtistsID]"
     const val RANDOM_ID = "[randomID]"
-    const val FOLDER_ID = "[folderID]"
     const val GENRES_ID = "[genresID]"
     const val TRACKS_ID = "[TracksID]"
     const val RECENT_TRACKS_ID = "[recentTracksID]"
     const val DOWNLOADED_ID = "[downloadedID]"
 
     // Android Auto System functions
-    const val INDEX_ID = "[indexID]"
-    const val DIRECTORY_ID = "[directoryID]"
     const val ALBUM_ID = "[albumID]"
     const val ARTIST_ID = "[artistID]"
     const val JUMP_TO_ALBUMS_ID = "[jumpToAlbumsID]"

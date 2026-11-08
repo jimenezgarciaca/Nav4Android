@@ -326,9 +326,7 @@
         <item>アルバム</item>
         <item>アーティスト</item>
         <item>プレイリスト</item>
-        <item>ポッドキャスト</item>
         <item>ラジオ</item>
-        <item>フォルダー</item>
         <item>よく再生するアルバム</item>
         <item>追加されたアルバム</item>
         <item>あなたへ</item>
@@ -350,8 +348,6 @@
         <item>9</item>
         <item>10</item>
         <item>11</item>
-        <item>12</item>
-        <item>13</item>
     </string-array>
     <string-array name="aa_starred_for_made_for_you_titles">
         <item>アーティストにお気に入り登録</item>

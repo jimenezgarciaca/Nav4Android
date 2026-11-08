@@ -41,7 +41,6 @@ public class CustomGlideRequest {
         Folder,
         Directory,
         Playlist,
-        Podcast,
         Radio,
         Song,
     }
@@ -69,8 +68,6 @@ public class CustomGlideRequest {
                 return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_directory);
             case Playlist:
                 return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_playlist);
-            case Podcast:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_podcast);
             case Radio:
                 return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_radio);
             case Song:

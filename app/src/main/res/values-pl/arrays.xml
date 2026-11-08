@@ -338,9 +338,7 @@
         <item>Albumy</item>
         <item>Wykonawcy</item>
         <item>Playlisty</item>
-        <item>Podcasty</item>
         <item>Radio</item>
-        <item>Foldery</item>
         <item>Najczęściej odtwarzane albumy</item>
         <item>Dodane albumy</item>
         <item>Dla ciebie</item>
@@ -365,8 +363,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-		<item>16</item>
     </string-array>
 
 	

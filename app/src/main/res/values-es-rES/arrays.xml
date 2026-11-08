@@ -291,9 +291,7 @@
         <item>Álbumes</item>
         <item>Artistas</item>
         <item>Listas</item>
-        <item>Pódcasts</item>
         <item>Radio</item>
-        <item>Carpeta</item>
         <item>Álbumes más reproducidos</item>
         <item>Álbumes añadidos</item>
         <item>Para ti</item>
@@ -318,8 +316,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-        <item>16</item>
     </string-array>
 
     <string-array name="aa_starred_for_made_for_you_titles">

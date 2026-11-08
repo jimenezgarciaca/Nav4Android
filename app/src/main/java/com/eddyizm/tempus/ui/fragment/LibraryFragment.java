@@ -34,7 +34,6 @@ import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.AlbumAdapter;
 import com.eddyizm.tempus.ui.adapter.ArtistAdapter;
 import com.eddyizm.tempus.ui.adapter.GenreAdapter;
-import com.eddyizm.tempus.ui.adapter.MusicFolderAdapter;
 import com.eddyizm.tempus.ui.adapter.PlaylistHorizontalAdapter;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Preferences;
@@ -55,7 +54,6 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     private LibraryViewModel libraryViewModel;
     private MainViewModel mainViewModel;
 
-    private MusicFolderAdapter musicFolderAdapter;
     private AlbumAdapter albumAdapter;
     private ArtistAdapter artistAdapter;
     private GenreAdapter genreAdapter;
@@ -86,7 +84,6 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         super.onViewCreated(view, savedInstanceState);
 
         initAppBar();
-        initMusicFolderView();
         initAlbumView();
         initArtistView();
         initGenreView();
@@ -172,29 +169,6 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         navigationController.setHamburgerMenuForLandscape(activity, materialToolbar);
 
         Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
-    }
-
-    private void initMusicFolderView() {
-        if (!Preferences.isMusicDirectorySectionVisible()) {
-            bind.libraryMusicFolderSector.setVisibility(View.GONE);
-            return;
-        }
-
-        bind.musicFolderRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.musicFolderRecyclerView.setHasFixedSize(true);
-
-        musicFolderAdapter = new MusicFolderAdapter(this);
-        bind.musicFolderRecyclerView.setAdapter(musicFolderAdapter);
-        libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolders -> {
-            if (musicFolders == null) {
-                if (bind != null) bind.libraryMusicFolderSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryMusicFolderSector.setVisibility(!musicFolders.isEmpty() ? View.VISIBLE : View.GONE);
-
-                musicFolderAdapter.setItems(musicFolders);
-            }
-        });
     }
 
     private void initAlbumView() {
@@ -323,11 +297,6 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
         Navigation.findNavController(requireView()).navigate(R.id.playlistRowBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onMusicFolderClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.indexFragment, bundle);
     }
 
     public void initSwipeToRefresh() {

@@ -8,7 +8,6 @@ import com.eddyizm.tempus.subsonic.api.mediaannotation.MediaAnnotationClient;
 import com.eddyizm.tempus.subsonic.api.medialibraryscanning.MediaLibraryScanningClient;
 import com.eddyizm.tempus.subsonic.api.mediaretrieval.MediaRetrievalClient;
 import com.eddyizm.tempus.subsonic.api.playlist.PlaylistClient;
-import com.eddyizm.tempus.subsonic.api.podcast.PodcastClient;
 import com.eddyizm.tempus.subsonic.api.searching.SearchingClient;
 import com.eddyizm.tempus.subsonic.api.system.SystemClient;
 import com.eddyizm.tempus.subsonic.base.Version;
@@ -29,7 +28,6 @@ public class Subsonic {
     private SearchingClient searchingClient;
     private AlbumSongListClient albumSongListClient;
     private MediaAnnotationClient mediaAnnotationClient;
-    private PodcastClient podcastClient;
     private MediaLibraryScanningClient mediaLibraryScanningClient;
     private BookmarksClient bookmarksClient;
     private InternetRadioClient internetRadioClient;
@@ -91,12 +89,6 @@ public class Subsonic {
         return mediaAnnotationClient;
     }
 
-    public PodcastClient getPodcastClient() {
-        if (podcastClient == null) {
-            podcastClient = new PodcastClient(this);
-        }
-        return podcastClient;
-    }
 
     public MediaLibraryScanningClient getMediaLibraryScanningClient() {
         if (mediaLibraryScanningClient == null) {

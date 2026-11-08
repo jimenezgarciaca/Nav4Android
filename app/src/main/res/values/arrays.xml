@@ -348,9 +348,7 @@
         <item>Albums</item>
         <item>Artists</item>
         <item>Playlists</item>
-        <item>Podcast</item>
         <item>Radio</item>
-        <item>Folder</item>
         <item>Albums most played</item>
         <item>Albums added</item>
         <item>For you</item>
@@ -375,8 +373,6 @@
         <item>12</item>
         <item>13</item>
         <item>14</item>
-        <item>15</item>
-        <item>16</item>
     </string-array>
 
     <string-array name="aa_starred_for_made_for_you_titles">
