@@ -18,7 +18,6 @@ import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.subsonic.models.PlaylistWithSongs;
-import com.eddyizm.tempus.subsonic.models.SearchResult2;
 import com.eddyizm.tempus.subsonic.models.SearchResult3;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.ui.fragment.SearchFragment;
@@ -36,28 +35,6 @@ import retrofit2.Response;
 public class SearchingRepository {
     private final RecentSearchDao recentSearchDao = AppDatabase.getInstance().recentSearchDao();
 
-    public MutableLiveData<SearchResult2> search2(String query) {
-        MutableLiveData<SearchResult2> result = new MutableLiveData<>();
-
-        App.getSubsonicClientInstance(false)
-                .getSearchingClient()
-                .search3(query, 20, 0, 20, 0, 20, 0)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            result.setValue(response.body().getSubsonicResponse().getSearchResult2());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
-
-        return result;
-    }
 
     @UnstableApi
     public MutableLiveData<SearchResult3> search3(SearchFragment sf, String query) {

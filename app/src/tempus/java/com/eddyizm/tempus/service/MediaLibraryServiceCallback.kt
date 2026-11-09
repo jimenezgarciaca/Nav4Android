@@ -94,7 +94,7 @@ class MediaLibrarySessionCallback(
 
     // Mismo criterio que MainActivity para saber si hay sesión iniciada.
     private fun hasSession(): Boolean =
-        !Preferences.getInUseServerAddress().isNullOrBlank() &&
+        !Preferences.getServer().isNullOrBlank() &&
             (Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null))
 
     // Error de sesión: Android Auto muestra el mensaje y un botón que abre la aplicación.

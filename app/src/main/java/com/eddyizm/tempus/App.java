@@ -65,6 +65,7 @@ public class App extends Application {
         context = getApplicationContext();
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
         Preferences.migrateSimplifiedSettings(context);
+        Preferences.cleanObsoleteKeys();
 
         ClientCertManager.setupSslSocketFactory(context);
         StartupTrace.mark("App.onCreate fin");

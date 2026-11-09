@@ -11,9 +11,6 @@ import com.google.gson.reflect.TypeToken
 
 object Preferences {
     const val THEME = "theme"
-    private const val DARK_THEME_BLACK = "dark_theme_black"
-    private const val COLOR_ACCENT = "color_accent"
-    private const val DYNAMIC_COLOR_ACCENT = "dynamic_color_accent"
     private const val SERVER = "server"
     private const val USER = "user"
     private const val PASSWORD = "password"
@@ -30,31 +27,19 @@ object Preferences {
     private const val SERVER_ID = "server_id"
     private const val OPEN_SUBSONIC = "open_subsonic"
     private const val OPEN_SUBSONIC_EXTENSIONS = "open_subsonic_extensions"
-    private const val LOCAL_ADDRESS = "local_address"
-    private const val IN_USE_SERVER_ADDRESS = "in_use_server_address"
-    private const val NEXT_SERVER_SWITCH = "next_server_switch"
     private const val PLAYBACK_SPEED = "playback_speed"
     private const val PLAYBACK_SPEED_PITCH = "playback_speed_pitch"
     private const val PLAYBACK_SPEED_MANUAL_PITCH = "playback_speed_manual_pitch"
     private const val PLAYBACK_SPEED_MANUAL_PITCH_VALUE = "playback_speed_manual_pitch_value"
     private const val BITRATE_VISIBLE = "bitrate_visible"
     private const val QUICK_ACTION_VISIBLE = "quick_action_visible"
-    private const val TRACK_NUMBER_VISIBLE = "track_number_visible"
-    private const val ALBUM_YEAR_VISIBLE = "album_year_visible"
     private const val SKIP_SILENCE = "skip_silence"
     private const val SHUFFLE_MODE = "shuffle_mode"
     private const val REPEAT_MODE = "repeat_mode"
-    private const val IMAGE_CACHE_SIZE = "image_cache_size"
-    private const val STREAMING_CACHE_SIZE = "streaming_cache_size"
-    private const val LANDSCAPE_ITEMS_PER_ROW = "landscape_items_per_row"
-    private const val ENABLE_DRAWER_ON_PORTRAIT = "enable_drawer_on_portrait"
-    private const val HIDE_BOTTOM_NAVBAR_ON_PORTRAIT = "hide_bottom_navbar_on_portrait"
-    private const val IMAGE_SIZE = "image_size"
     private const val MAX_BITRATE_WIFI = "max_bitrate_wifi"
     private const val MAX_BITRATE_MOBILE = "max_bitrate_mobile"
     private const val AUDIO_TRANSCODE_FORMAT_WIFI = "audio_transcode_format_wifi"
     private const val AUDIO_TRANSCODE_FORMAT_MOBILE = "audio_transcode_format_mobile"
-    private const val WIFI_ONLY = "wifi_only"
     private const val DOWNLOAD_WIFI_ONLY = "download_wifi_only"
     private const val DOWNLOAD_DATABASE_REPAIRED = "download_database_repaired_version"
     private const val DOWNLOAD_REPAIR_ATTEMPTS = "download_repair_attempts"
@@ -63,68 +48,25 @@ object Preferences {
     private const val ALBUM_ARTIST_ATTEMPTS_VERSION = "album_artist_backfill_attempts_version"
     private const val DATA_SAVING_MODE = "data_saving_mode"
     private const val SERVER_UNREACHABLE = "server_unreachable"
-    private const val SYNC_STARRED_ARTISTS_FOR_OFFLINE_USE = "sync_starred_artists_for_offline_use"
     private const val SYNC_STARRED_ALBUMS_FOR_OFFLINE_USE = "sync_starred_albums_for_offline_use"
     private const val SYNC_STARRED_TRACKS_FOR_OFFLINE_USE = "sync_starred_tracks_for_offline_use"
-    private const val QUEUE_SYNCING = "queue_syncing"
-    private const val ROUNDED_CORNER = "rounded_corner"
-    private const val ROUNDED_CORNER_SIZE = "rounded_corner_size"
-    private const val RADIO_SECTION_VISIBILITY = "radio_section_visibility"
     private const val REPLAY_GAIN_MODE = "replay_gain_mode"
-    private const val REPLAY_GAIN_PREVENT_CLIPPING = "replay_gain_prevent_clipping"
-    private const val LOUDNESS_PREAMP = "loudness_preamp"
-    private const val AUDIO_TRANSCODE_PRIORITY = "audio_transcode_priority"
     private const val STREAMING_CACHE_STORAGE = "streaming_cache_storage"
     private const val DOWNLOAD_STORAGE = "download_storage"
     private const val DOWNLOAD_DIRECTORY_URI = "download_directory_uri"
     private const val DEFAULT_DOWNLOAD_VIEW_TYPE = "default_download_view_type"
     private const val AUDIO_TRANSCODE_DOWNLOAD = "audio_transcode_download"
-    private const val AUDIO_TRANSCODE_DOWNLOAD_PRIORITY = "audio_transcode_download_priority"
     private const val MAX_BITRATE_DOWNLOAD = "max_bitrate_download"
     private const val AUDIO_TRANSCODE_FORMAT_DOWNLOAD = "audio_transcode_format_download"
     private const val SCROBBLING = "scrobbling"
-    private const val SONG_PRELOAD_BUFFER = "song_preload_buffer"
-    private const val PRECACHE_TRACKS_COUNT = "precache_tracks_count"
-    private const val PRECACHE_WIFI_ONLY = "precache_wifi_only"
-    private const val SKIP_MIN_STAR_RATING = "skip_min_star_rating"
-    private const val MIN_STAR_RATING = "min_star_rating"
-    private const val ALWAYS_ON_DISPLAY = "always_on_display"
-    private const val AUDIO_QUALITY_PER_ITEM = "audio_quality_per_item"
-    private const val SONG_RATING_PER_ITEM = "song_rating_per_item"
-    private const val RATING_PER_ITEM = "rating_per_item"
     private const val CONTINUOUS_PLAY = "continuous_play"
-    private const val NUMBER_TRACKS_KEEP_IN_QUEUE = "number_tracks_keep_in_queue"
-    private const val FALLBACK_TO_RANDOM_TRACKS = "fallback_to_random_tracks"
     private const val LAST_INSTANT_MIX = "last_instant_mix"
-    private const val ALLOW_PLAYLIST_DUPLICATES = "allow_playlist_duplicates"
     private const val HOME_SORT_PLAYLISTS = "home_sort_playlists"
     private const val DEFAULT_HOME_SORT_PLAYLISTS_SORT_ORDER = Constants.PLAYLIST_ORDER_BY_NAME
-    private const val MINI_SHUFFLE_BUTTON_VISIBILITY = "mini_shuffle_button_visibility"
-    private const val CUSTOM_COMMAND_FIRST_BUTTON = "custom_command_first_button"
-    private const val CUSTOM_COMMAND_SECOND_BUTTON = "custom_command_second_button"
-    private const val ALBUM_DETAIL = "album_detail"
     private const val ALBUM_SORT_ORDER = "album_sort_order"
     private const val DEFAULT_ALBUM_SORT_ORDER = Constants.ALBUM_ORDER_BY_NAME
-    private const val ARTIST_SORT_BY_ALBUM_COUNT= "artist_sort_by_album_count"
-    private const val SORT_SEARCH_CHRONOLOGICALLY= "sort_search_chronologically"
     private const val ARTIST_DISPLAY_BIOGRAPHY= "artist_display_biography"
-    private const val NETWORK_PING_TIMEOUT = "network_ping_timeout_base"
     
-    private const val TILE_SIZE = "tile_size"
-    private const val AA_ALBUM_VIEW = "androidauto_album_view"
-	private const val AA_HOME_VIEW = "androidauto_home_view"
-    private const val AA_PLAYLIST_VIEW = "androidauto_playlist_view"
-    private const val AA_RADIO_VIEW = "androidauto_radio_view"
-	private const val AA_FIRST_TAB = "androidauto_first_tab"
-	private const val AA_SECOND_TAB = "androidauto_second_tab"
-	private const val AA_THIRD_TAB = "androidauto_third_tab"
-	private const val AA_FOURTH_TAB = "androidauto_fourth_tab"
-    private const val AA_SHUFFLE_GENRE_SONGS = "androidauto_shuffle_genre_songs"
-    private const val AA_STARRED_FOR_MADE_FOR_YOU ="androidauto_starred_for_made_for_you"
-    private const val DARK_THEME_STYLE = "dark_theme_style"
-    private const val AA_SHUFFLE_STARRED_TRACKS = "androidauto_shuffle_starred_tracks"
-    private const val AA_SHUFFLE_PLAYLISTS = "androidauto_shuffle_playlists"
-    private const val AA_SHUFFLE_DOWNLOADED_TRACKS = "androidauto_shuffle_downloaded_tracks"
     private const val ACTIVE_MUSIC_FOLDER_ID = "active_music_folder_id"
 
     const val MUSIC_FOLDER_ALL = "default"
@@ -165,20 +107,6 @@ object Preferences {
     }
 
     /** Bulk merge of server bookmarks into the local store - one read + one write, not N. */
-    @JvmStatic
-    fun saveResumePoints(points: Map<String, ResumePoint>) {
-        if (points.isEmpty()) return
-        val pts = getResumePoints()
-        for ((id, incoming) in points) {
-            val existing = pts[id]
-            // Don't let a stale value (e.g. an old server bookmark synced in) clobber a
-            // locally-written resume point that is newer. Fresher server entries still win.
-            if (existing == null || incoming.timestamp >= existing.timestamp) {
-                pts[id] = incoming
-            }
-        }
-        writeResumePoints(pts)
-    }
 
     /** Resume position (ms) for a song; 0 if none. */
     @JvmStatic
@@ -195,10 +123,6 @@ object Preferences {
     }
 
     /** In-progress items for a "Continue listening" overview, most recent first. */
-    @JvmStatic
-    fun getContinueListening(): List<ResumePoint> {
-        return getResumePoints().values.sortedByDescending { it.timestamp }
-    }
 
     private fun getResumePoints(): MutableMap<String, ResumePoint> {
         val raw = App.getInstance().preferences.getString(RESUME_POINTS, null)
@@ -265,10 +189,6 @@ object Preferences {
         return 2
     }
 
-    @JvmStatic
-    fun setNetworkPingTimeout(pingTimeout: String?) {
-        App.getInstance().preferences.edit().putString(NETWORK_PING_TIMEOUT, pingTimeout).apply()
-    }
 
     
 
@@ -373,50 +293,13 @@ object Preferences {
         App.getInstance().preferences.edit().putString(OPEN_SUBSONIC_EXTENSIONS, Gson().toJson(extension)).apply()
     }
 
-    @JvmStatic
-    fun getLocalAddress(): String? {
-        return App.getInstance().preferences.getString(LOCAL_ADDRESS, null)
-    }
 
-    @JvmStatic
-    fun setLocalAddress(address: String?) {
-        App.getInstance().preferences.edit().putString(LOCAL_ADDRESS, address).apply()
-    }
 
-    @JvmStatic
-    fun getInUseServerAddress(): String? {
-        return App.getInstance().preferences.getString(IN_USE_SERVER_ADDRESS, null)
-            ?.takeIf { it.isNotBlank() }
-            ?: getServer()
-    }
 
-    @JvmStatic
-    fun setInUseServerAddress(address: String?) {
-        App.getInstance().preferences.edit().putString(IN_USE_SERVER_ADDRESS, address).apply()
-    }
 
-    @JvmStatic
-    fun isInUseServerAddressLocal(): Boolean {
-        return getInUseServerAddress() == getLocalAddress()
-    }
 
-    @JvmStatic
-    fun switchInUseServerAddress() {
-        val inUseAddress = if (getInUseServerAddress() == getServer()) getLocalAddress() else getServer()
-        App.getInstance().preferences.edit().putString(IN_USE_SERVER_ADDRESS, inUseAddress).apply()
-    }
 
-    @JvmStatic
-    fun isServerSwitchable(): Boolean {
-        return App.getInstance().preferences.getLong(
-                NEXT_SERVER_SWITCH, 0
-        ) + 15000 < System.currentTimeMillis() && !getServer().isNullOrEmpty() && !getLocalAddress().isNullOrEmpty()
-    }
 
-    @JvmStatic
-    fun setServerSwitchableTimer() {
-        App.getInstance().preferences.edit().putLong(NEXT_SERVER_SWITCH, System.currentTimeMillis()).apply()
-    }
 
     @JvmStatic
     fun askForOptimization(): Boolean {
@@ -536,19 +419,12 @@ object Preferences {
         return false
     }
 
-    @JvmStatic
-    fun setTrackNumberVisible(trackNumberVisible: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(TRACK_NUMBER_VISIBLE, trackNumberVisible).apply()
-    }
 
     @JvmStatic
     fun getAlbumYearVisible(): Boolean {
         return false
     }
 
-    fun setAlbumYearVisible(albumYearVisible: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(ALBUM_YEAR_VISIBLE, albumYearVisible).apply()
-    }
 
     @JvmStatic
     fun isSkipSilenceMode(): Boolean {
@@ -585,20 +461,8 @@ object Preferences {
         return 500
     }
 
-    @JvmStatic
-    fun getLandscapeItemsPerRow(): Int {
-        return App.getInstance().preferences.getString(LANDSCAPE_ITEMS_PER_ROW, "4")!!.toInt()
-    }
 
-    @JvmStatic
-    fun getEnableDrawerOnPortrait(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun getHideBottomNavbarOnPortrait(): Boolean {
-        return false
-    }
 
     @JvmStatic
     fun getImageSize(): Int {
@@ -643,10 +507,6 @@ object Preferences {
         return formatForBitrate(getMaxBitrateMobile())
     }
 
-    @JvmStatic
-    fun isWifiOnly(): Boolean {
-        return false
-    }
 
     @JvmStatic
     fun isDownloadWifiOnly(): Boolean {
@@ -719,22 +579,8 @@ object Preferences {
                 .apply()
     }
 
-    @JvmStatic
-    fun isStarredArtistsSyncEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun setStarredArtistsSyncEnabled(isStarredSyncEnabled: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(
-                SYNC_STARRED_ARTISTS_FOR_OFFLINE_USE, isStarredSyncEnabled
-        ).apply()
-    }
 
-    @JvmStatic
-    fun isStarredAlbumsSyncEnabled(): Boolean {
-        return false
-    }
 
     @JvmStatic
     fun setStarredAlbumsSyncEnabled(isStarredSyncEnabled: Boolean) {
@@ -755,15 +601,7 @@ object Preferences {
         ).apply()
     }
 
-    @JvmStatic
-    fun showShuffleInsteadOfHeart(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun setShuffleInsteadOfHeart(enabled: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(MINI_SHUFFLE_BUTTON_VISIBILITY, enabled).apply()
-    }
 
     @JvmStatic
     fun getCustomCommandFirstButton(): String? {
@@ -787,10 +625,6 @@ object Preferences {
         App.getInstance().preferences.edit().putLong(SERVER_UNREACHABLE, System.currentTimeMillis()).apply()
     }
 
-    @JvmStatic
-    fun isSyncronizationEnabled(): Boolean {
-        return false
-    }
 
     @JvmStatic
     fun isCornerRoundingEnabled(): Boolean {
@@ -802,15 +636,7 @@ object Preferences {
         return 12
     }
 
-    @JvmStatic
-    fun isRadioSectionVisible(): Boolean {
-        return true
-    }
 
-    @JvmStatic
-    fun setRadioSectionHidden() {
-        App.getInstance().preferences.edit().putBoolean(RADIO_SECTION_VISIBILITY, false).apply()
-    }
 
     @JvmStatic
     fun getReplayGainMode(): String? {
@@ -859,6 +685,41 @@ object Preferences {
         }
     }
 
+    private const val OBSOLETE_KEYS_CLEANED = "obsolete_keys_cleaned_v6"
+
+    /**
+     * Una sola vez: borra claves de funciones y ajustes quitados (dirección local, Android Auto
+     * configurable, sincronización de cola, precarga, tema, etc.) para que no quede nada guardado
+     * que ya no se pueda ver ni cambiar.
+     */
+    @JvmStatic
+    fun cleanObsoleteKeys() {
+        val prefs = App.getInstance().preferences
+        if (prefs.getBoolean(OBSOLETE_KEYS_CLEANED, false)) return
+        val obsolete = listOf(
+            "local_address", "in_use_server_address", "next_server_switch",
+            "androidauto_first_tab", "androidauto_second_tab", "androidauto_third_tab", "androidauto_fourth_tab",
+            "androidauto_home_view", "androidauto_album_view", "androidauto_playlist_view", "androidauto_radio_view",
+            "androidauto_shuffle_genre_songs", "androidauto_shuffle_starred_tracks", "androidauto_shuffle_playlists",
+            "androidauto_shuffle_downloaded_tracks", "androidauto_starred_for_made_for_you",
+            "queue_syncing", "precache_tracks_count", "precache_wifi_only", "song_preload_buffer",
+            "streaming_cache_size", "image_cache_size", "image_size", "wifi_only", "always_on_display",
+            "enable_drawer_on_portrait", "hide_bottom_navbar_on_portrait", "rounded_corner", "rounded_corner_size",
+            "tile_size", "landscape_items_per_row", "dark_theme_black", "color_accent", "dynamic_color_accent",
+            "dark_theme_style", "replay_gain_prevent_clipping", "loudness_preamp", "audio_transcode_priority",
+            "audio_transcode_download_priority", "skip_min_star_rating", "min_star_rating",
+            "audio_quality_per_item", "song_rating_per_item", "rating_per_item", "track_number_visible",
+            "album_year_visible", "custom_command_first_button", "custom_command_second_button",
+            "album_detail", "artist_sort_by_album_count", "sort_search_chronologically",
+            "radio_section_visibility", "mini_shuffle_button_visibility", "network_ping_timeout_base",
+            "fallback_to_random_tracks", "number_tracks_keep_in_queue", "allow_playlist_duplicates",
+            "sync_starred_albums_for_offline_use", "sync_starred_artists_for_offline_use", "home_sector_list"
+        )
+        val edit = prefs.edit()
+        obsolete.forEach { edit.remove(it) }
+        edit.putBoolean(OBSOLETE_KEYS_CLEANED, true).apply()
+    }
+
     @JvmStatic
     fun isNormalizeVolume(): Boolean {
         val prefs = App.getInstance().preferences
@@ -876,28 +737,13 @@ object Preferences {
         return 0f
     }
 
-    @JvmStatic
-    fun setLoudnessPreamp(value: Float) {
-        App.getInstance().preferences.edit().putInt(LOUDNESS_PREAMP, value.toInt()).apply()
-    }
 
     @JvmStatic
     fun isServerPrioritized(): Boolean {
         return false
     }
 
-    @JvmStatic
-    fun getStreamingCacheStoragePreference(): Int {
-        return 0
-    }
 
-    @JvmStatic
-    fun setStreamingCacheStoragePreference(streamingCachePreference: Int) {
-        return App.getInstance().preferences.edit().putString(
-                STREAMING_CACHE_STORAGE,
-                streamingCachePreference.toString()
-        ).apply()
-    }
 
     @JvmStatic
     fun getDownloadStoragePreference(): Int {
@@ -972,25 +818,13 @@ object Preferences {
         return 60
     }
 
-    @JvmStatic
-    fun getPrecacheTracksCount(): Int {
-        return 0
-    }
 
-    @JvmStatic
-    fun isPrecacheWifiOnly(): Boolean {
-        return true
-    }
 
     @JvmStatic
     fun getMinStarRatingAccepted(): Int {
         return 0
     }
 
-    @JvmStatic
-    fun isDisplayAlwaysOn(): Boolean {
-        return false
-    }
 
     @JvmStatic
     fun showAudioQuality(): Boolean {
@@ -999,15 +833,7 @@ object Preferences {
 
 
 
-    @JvmStatic
-    fun showItemStarRating(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun showItemRating(): Boolean {
-        return false
-    }
 
     
     // Off until the user turns them on, so an update starts nothing on the local network by itself.
@@ -1022,17 +848,7 @@ object Preferences {
         return 30 - 1
     }
 
-    @JvmStatic
-    fun isFallbackToRandomTracksEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun setFallbackToRandomTracksEnabled(enabled: Boolean) {
-        App.getInstance().preferences.edit()
-            .putBoolean(FALLBACK_TO_RANDOM_TRACKS, enabled)
-            .apply()
-    }
 
     @JvmStatic
     fun setLastInstantMix() {
@@ -1046,13 +862,6 @@ object Preferences {
         ) + 10000 < System.currentTimeMillis()
     }
 
-    @JvmStatic
-    fun setAllowPlaylistDuplicates(allowDuplicates: Boolean) {
-        return App.getInstance().preferences.edit().putString(
-            ALLOW_PLAYLIST_DUPLICATES,
-            allowDuplicates.toString()
-        ).apply()
-    }
 
     @JvmStatic
     fun allowPlaylistDuplicates(): Boolean {
@@ -1110,95 +919,23 @@ object Preferences {
         return 2
     }
 
-    @JvmStatic
-    fun isAndroidAutoAlbumViewEnabled(): Boolean {
-        return true
-    }
 
-    @JvmStatic
-    fun isAndroidAutoHomeViewEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun isAndroidAutoPlaylistViewEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun isAndroidAutoRadioViewEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun getAndroidAutoFirstTab(): Int {
-        return 0
-    }
 
-    @JvmStatic
-    fun getAndroidAutoSecondTab(): Int {
-        return 1
-    }
 
-    @JvmStatic
-    fun getAndroidAutoThirdTab(): Int {
-        return 2
-    }
 	
-    @JvmStatic
-    fun getAndroidAutoFourthTab(): Int {
-        return 3
-    }
 
-    @JvmStatic
-    fun resetAndroidAutoFirstTab() {
-        App.getInstance().preferences.edit().putString(AA_FIRST_TAB,"-1").apply()
-    }
 
-    @JvmStatic
-    fun resetAndroidAutoSecondTab() {
-        App.getInstance().preferences.edit().putString(AA_SECOND_TAB,"-1").apply()
-    }
 
-    @JvmStatic
-    fun resetAndroidAutoThirdTab() {
-        App.getInstance().preferences.edit().putString(AA_THIRD_TAB,"-1").apply()
-    }
 
-    @JvmStatic
-    fun resetAndroidAutoFourthTab() {
-        App.getInstance().preferences.edit().putString(AA_FOURTH_TAB,"-1").apply()
-    }
 
-    @JvmStatic
-    fun isAndroidAutoShuffleGenreSongsEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun isAndroidAutoShuffleStarredTracksEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun isAndroidAutoShufflePlaylistsEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun isAndroidAutoShuffleDownloadedTracksEnabled(): Boolean {
-        return false
-    }
 
-    @JvmStatic
-    fun setAndroidAutoShuffleGenreSongsEnabled(enabled: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(AA_SHUFFLE_GENRE_SONGS, enabled).apply()
-    }
 
-    @JvmStatic
-    fun getAndroidAutoStarredForMadeForYou(): Int {
-        return 0
-    }
 
     @JvmStatic
     fun getTheme(): String {
@@ -1215,30 +952,18 @@ object Preferences {
         return false
     }
 
-    @JvmStatic
-    fun setDynamicColorAccent(enabled: Boolean) {
-        return App.getInstance().preferences.edit().putBoolean(DYNAMIC_COLOR_ACCENT, enabled).apply()
-    }
 
     @JvmStatic
     fun isDarkThemeBlack(): Boolean {
         return false
     }
 
-    @JvmStatic
-    fun setDarkThemeBlack(enabled: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(DARK_THEME_BLACK, enabled).apply()
-    }
 
     @JvmStatic
     fun getColorAccent(): String {
         return "BRAND"
     }
 
-    @JvmStatic
-    fun setColorAccent(colorAccent: String) {
-        App.getInstance().preferences.edit().putString(COLOR_ACCENT, colorAccent).apply()
-    }
 }
 
 /**

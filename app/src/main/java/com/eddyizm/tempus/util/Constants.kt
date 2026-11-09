@@ -1,7 +1,6 @@
 package com.eddyizm.tempus.util
 
 object Constants {
-    const val SHARED_PREF_KEY = "play-shared-preferences"
 
     const val ITEM_POSITION = "ITEM_POSITION"
 
@@ -16,7 +15,6 @@ object Constants {
     const val INTERNET_RADIO_STATION_OBJECT = "INTERNET_RADIO_STATION_OBJECT"
     const val MUSIC_FOLDER_OBJECT = "MUSIC_FOLDER_OBJECT"
     const val MUSIC_DIRECTORY_OBJECT = "MUSIC_DIRECTORY_OBJECT"
-    const val MUSIC_INDEX_OBJECT = "MUSIC_DIRECTORY_OBJECT"
     const val MUSIC_DIRECTORY_ID = "MUSIC_DIRECTORY_ID"
     const val ALBUMS_OBJECT = "ALBUMS_OBJECT"
     const val ALBUM_LIST_TITLE = "ALBUM_LIST_TITLE"
@@ -59,14 +57,9 @@ object Constants {
     const val PLAYLIST_ORDER_BY_LAST_PLAYED = "ORDER_BY_LAST_PLAYED"
     const val PLAYLIST_ORDER_BY_LAST_UPDATED = "ORDER_BY_LAST_UPDATED"
     const val PLAYLIST_ORDER_BY_BOTH = "ORDER_BY_BOTH"
-    const val LOAD_BUTTON_VISIBLE_MS = 5000L
-    const val QUEUE_SYNC_INTERVAL_MS = 30000L
 
 
     const val MEDIA_TYPE_MUSIC = "music"
-    const val MEDIA_TYPE_PODCAST = "podcast"
-    const val MEDIA_TYPE_AUDIOBOOK = "audiobook"
-    const val MEDIA_TYPE_VIDEO = "video"
     const val MEDIA_TYPE_RADIO = "radio"
 
     const val MEDIA_RECENTLY_PLAYED = "MEDIA_RECENTLY_PLAYED"
@@ -123,12 +116,10 @@ object Constants {
     const val CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_OFF = "android.media3.session.demo.SHUFFLE_OFF"
     const val CUSTOM_COMMAND_TOGGLE_HEART_ON = "android.media3.session.demo.HEART_ON"
     const val CUSTOM_COMMAND_TOGGLE_HEART_OFF = "android.media3.session.demo.HEART_OFF"
-    const val CUSTOM_COMMAND_TOGGLE_HEART_LOADING = "android.media3.session.demo.HEART_LOADING"
     const val CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_OFF = "android.media3.session.demo.REPEAT_OFF"
     const val CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ONE = "android.media3.session.demo.REPEAT_ONE"
     const val CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ALL = "android.media3.session.demo.REPEAT_ALL"
     const val CUSTOM_COMMAND_INSTANT_MIX_ON = "android.media3.session.demo.INSTANT_MIX_ON"
-    const val CUSTOM_COMMAND_INSTANT_MIX_OFF = "android.media3.session.demo.INSTANT_MIX_OFF"
 
     // Operaciones de la cola que se hacen en el servicio (ver QueueOps).
     const val CUSTOM_COMMAND_QUEUE_MOVE = "io.github.jimenezgarciaca.nav4android.QUEUE_MOVE"

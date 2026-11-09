@@ -283,22 +283,6 @@ public class ArtistRepository {
         return artistFullInfo;
     }
 
-    public void setRating(String id, int rating) {
-        App.getSubsonicClientInstance(false)
-                .getMediaAnnotationClient()
-                .setRating(id, rating)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
-    }
 
     public MutableLiveData<ArtistID3> getArtist(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
@@ -323,10 +307,6 @@ public class ArtistRepository {
         return artist;
     }
 
-    public MutableLiveData<List<Child>> getInstantMix(ArtistID3 artist, int count) {
-        // Delegate to the centralized SongRepository
-        return new SongRepository().getInstantMix(artist.getId(), SeedType.ARTIST, count);
-    }
 
     public MutableLiveData<List<Child>> getRandomSong(ArtistID3 artist, int count) {
         MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();

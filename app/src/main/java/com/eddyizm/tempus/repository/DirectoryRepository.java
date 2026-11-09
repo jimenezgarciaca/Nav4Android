@@ -5,8 +5,6 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
-import com.eddyizm.tempus.subsonic.models.Directory;
-import com.eddyizm.tempus.subsonic.models.Indexes;
 import com.eddyizm.tempus.subsonic.models.MusicFolder;
 
 import java.util.List;
@@ -41,49 +39,5 @@ public class DirectoryRepository {
         return liveMusicFolders;
     }
 
-    public MutableLiveData<Indexes> getIndexes(String musicFolderId, Long ifModifiedSince) {
-        MutableLiveData<Indexes> liveIndexes = new MutableLiveData<>();
 
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getIndexes(musicFolderId, ifModifiedSince)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getIndexes() != null) {
-                            liveIndexes.setValue(response.body().getSubsonicResponse().getIndexes());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
-
-        return liveIndexes;
-    }
-
-    public MutableLiveData<Directory> getMusicDirectory(String id) {
-        MutableLiveData<Directory> liveMusicDirectory = new MutableLiveData<>();
-
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getMusicDirectory(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getDirectory() != null) {
-                            liveMusicDirectory.setValue(response.body().getSubsonicResponse().getDirectory());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        t.printStackTrace();
-                    }
-                });
-
-        return liveMusicDirectory;
-    }
 }

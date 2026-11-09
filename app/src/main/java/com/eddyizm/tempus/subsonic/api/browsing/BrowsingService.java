@@ -13,12 +13,6 @@ public interface BrowsingService {
     @GET("getMusicFolders")
     Call<ApiResponse> getMusicFolders(@QueryMap Map<String, String> params);
 
-    @GET("getIndexes")
-    Call<ApiResponse> getIndexes(@QueryMap Map<String, String> params, @Query("musicFolderId") String musicFolderId, @Query("ifModifiedSince") Long ifModifiedSince);
-
-    @GET("getMusicDirectory")
-    Call<ApiResponse> getMusicDirectory(@QueryMap Map<String, String> params, @Query("id") String id);
-
     @GET("getGenres")
     Call<ApiResponse> getGenres(@QueryMap Map<String, String> params);
 

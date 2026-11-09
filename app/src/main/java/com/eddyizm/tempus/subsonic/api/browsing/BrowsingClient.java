@@ -24,15 +24,7 @@ public class BrowsingClient {
         return browsingService.getMusicFolders(subsonic.getParams());
     }
 
-    public Call<ApiResponse> getIndexes(String musicFolderId, Long ifModifiedSince) {
-        Log.d(TAG, "getIndexes()");
-        return browsingService.getIndexes(subsonic.getParams(), musicFolderId, ifModifiedSince);
-    }
 
-    public Call<ApiResponse> getMusicDirectory(String id) {
-        Log.d(TAG, "getMusicDirectory()");
-        return browsingService.getMusicDirectory(subsonic.getParams(), id);
-    }
 
     public Call<ApiResponse> getGenres() {
         Log.d(TAG, "getGenres()");

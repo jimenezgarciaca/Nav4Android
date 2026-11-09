@@ -27,9 +27,6 @@ public class SongRepository {
 
     private static final String TAG = "SongRepository";
 
-    public interface MediaCallbackInternal {
-        void onSongsAvailable(List<Child> songs);
-    }
 
     public MutableLiveData<List<Child>> getStarredSongs(boolean random, int size) {
         MutableLiveData<List<Child>> starredSongs = new MutableLiveData<>(Collections.emptyList());
@@ -64,180 +61,12 @@ public class SongRepository {
     /**
      * Used by ViewModels. Updates the LiveData list incrementally as songs are found.
      */
-    public MutableLiveData<List<Child>> getInstantMix(String id, SeedType type, int count) {
-        MutableLiveData<List<Child>> instantMix = new MutableLiveData<>(new ArrayList<>());
-        Set<String> trackIds = new HashSet<>();
 
-        performSmartMix(id, type, count, songs -> {
-            List<Child> current = instantMix.getValue();
-            if (current != null) {
-                for (Child s : songs) {
-                    if (!trackIds.contains(s.getId())) {
-                        current.add(s);
-                        trackIds.add(s.getId());
-                    }
-                }
 
-                if (current.size() < count / 2) {
-                    fetchSimilarOnly(id, count, remainder -> {
-                        for (Child r : remainder) {
-                            if (!trackIds.contains(r.getId())) {
-                                current.add(r);
-                                trackIds.add(r.getId());
-                            }
-                        }
-                        instantMix.postValue(current);
-                    });
-                } else {
-                    instantMix.postValue(current);
-                }
-            }
-        });
 
-        return instantMix;
-    }
 
-    /**
-     * Overloaded method used by other Repositories
-     */
-    public void getInstantMix(String id, SeedType type, int count, MediaCallbackInternal callback) {
-        new MediaCallbackAccumulator(callback, count).start(id, type);
-    }
 
-    private class MediaCallbackAccumulator {
-        private final MediaCallbackInternal originalCallback;
-        private final int targetCount;
-        private final List<Child> accumulatedSongs = new ArrayList<>();
-        private final Set<String> trackIds = new HashSet<>();
-        private boolean isComplete = false;
-        
-        MediaCallbackAccumulator(MediaCallbackInternal callback, int count) {
-            this.originalCallback = callback;
-            this.targetCount = count;
-        }
-        
-        void start(String id, SeedType type) {
-            performSmartMix(id, type, targetCount, this::onBatchReceived);
-        }
-        
-        private void onBatchReceived(List<Child> batch) {
-            if (isComplete || batch == null || batch.isEmpty()) {
-                return;
-            }
 
-            int added = 0;
-            for (Child song : batch) {
-                if (!trackIds.contains(song.getId()) && accumulatedSongs.size() < targetCount) {
-                    trackIds.add(song.getId());
-                    accumulatedSongs.add(song);
-                    added++;
-                }
-            }
-            
-            if (accumulatedSongs.size() >= targetCount) {
-                originalCallback.onSongsAvailable(new ArrayList<>(accumulatedSongs));
-                isComplete = true;
-            }
-        }
-
-    }
-
-    private void performSmartMix(final String id, final SeedType type, final int count, final MediaCallbackInternal callback) {
-        switch (type) {
-            case ARTIST:
-                fetchSimilarByArtist(id, count, callback);
-                break;
-            case ALBUM:
-                fetchAlbumSongs(id, count, callback);
-                break;
-            case TRACK:
-                fetchSingleTrackThenSimilar(id, count, callback);
-                break;
-        }
-    }
-
-    private void fetchAlbumSongs(String albumId, int count, MediaCallbackInternal callback) {
-        App.getSubsonicClientInstance(false).getBrowsingClient().getAlbum(albumId).enqueue(new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null && 
-                    response.body().getSubsonicResponse().getAlbum() != null) {
-                    List<Child> albumSongs = response.body().getSubsonicResponse().getAlbum().getSongs();
-                    if (albumSongs != null && !albumSongs.isEmpty()) {
-                        int fromAlbum = Math.min(count, albumSongs.size());
-                        List<Child> limitedAlbumSongs = albumSongs.subList(0, fromAlbum);
-                        callback.onSongsAvailable(new ArrayList<>(limitedAlbumSongs));
-
-                    }
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                Log.e(TAG, "fetchAlbumSongsThenSimilar.onFailure()", t);
-            }
-        });
-    }
-
-    private void fetchSimilarByArtist(String artistId, final int count, final MediaCallbackInternal callback) {
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getSimilarSongs2(artistId, count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> similar = extractSongs(response, "similarSongs2");
-                        Log.d(TAG, "fetchSimilarByArtist.onResponse() - similar songs: " + similar.size());
-
-                        if (!similar.isEmpty()) {
-                            List<Child> limitedSimilar = similar.subList(0, Math.min(count, similar.size()));
-                            callback.onSongsAvailable(limitedSimilar);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        Log.e(TAG, "fetchSimilarByArtist.onFailure()", t);
-                    }
-                });
-    }
-
-    private void fetchSingleTrackThenSimilar(String trackId, int count, MediaCallbackInternal callback) {
-        App.getSubsonicClientInstance(false).getBrowsingClient().getSong(trackId).enqueue(new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    Child song = response.body().getSubsonicResponse().getSong();
-                    if (song != null) {
-                        callback.onSongsAvailable(Collections.singletonList(song));
-                    }
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                Log.e(TAG, "fetchSingleTrackThenSimilar.onFailure()", t);
-            }
-        });
-    }
-
-    private void fetchSimilarOnly(String id, int count, MediaCallbackInternal callback) {
-        App.getSubsonicClientInstance(false).getBrowsingClient().getSimilarSongs(id, count).enqueue(new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                List<Child> songs = extractSongs(response, "similarSongs");
-                if (!songs.isEmpty()) {
-                    int limit = Math.min(count, songs.size());
-                    callback.onSongsAvailable(songs.subList(0, limit));
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                Log.e(TAG, "fetchSimilarOnly.onFailure()", t);
-            }
-        });
-    }
 
 
     public MutableLiveData<List<Child>> getContinuousMix(String trackId, String artistId, int count) {

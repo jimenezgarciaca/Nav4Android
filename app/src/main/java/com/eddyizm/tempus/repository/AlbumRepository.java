@@ -7,7 +7,6 @@ import androidx.lifecycle.MutableLiveData;
 import android.util.Log;
 
 import com.eddyizm.tempus.App;
-import com.eddyizm.tempus.interfaces.DecadesCallback;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.AlbumInfo;
@@ -194,31 +193,6 @@ public class AlbumRepository {
                 });
     }
 
-    public MutableLiveData<List<AlbumID3>> getArtistAlbums(String id) {
-        MutableLiveData<List<AlbumID3>> artistsAlbum = new MutableLiveData<>(new ArrayList<>());
-
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtist(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtist() != null && response.body().getSubsonicResponse().getArtist().getAlbums() != null) {
-                            List<AlbumID3> albums = response.body().getSubsonicResponse().getArtist().getAlbums();
-                            albums.sort(Comparator.comparing(AlbumID3::getYear));
-                            Collections.reverse(albums);
-                            artistsAlbum.setValue(albums);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
-
-        return artistsAlbum;
-    }
 
     public MutableLiveData<AlbumID3> getAlbum(String id) {
         MutableLiveData<AlbumID3> album = new MutableLiveData<>();
@@ -266,81 +240,8 @@ public class AlbumRepository {
         return albumInfo;
     }
 
-    public MutableLiveData<List<Child>> getInstantMix(AlbumID3 album, int count) {
-        // Delegate to the centralized SongRepository
-        return new SongRepository().getInstantMix(album.getId(), SeedType.ALBUM, count);
-    }
 
 
-    public MutableLiveData<List<Integer>> getDecades() {
-        MutableLiveData<List<Integer>> decades = new MutableLiveData<>();
 
-        getFirstAlbum(new DecadesCallback() {
-            @Override
-            public void onLoadYear(int first) {
-                getLastAlbum(new DecadesCallback() {
-                    @Override
-                    public void onLoadYear(int last) {
-                        if (first != -1 && last != -1) {
-                            List<Integer> decadeList = new ArrayList<>();
 
-                            int startDecade = first - (first % 10);
-                            int lastDecade = last - (last % 10);
-
-                            while (startDecade <= lastDecade) {
-                                decadeList.add(startDecade);
-                                startDecade = startDecade + 10;
-                            }
-
-                            decades.setValue(decadeList);
-                        }
-                    }
-                });
-            }
-        });
-
-        return decades;
-    }
-
-    private void getFirstAlbum(DecadesCallback callback) {
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getAlbumList2("byYear", 1, 0, 1900, Calendar.getInstance().get(Calendar.YEAR))
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumList2() != null && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null && !response.body().getSubsonicResponse().getAlbumList2().getAlbums().isEmpty()) {
-                            callback.onLoadYear(response.body().getSubsonicResponse().getAlbumList2().getAlbums().get(0).getYear());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onLoadYear(-1);
-                    }
-                });
-    }
-
-    private void getLastAlbum(DecadesCallback callback) {
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getAlbumList2("byYear", 1, 0, Calendar.getInstance().get(Calendar.YEAR), 1900)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumList2() != null && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
-                            if (!response.body().getSubsonicResponse().getAlbumList2().getAlbums().isEmpty() && !response.body().getSubsonicResponse().getAlbumList2().getAlbums().isEmpty()) {
-                                callback.onLoadYear(response.body().getSubsonicResponse().getAlbumList2().getAlbums().get(0).getYear());
-                            } else {
-                                callback.onLoadYear(-1);
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onLoadYear(-1);
-                    }
-                });
-    }
 }
