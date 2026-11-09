@@ -105,6 +105,7 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
             itemView.setOnClickListener(v -> {
                 Bundle bundle = new Bundle();
                 bundle.putString(Constants.MEDIA_BY_GENRE, Constants.MEDIA_BY_GENRE);
+                bundle.putString(Constants.ALBUM_BY_GENRE, Constants.ALBUM_BY_GENRE);
                 bundle.putParcelable(Constants.GENRE_OBJECT, genres.get(getBindingAdapterPosition()));
 
                 click.onGenreClick(bundle);

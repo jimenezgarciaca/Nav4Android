@@ -180,7 +180,8 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onGenreClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songListPageFragment, bundle);
+        // Un género abre sus álbumes, con "Reproducir mezcla" de 100 canciones.
+        Navigation.findNavController(requireView()).navigate(R.id.albumListPageFragment, bundle);
         hideKeyboard(requireView());
     }
 }

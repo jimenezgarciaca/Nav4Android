@@ -25,6 +25,32 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class AlbumRepository {
+    /** Álbumes de un género (getAlbumList2 type=byGenre). */
+    public MutableLiveData<List<AlbumID3>> getAlbumsByGenre(String genre, int size) {
+        MutableLiveData<List<AlbumID3>> albums = new MutableLiveData<>();
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getAlbumList2ByGenre(genre, size, 0)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (response.isSuccessful() && response.body() != null
+                                && response.body().getSubsonicResponse().getAlbumList2() != null
+                                && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
+                            albums.setValue(response.body().getSubsonicResponse().getAlbumList2().getAlbums());
+                        } else {
+                            albums.setValue(new ArrayList<>());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        albums.setValue(new ArrayList<>());
+                    }
+                });
+        return albums;
+    }
+
     public MutableLiveData<List<AlbumID3>> getAlbums(String type, int size, Integer fromYear, Integer toYear) {
         MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>(new ArrayList<>());
 

@@ -25,6 +25,27 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
     private int page = 0;
     private Status status = Status.STOPPED;
 
+    // Estado de la pantalla que se conserva al volver atrás: texto del filtro y el orden
+    // aleatorio ya barajado (antes se perdía el filtro y se volvía a barajar).
+    public String filterQuery = "";
+    public List<AlbumID3> randomOrder;
+    private List<AlbumID3> randomSource;
+
+    /** Orden aleatorio estable: se baraja una vez por lista recibida y no en cada vuelta. */
+    public List<AlbumID3> randomOrderFor(List<AlbumID3> source) {
+        if (randomOrder == null || randomSource != source) {
+            randomOrder = new java.util.ArrayList<>(source);
+            java.util.Collections.shuffle(randomOrder);
+            randomSource = source;
+        }
+        return randomOrder;
+    }
+
+    /** Vuelve a barajar (al elegir de nuevo "Aleatorio" en el menú de orden). */
+    public void resetRandomOrder() {
+        randomOrder = null;
+    }
+
     public AlbumCatalogueViewModel(@NonNull Application application) {
         super(application);
     }

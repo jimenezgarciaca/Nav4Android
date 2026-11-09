@@ -77,6 +77,8 @@ public class SearchFragment extends Fragment implements ClickCallback {
     @Override
     public void onStart() {
         super.onStart();
+        // Buscar es una sección de la barra inferior.
+        activity.toggleBottomNavigationBarVisibilityOnOrientationChange();
         initializeMediaBrowser();
 
         MediaManager.registerPlaybackObserver(mediaBrowserListenableFuture, playbackViewModel);

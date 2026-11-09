@@ -26,6 +26,7 @@ object Preferences {
     private const val NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
     private const val QUEUE_CONTEXT_TITLE = "queue_context_title"
     private const val SIMILAR_RADIO_SEED = "similar_radio_seed"
+    private const val LAST_SECTION = "last_section"
     private const val SERVER_ID = "server_id"
     private const val OPEN_SUBSONIC = "open_subsonic"
     private const val OPEN_SUBSONIC_EXTENSIONS = "open_subsonic_extensions"
@@ -427,6 +428,17 @@ object Preferences {
     @JvmStatic
     fun dontAskForOptimization() {
         App.getInstance().preferences.edit().putBoolean(BATTERY_OPTIMIZATION, false).apply()
+    }
+
+    /** Última sección de la barra inferior ("home", "search", "library", "radio"). */
+    @JvmStatic
+    fun getLastSection(): String? {
+        return App.getInstance().preferences.getString(LAST_SECTION, null)
+    }
+
+    @JvmStatic
+    fun setLastSection(section: String) {
+        App.getInstance().preferences.edit().putString(LAST_SECTION, section).apply()
     }
 
     /** Semilla de la radio de música parecida activa (SimilarRadio.Seed), o null. */

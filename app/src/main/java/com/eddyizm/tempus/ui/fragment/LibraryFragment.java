@@ -1,49 +1,38 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.os.Bundle;
-import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.DrawableRes;
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.Navigation;
-
-import android.widget.Toast;
-
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentLibraryBinding;
-import com.eddyizm.tempus.helper.recyclerview.CustomLinearSnapHelper;
+import com.eddyizm.tempus.databinding.ItemLibrarySectionBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.navigation.NavigationController;
-import com.eddyizm.tempus.repository.PlaylistRepository;
-import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
-import com.eddyizm.tempus.ui.adapter.AlbumAdapter;
-import com.eddyizm.tempus.ui.adapter.ArtistAdapter;
-import com.eddyizm.tempus.ui.adapter.GenreAdapter;
 import com.eddyizm.tempus.ui.adapter.PlaylistHorizontalAdapter;
 import com.eddyizm.tempus.util.Constants;
-import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.LibraryViewModel;
-import com.eddyizm.tempus.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
-import java.util.List;
 import java.util.Objects;
 
+/**
+ * Biblioteca: acceso a todas las secciones (Álbumes, Artistas, Géneros, Playlists, Favoritos,
+ * Aleatorio y Descargas) y, debajo, a cada playlist.
+ */
 @UnstableApi
 public class LibraryFragment extends Fragment implements ClickCallback {
     private static final String TAG = "LibraryFragment";
@@ -52,14 +41,8 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     private MainActivity activity;
     private NavigationController navigationController;
     private LibraryViewModel libraryViewModel;
-    private MainViewModel mainViewModel;
 
-    private AlbumAdapter albumAdapter;
-    private ArtistAdapter artistAdapter;
-    private GenreAdapter genreAdapter;
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
-
-    private MaterialToolbar materialToolbar;
 
     @Nullable
     @Override
@@ -68,15 +51,8 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         navigationController = activity.getNavigationController();
 
         bind = FragmentLibraryBinding.inflate(inflater, container, false);
-        View view = bind.getRoot();
         libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
-        mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
-
-        libraryViewModel.clearCacheIfMusicFolderChanged();
-
-        init();
-
-        return view;
+        return bind.getRoot();
     }
 
     @Override
@@ -84,17 +60,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         super.onViewCreated(view, savedInstanceState);
 
         initAppBar();
-        initAlbumView();
-        initArtistView();
-        initGenreView();
+        initSections();
         initPlaylistView();
         initSwipeToRefresh();
-        initMusicFolderChangeListener();
-    }
-
-    private void initMusicFolderChangeListener() {
-        mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
-                libraryViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner()));
     }
 
     @Override
@@ -104,66 +72,13 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     }
 
     @Override
-    public void onResume() {
-        super.onResume();
-        refreshPlaylistView();
-    }
-
-    @Override
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
     }
 
-    private void init() {
-        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_albumCatalogueFragment));
-        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_artistCatalogueFragment));
-        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_genreCatalogueFragment));
-        bind.playlistCatalogueTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
-            activity.navController.navigate(R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
-        });
-
-        // Album
-        bind.albumCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshAlbumSample(getViewLifecycleOwner());
-            return true;
-        });
-        bind.albumCatalogueSampleTextViewRefreshable.setOnClickListener( v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
-        );
-
-        // Artist
-        bind.artistCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshArtistSample(getViewLifecycleOwner());
-            return true;
-        });
-        bind.artistCatalogueSampleTextViewRefreshable.setOnClickListener( v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
-        );
-
-        // Genre
-        bind.genreCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshGenreSample(getViewLifecycleOwner());
-            return true;
-        });
-        bind.genreCatalogueSampleTextViewRefreshable.setOnClickListener(v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
-        );
-
-        // Playlist
-        bind.playlistCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
-            return true;
-        });
-        bind.playlistCatalogueSampleTextViewRefreshable.setOnClickListener( v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
-        );
-    }
-
     private void initAppBar() {
-        materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
+        MaterialToolbar materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
         activity.setSupportActionBar(materialToolbar);
         navigationController.setHamburgerMenuForLandscape(activity, materialToolbar);
@@ -171,122 +86,51 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
     }
 
-    private void initAlbumView() {
-        bind.albumRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.albumRecyclerView.setHasFixedSize(true);
+    private void initSections() {
+        section(bind.libraryAlbums, R.drawable.ic_albums, R.string.library_title_album, R.id.albumCatalogueFragment, null);
+        section(bind.libraryArtists, R.drawable.ic_artists, R.string.library_title_artist, R.id.artistCatalogueFragment, null);
+        section(bind.libraryGenres, R.drawable.ic_genres, R.string.library_title_genre, R.id.genreCatalogueFragment, null);
 
-        albumAdapter = new AlbumAdapter(this);
-        bind.albumRecyclerView.setAdapter(albumAdapter);
-        libraryViewModel.getAlbumSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (albums == null) {
-                if (bind != null) bind.libraryAlbumSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryAlbumSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
+        Bundle allPlaylists = new Bundle();
+        allPlaylists.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
+        section(bind.libraryPlaylists, R.drawable.ic_playlist, R.string.library_title_playlist, R.id.playlistCatalogueFragment, allPlaylists);
 
-                albumAdapter.setItems(albums);
-            }
-        });
-
-        CustomLinearSnapHelper albumSnapHelper = new CustomLinearSnapHelper();
-        albumSnapHelper.attachToRecyclerView(bind.albumRecyclerView);
+        section(bind.libraryFavorites, R.drawable.ic_favorites_outlined, R.string.library_title_favorites, R.id.favoritesFragment, null);
+        section(bind.libraryRandom, R.drawable.ic_shuffle, R.string.library_title_random, R.id.randomSongsFragment, null);
+        section(bind.libraryDownloads, R.drawable.ic_play_for_work, R.string.menu_download_label, R.id.downloadFragment, null);
     }
 
-    private void initArtistView() {
-        bind.artistRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.artistRecyclerView.setHasFixedSize(true);
-
-        artistAdapter = new ArtistAdapter(this, false, false);
-        bind.artistRecyclerView.setAdapter(artistAdapter);
-        libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (artists == null) {
-                if (bind != null) bind.libraryArtistSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryArtistSector.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
-
-                artistAdapter.setItems(artists);
-            }
-        });
-
-        CustomLinearSnapHelper artistSnapHelper = new CustomLinearSnapHelper();
-        artistSnapHelper.attachToRecyclerView(bind.artistRecyclerView);
-    }
-
-    private void initGenreView() {
-        bind.genreRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 3, GridLayoutManager.HORIZONTAL, false));
-        bind.genreRecyclerView.setHasFixedSize(true);
-
-        genreAdapter = new GenreAdapter(this);
-        bind.genreRecyclerView.setAdapter(genreAdapter);
-
-        libraryViewModel.getGenreSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), genres -> {
-            if (genres == null) {
-                if (bind != null) bind.libraryGenresSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryGenresSector.setVisibility(!genres.isEmpty() ? View.VISIBLE : View.GONE);
-
-                genreAdapter.setItems(genres);
-            }
-        });
-
-        CustomLinearSnapHelper genreSnapHelper = new CustomLinearSnapHelper();
-        genreSnapHelper.attachToRecyclerView(bind.genreRecyclerView);
+    private void section(ItemLibrarySectionBinding row, @DrawableRes int icon, @StringRes int title,
+                         @IdRes int destination, @Nullable Bundle args) {
+        row.sectionIcon.setImageResource(icon);
+        row.sectionTitle.setText(title);
+        row.getRoot().setOnClickListener(v -> activity.navController.navigate(destination, args));
     }
 
     private void initPlaylistView() {
         bind.playlistRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.playlistRecyclerView.setHasFixedSize(true);
 
         playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
         bind.playlistRecyclerView.setAdapter(playlistHorizontalAdapter);
-        libraryViewModel.getPlaylistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
-            if (playlists == null) {
-                if (bind != null) bind.libraryPlaylistSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryPlaylistSector.setVisibility(!playlists.isEmpty() ? View.VISIBLE : View.GONE);
-
-                playlistHorizontalAdapter.setItems(playlists);
-            }
+        libraryViewModel.getAllPlaylists().observe(getViewLifecycleOwner(), playlists -> {
+            if (bind == null || playlists == null) return;
+            bind.libraryYourPlaylistsTitle.setVisibility(playlists.isEmpty() ? View.GONE : View.VISIBLE);
+            playlistHorizontalAdapter.setItems(playlists);
         });
     }
 
-    private void refreshPlaylistView() {
-        final Handler handler = new Handler();
-
-        final Runnable runnable = () -> {
-            if (getView() != null && bind != null && libraryViewModel != null)
-                libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
-        };
-
-        handler.postDelayed(runnable, 100);
+    private void initSwipeToRefresh() {
+        bind.swipeLibraryToRefresh.setOnRefreshListener(() -> {
+            libraryViewModel.refreshAllPlaylists(getViewLifecycleOwner());
+            bind.swipeLibraryToRefresh.setRefreshing(false);
+        });
     }
 
     @Override
-    public void onAlbumClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistPageFragment, bundle);
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onGenreClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songListPageFragment, bundle);
+    public void onResume() {
+        super.onResume();
+        // Una playlist creada o editada en otra pantalla aparece al volver.
+        if (bind != null) libraryViewModel.refreshAllPlaylists(getViewLifecycleOwner());
     }
 
     @Override
@@ -297,21 +141,5 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
         Navigation.findNavController(requireView()).navigate(R.id.playlistRowBottomSheetDialog, bundle);
-    }
-
-    public void initSwipeToRefresh() {
-        bind.swipeLibraryToRefresh.setOnRefreshListener(() -> {
-            pullToRefresh();
-            bind.swipeLibraryToRefresh.setRefreshing(false);
-        });
-    }
-
-    private void pullToRefresh() {
-        LifecycleOwner lifecycleOwner = getViewLifecycleOwner();
-        libraryViewModel.refreshAlbumSample(lifecycleOwner);
-        libraryViewModel.refreshGenreSample(lifecycleOwner);
-        libraryViewModel.refreshArtistSample(lifecycleOwner);
-        libraryViewModel.refreshPlaylistSample(lifecycleOwner);
-
     }
 }

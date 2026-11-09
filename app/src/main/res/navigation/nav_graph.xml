@@ -310,4 +310,31 @@
         android:name="com.eddyizm.tempus.ui.fragment.bottomsheetdialog.DownloadedBottomSheetDialog"
         android:label="DownloadBottomSheetDialog"
         tools:layout="@layout/bottom_sheet_downloaded_dialog" />
+    <!-- Radios: la misma página de Inicio mostrando solo las emisoras (sección propia en la barra). -->
+    <fragment
+        android:id="@+id/radioFragment"
+        android:name="com.eddyizm.tempus.ui.fragment.HomeFragment"
+        android:label="RadioFragment"
+        tools:layout="@layout/fragment_home">
+        <argument
+            android:name="home_section"
+            app:argType="string"
+            android:defaultValue="radio" />
+    </fragment>
+    <fragment
+        android:id="@+id/favoritesFragment"
+        android:name="com.eddyizm.tempus.ui.fragment.FavoritesFragment"
+        android:label="FavoritesFragment"
+        tools:layout="@layout/fragment_favorites" />
+    <!-- Aleatorio: lista de canciones con una tanda de 50 al azar y "Otra tanda". -->
+    <fragment
+        android:id="@+id/randomSongsFragment"
+        android:name="com.eddyizm.tempus.ui.fragment.SongListPageFragment"
+        android:label="RandomSongsFragment"
+        tools:layout="@layout/fragment_song_list_page">
+        <argument
+            android:name="MEDIA_RANDOM"
+            app:argType="string"
+            android:defaultValue="MEDIA_RANDOM" />
+    </fragment>
 </navigation>

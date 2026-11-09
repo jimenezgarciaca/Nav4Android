@@ -28,6 +28,7 @@ public class AlbumListPageViewModel extends AndroidViewModel {
     private MutableLiveData<List<AlbumID3>> albumList;
 
     public int maxNumber = 500;
+    public com.eddyizm.tempus.subsonic.models.Genre genre;
 
     public AlbumListPageViewModel(@NonNull Application application) {
         super(application);
@@ -52,6 +53,9 @@ public class AlbumListPageViewModel extends AndroidViewModel {
                 break;
             case Constants.ALBUM_STARRED:
                 albumList = albumRepository.getStarredAlbums(false, -1);
+                break;
+            case Constants.ALBUM_BY_GENRE:
+                if (genre != null) albumList = albumRepository.getAlbumsByGenre(genre.getGenre(), maxNumber);
                 break;
             case Constants.ALBUM_NEW_RELEASES:
                 int currentYear = Calendar.getInstance().get(Calendar.YEAR);

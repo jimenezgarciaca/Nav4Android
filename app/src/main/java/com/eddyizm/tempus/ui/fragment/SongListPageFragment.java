@@ -150,6 +150,11 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             songListPageViewModel.year = args.getInt("year_object");
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_year, songListPageViewModel.year);
             bind.pageTitleLabel.setText(getString(R.string.song_list_page_year, songListPageViewModel.year));
+        } else if (args.getString(Constants.MEDIA_RANDOM) != null) {
+            songListPageViewModel.title = Constants.MEDIA_RANDOM;
+            songListPageViewModel.toolbarTitle = getString(R.string.library_title_random);
+            bind.pageTitleLabel.setText(R.string.library_title_random);
+            bind.pageSubtitleLabel.setText(getString(R.string.random_batch_subtitle, SongListPageViewModel.RANDOM_BATCH));
         } else if (args.getString(Constants.MEDIA_STARRED) != null) {
             songListPageViewModel.title = Constants.MEDIA_STARRED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_starred);
@@ -317,6 +322,19 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void setSongListPageSorter() {
+        if (Constants.MEDIA_RANDOM.equals(songListPageViewModel.title)) {
+            // En Aleatorio, el botón de ordenar pide otra tanda.
+            bind.songListSortImageView.setVisibility(View.VISIBLE);
+            if (bind.songListSortImageView instanceof com.google.android.material.button.MaterialButton) {
+                ((com.google.android.material.button.MaterialButton) bind.songListSortImageView).setIconResource(R.drawable.ic_refresh);
+            }
+            bind.songListSortImageView.setContentDescription(getString(R.string.random_another_batch));
+            bind.songListSortImageView.setOnClickListener(v -> {
+                songListPageViewModel.refreshRandom(getViewLifecycleOwner());
+                bind.songListRecyclerView.scrollToPosition(0);
+            });
+            return;
+        }
         switch (songListPageViewModel.title) {
             case Constants.MEDIA_BY_GENRE:
             case Constants.MEDIA_BY_YEAR:

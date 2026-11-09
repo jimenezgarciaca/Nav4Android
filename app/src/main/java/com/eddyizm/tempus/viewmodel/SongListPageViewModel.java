@@ -46,7 +46,26 @@ public class SongListPageViewModel extends AndroidViewModel {
         artistRepository = new ArtistRepository();
     }
 
+    // Aleatorio: la tanda se conserva al volver a la página; "Otra tanda" la sustituye.
+    public static final int RANDOM_BATCH = 50;
+    private MutableLiveData<List<Child>> randomSongs;
+
+    public void refreshRandom(LifecycleOwner owner) {
+        if (randomSongs == null) randomSongs = new MutableLiveData<>(new ArrayList<>());
+        songRepository.getRandomSample(RANDOM_BATCH, null, null).observe(owner, songs -> {
+            if (songs != null && !songs.isEmpty()) randomSongs.setValue(songs);
+        });
+    }
+
     public LiveData<List<Child>> getSongList() {
+        if (Constants.MEDIA_RANDOM.equals(title)) {
+            if (randomSongs == null) {
+                randomSongs = songRepository.getRandomSample(RANDOM_BATCH, null, null);
+            }
+            songList = randomSongs;
+            return songList;
+        }
+
         songList = new MutableLiveData<>(new ArrayList<>());
 
         switch (title) {

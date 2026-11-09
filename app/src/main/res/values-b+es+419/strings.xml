@@ -750,4 +750,16 @@
     <string name="player_stop">Parar</string>
     <string name="player_seek_forward">Avanzar 10 segundos</string>
     <string name="player_previous">Anterior</string>
+    <string name="menu_radio_label">Radios</string>
+    <string name="library_title_favorites">Favoritos</string>
+    <string name="library_title_random">Aleatorio</string>
+    <string name="library_your_playlists">Tus playlists</string>
+    <string name="favorites_play">Reproducir</string>
+    <string name="favorites_shuffle">Aleatorio</string>
+    <string name="favorites_songs">Canciones</string>
+    <string name="favorites_albums">Álbumes</string>
+    <string name="favorites_artists">Artistas</string>
+    <string name="random_batch_subtitle">%1$d canciones al azar</string>
+    <string name="random_another_batch">Otra tanda</string>
+    <string name="genre_play_mix">Reproducir mezcla</string>
 </resources>

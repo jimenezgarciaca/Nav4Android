@@ -151,6 +151,7 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
     public void setItemsWithoutFilter(List<AlbumID3> albums) {
         this.albumsFull = new ArrayList<>(albums);
         this.albums = new ArrayList<>(albums);
+        this.currentFilter = "";
         notifyDataSetChanged();
     }
 
@@ -202,6 +203,11 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
                 break;
         }
 
+        // Sin filtro activo, la lista completa adopta el orden: así un filtro posterior
+        // conserva el orden elegido en lugar de volver al de llegada.
+        if (currentFilter == null || currentFilter.isEmpty()) {
+            albumsFull = new ArrayList<>(albums);
+        }
         notifyDataSetChanged();
     }
 }

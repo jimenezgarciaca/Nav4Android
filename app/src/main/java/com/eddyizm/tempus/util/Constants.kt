@@ -77,6 +77,13 @@ object Constants {
     const val MEDIA_BY_ARTIST = "MEDIA_BY_ARTIST"
     const val MEDIA_BY_YEAR = "MEDIA_BY_YEAR"
     const val MEDIA_STARRED = "MEDIA_STARRED"
+    // Aleatorio: tanda de canciones al azar con "Otra tanda" (destino randomSongsFragment).
+    const val MEDIA_RANDOM = "MEDIA_RANDOM"
+    // Álbumes de un género (con GENRE_OBJECT).
+    const val ALBUM_BY_GENRE = "ALBUM_BY_GENRE"
+    // Sección que muestra HomeFragment: "music" (Inicio) o "radio" (Radios).
+    const val HOME_SECTION = "home_section"
+    const val HOME_SECTION_RADIO = "radio"
     const val MEDIA_DOWNLOADED = "MEDIA_DOWNLOADED"
     const val MEDIA_FROM_ALBUM = "MEDIA_FROM_ALBUM"
     const val MEDIA_MIX = "MEDIA_MIX"

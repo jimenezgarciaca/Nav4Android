@@ -143,6 +143,26 @@ public class LibraryViewModel extends AndroidViewModel {
         genreRepository.getGenres(true, 15).observe(owner, sampleGenres::postValue);
     }
 
+    private final MutableLiveData<List<Playlist>> allPlaylists = new MutableLiveData<>(null);
+
+    /** Todas las playlists, ordenadas por nombre. Se cargan con refreshAllPlaylists (al mostrar la Biblioteca). */
+    public LiveData<List<Playlist>> getAllPlaylists() {
+        return allPlaylists;
+    }
+
+    public void refreshAllPlaylists(LifecycleOwner owner) {
+        playlistRepository.getPlaylists(false, -1).observe(owner, playlists -> {
+            if (playlists == null) return;
+            List<Playlist> sorted = new java.util.ArrayList<>(playlists);
+            java.text.Collator collator = java.text.Collator.getInstance();
+            collator.setStrength(java.text.Collator.PRIMARY);
+            sorted.sort((a, b) -> collator.compare(
+                    a.getName() != null ? a.getName() : "",
+                    b.getName() != null ? b.getName() : ""));
+            allPlaylists.postValue(sorted);
+        });
+    }
+
     public void refreshPlaylistSample(LifecycleOwner owner) {
         playlistRepository.getPlaylists(true, 10).observe(owner, playlistSample::postValue);
     }

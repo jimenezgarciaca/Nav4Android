@@ -156,7 +156,8 @@ public final class AssetLinkNavigator {
         Bundle args = new Bundle();
         args.putParcelable(Constants.GENRE_OBJECT, genre);
         args.putString(Constants.MEDIA_BY_GENRE, Constants.MEDIA_BY_GENRE);
-        navigateSafely(R.id.songListPageFragment, args);
+        args.putString(Constants.ALBUM_BY_GENRE, Constants.ALBUM_BY_GENRE);
+        navigateSafely(R.id.albumListPageFragment, args);
     }
 
     private void openYear(@NonNull String yearValue) {

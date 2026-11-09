@@ -146,6 +146,8 @@ public class MainActivity extends BaseActivity {
         setUpEdgeToEdge(this);
         fixUpEdgeToEdge();
         super.onCreate(savedInstanceState);
+        // Tras un cambio de configuración, la navegación ya recupera la sección en la que se estaba.
+        restoredLastSection = savedInstanceState != null;
 
         bind = ActivityMainBinding.inflate(getLayoutInflater());
         View view = bind.getRoot();
@@ -259,6 +261,46 @@ public class MainActivity extends BaseActivity {
         // Controller
         navigationController = new NavigationController(navigationHelper);
         navigationController.syncWithBottomSheetBehavior(bottomSheetBehavior, navController);
+
+        initSectionMemory();
+    }
+
+    // Secciones de la barra inferior. Volver a pulsar la actual lleva a su raíz; la app abre en la
+    // última sección visitada (salvo Buscar, que abriría el teclado al arrancar).
+    private boolean restoredLastSection = false;
+
+    private void initSectionMemory() {
+        bind.bottomNavigation.setOnItemReselectedListener(item ->
+                navController.popBackStack(item.getItemId(), false));
+
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            int id = destination.getId();
+            String section = sectionKey(id);
+            if (section != null) Preferences.setLastSection(section);
+
+            if (id == R.id.homeFragment && !restoredLastSection) {
+                restoredLastSection = true;
+                int target = sectionId(Preferences.getLastSection());
+                if (target != 0 && target != R.id.homeFragment) {
+                    bind.bottomNavigation.post(() -> bind.bottomNavigation.setSelectedItemId(target));
+                }
+            }
+        });
+    }
+
+    @Nullable
+    private static String sectionKey(int destinationId) {
+        if (destinationId == R.id.homeFragment) return "home";
+        if (destinationId == R.id.searchFragment) return "search";
+        if (destinationId == R.id.libraryFragment) return "library";
+        if (destinationId == R.id.radioFragment) return "radio";
+        return null;
+    }
+
+    private static int sectionId(@Nullable String key) {
+        if ("library".equals(key)) return R.id.libraryFragment;
+        if ("radio".equals(key)) return R.id.radioFragment;
+        return R.id.homeFragment;
     }
 
     public NavigationController getNavigationController() {

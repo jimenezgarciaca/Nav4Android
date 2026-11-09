@@ -56,6 +56,25 @@
                     app:layout_constraintBottom_toBottomOf="@id/page_title_label"
                     app:layout_constraintStart_toEndOf="@id/page_title_label" />
 
+                <!-- Solo en los álbumes de un género: mezcla de canciones del género. -->
+                <Button
+                    android:id="@+id/album_list_mix_button"
+                    style="@style/Widget.Material3.Button.TonalButton.Icon"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="12dp"
+                    android:contentDescription="@string/genre_play_mix"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:visibility="gone"
+                    app:cornerRadius="30dp"
+                    app:icon="@drawable/ic_shuffle"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/album_list_sort_image_view" />
+
                 <Button
                     android:id="@+id/album_list_sort_image_view"
                     style="@style/Widget.Material3.Button.TonalButton.Icon"

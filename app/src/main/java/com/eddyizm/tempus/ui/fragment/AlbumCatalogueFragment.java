@@ -62,6 +62,11 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         currentSortOrder = Preferences.getAlbumSortOrder();
 
         initData();
+        // Visita nueva (no vuelta atrás ni restauración): sin filtro y con un barajado nuevo.
+        if (savedInstanceState == null) {
+            albumCatalogueViewModel.filterQuery = "";
+            albumCatalogueViewModel.resetRandomOrder();
+        }
     }
 
     @Override
@@ -168,9 +173,17 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         if (originalAlbums == null) {
             return;
         }
-        albumAdapter.setItemsWithoutFilter(originalAlbums);
-        if (sortOrder != null) {
-            albumAdapter.sort(sortOrder);
+        if (Constants.ALBUM_ORDER_BY_RANDOM.equals(sortOrder)) {
+            albumAdapter.setItemsWithoutFilter(albumCatalogueViewModel.randomOrderFor(originalAlbums));
+        } else {
+            albumAdapter.setItemsWithoutFilter(originalAlbums);
+            if (sortOrder != null) {
+                albumAdapter.sort(sortOrder);
+            }
+        }
+        String query = albumCatalogueViewModel.filterQuery;
+        if (query != null && !query.isEmpty()) {
+            albumAdapter.getFilter().filter(query);
         }
     }
 
@@ -234,12 +247,21 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
             @Override
             public boolean onQueryTextChange(String newText) {
+                albumCatalogueViewModel.filterQuery = newText;
                 albumAdapter.getFilter().filter(newText);
                 return false;
             }
         });
 
         searchView.setPadding(-32, 0, 0, 0);
+
+        // Al volver a esta pantalla se recupera el filtro que había.
+        String query = albumCatalogueViewModel.filterQuery;
+        if (query != null && !query.isEmpty()) {
+            searchItem.expandActionView();
+            searchView.setQuery(query, false);
+            searchView.clearFocus();
+        }
     }
 
     private void hideKeyboard(View view) {
@@ -271,6 +293,9 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
             }
 
             if (newSortOrder != null) {
+                if (Constants.ALBUM_ORDER_BY_RANDOM.equals(newSortOrder)) {
+                    albumCatalogueViewModel.resetRandomOrder();
+                }
                 currentSortOrder = newSortOrder;
                 Preferences.setAlbumSortOrder(newSortOrder);
                 applySortToAlbums(newSortOrder);

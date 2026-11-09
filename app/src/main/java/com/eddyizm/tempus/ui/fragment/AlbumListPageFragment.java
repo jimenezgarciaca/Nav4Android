@@ -25,7 +25,16 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.content.ComponentName;
+
+import androidx.media3.session.MediaBrowser;
+import androidx.media3.session.SessionToken;
+
 import com.eddyizm.tempus.R;
+import com.eddyizm.tempus.repository.SongRepository;
+import com.eddyizm.tempus.service.MediaManager;
+import com.eddyizm.tempus.service.MediaService;
+import com.google.common.util.concurrent.ListenableFuture;
 import com.eddyizm.tempus.databinding.FragmentAlbumListPageBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
@@ -77,6 +86,37 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         bind = null;
     }
 
+    // Género: "Reproducir mezcla" con 100 canciones al azar del género.
+    private static final int GENRE_MIX_SIZE = 100;
+    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+
+    private void initGenreMix() {
+        bind.albumListMixButton.setVisibility(View.VISIBLE);
+        bind.albumListMixButton.setOnClickListener(v -> {
+            if (albumListPageViewModel.genre == null) return;
+            String genre = albumListPageViewModel.genre.getGenre();
+            new SongRepository().getRandomSampleWithGenre(GENRE_MIX_SIZE, 0, 3000, genre)
+                    .observe(getViewLifecycleOwner(), songs -> {
+                        if (songs == null || songs.isEmpty()) return;
+                        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, genre);
+                        activity.setBottomSheetInPeek(true);
+                    });
+        });
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        mediaBrowserListenableFuture = new MediaBrowser.Builder(requireContext(),
+                new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class))).buildAsync();
+    }
+
+    @Override
+    public void onStop() {
+        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        super.onStop();
+    }
+
     private void init(Bundle args) {
         if (args.getString(Constants.ALBUM_RECENTLY_PLAYED) != null) {
             albumListPageViewModel.title = Constants.ALBUM_RECENTLY_PLAYED;
@@ -96,6 +136,11 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         } else if (args.getString(Constants.ALBUM_DOWNLOADED) != null) {
             albumListPageViewModel.title = Constants.ALBUM_DOWNLOADED;
             bind.pageTitleLabel.setText(R.string.album_list_page_downloaded);
+        } else if (args.getString(Constants.ALBUM_BY_GENRE) != null && args.getParcelable(Constants.GENRE_OBJECT) != null) {
+            albumListPageViewModel.genre = args.getParcelable(Constants.GENRE_OBJECT);
+            albumListPageViewModel.title = Constants.ALBUM_BY_GENRE;
+            bind.pageTitleLabel.setText(albumListPageViewModel.genre.getGenre());
+            initGenreMix();
         } else if (args.getParcelable(Constants.ARTIST_OBJECT) != null) {
             albumListPageViewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT);
             albumListPageViewModel.title = Constants.ALBUM_FROM_ARTIST;

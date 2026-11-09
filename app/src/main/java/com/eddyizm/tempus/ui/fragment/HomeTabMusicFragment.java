@@ -193,16 +193,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             return true;
         });
 
-        bind.discoveryTextViewClickable.setOnClickListener(v -> {
-            homeViewModel.getRandomShuffleSample().observe(getViewLifecycleOwner(), songs -> {
-                MusicUtil.ratingFilter(songs);
-
-                if (!songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    activity.setBottomSheetInPeek(true);
-                }
-            });
-        });
+        // "Ver todo" de Descubre lleva a Aleatorio (50 canciones con "Otra tanda").
+        bind.discoveryTextViewClickable.setOnClickListener(v ->
+                activity.navController.navigate(R.id.randomSongsFragment));
 
         bind.similarTracksTextViewRefreshable.setOnLongClickListener(v -> {
             homeViewModel.refreshSimilarSongSample(getViewLifecycleOwner());

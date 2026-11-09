@@ -16,6 +16,7 @@ import com.eddyizm.tempus.databinding.FragmentHomeBinding;
 import com.eddyizm.tempus.navigation.NavigationController;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.fragment.pager.HomePager;
+import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Preferences;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -83,13 +84,21 @@ public class HomeFragment extends Fragment {
         appBarLayout.addView(tabLayout);
     }
 
+    // Inicio y Radios son dos destinos de la barra inferior con esta misma página: cada uno
+    // muestra solo su contenido, sin pestañas.
+    private boolean isRadioSection() {
+        return getArguments() != null
+                && Constants.HOME_SECTION_RADIO.equals(getArguments().getString(Constants.HOME_SECTION));
+    }
+
     private void initHomePager() {
         HomePager pager = new HomePager(this);
 
-        pager.addFragment(new HomeTabMusicFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
-
-        if (Preferences.isRadioSectionVisible())
-            pager.addFragment(new HomeTabRadioFragment(), getString(R.string.home_section_radio), R.drawable.ic_play_for_work);
+        if (isRadioSection()) {
+            pager.addFragment(new HomeTabRadioFragment(), getString(R.string.home_section_radio), R.drawable.ic_radio);
+        } else {
+            pager.addFragment(new HomeTabMusicFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
+        }
 
         bind.homeViewPager.setAdapter(pager);
         bind.homeViewPager.setOffscreenPageLimit(3);
@@ -102,7 +111,7 @@ public class HomeFragment extends Fragment {
                 }
         ).attach();
 
-        tabLayout.setVisibility(Preferences.isRadioSectionVisible() ? View.VISIBLE : View.GONE);
+        tabLayout.setVisibility(View.GONE);
 
         bind.homeViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -121,7 +130,7 @@ public class HomeFragment extends Fragment {
      * pager put back on its own cannot leave the line naming the wrong tab.
      */
     public boolean isLibraryScopedTab() {
-        return bind != null && bind.homeViewPager.getCurrentItem() == 0;
+        return bind != null && !isRadioSection();
     }
 
     private void refreshToolbarLibraryScope() {

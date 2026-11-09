@@ -939,4 +939,16 @@
     <string name="player_stop">Stop</string>
     <string name="player_seek_forward">Forward 10 seconds</string>
     <string name="player_previous">Previous</string>
+    <string name="menu_radio_label">Radio</string>
+    <string name="library_title_favorites">Favorites</string>
+    <string name="library_title_random">Shuffle</string>
+    <string name="library_your_playlists">Your playlists</string>
+    <string name="favorites_play">Play</string>
+    <string name="favorites_shuffle">Shuffle</string>
+    <string name="favorites_songs">Songs</string>
+    <string name="favorites_albums">Albums</string>
+    <string name="favorites_artists">Artists</string>
+    <string name="random_batch_subtitle">%1$d random songs</string>
+    <string name="random_another_batch">Another batch</string>
+    <string name="genre_play_mix">Play mix</string>
 </resources>
