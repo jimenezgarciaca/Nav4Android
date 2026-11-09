@@ -320,6 +320,32 @@ public class SongRepository {
         return randomSongsSample;
     }
 
+    /** Todas las canciones favoritas, en una sola emisión; lista vacía si no hay o si falla. */
+    public MutableLiveData<List<Child>> getStarredSongsOrEmpty() {
+        MutableLiveData<List<Child>> result = new MutableLiveData<>();
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getStarred2()
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        List<Child> songs = new ArrayList<>();
+                        if (response.isSuccessful() && response.body() != null
+                                && response.body().getSubsonicResponse().getStarred2() != null
+                                && response.body().getSubsonicResponse().getStarred2().getSongs() != null) {
+                            songs.addAll(response.body().getSubsonicResponse().getStarred2().getSongs());
+                        }
+                        result.setValue(songs);
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        result.setValue(new ArrayList<>());
+                    }
+                });
+        return result;
+    }
+
     /**
      * Muestra aleatoria que emite siempre, también con lista vacía si la petición falla, para que
      * la pantalla pueda salir del estado de carga y ofrecer reintentar. Género opcional.

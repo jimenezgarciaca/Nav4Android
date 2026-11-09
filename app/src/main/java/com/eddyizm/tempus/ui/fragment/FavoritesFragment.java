@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.IdRes;
@@ -19,12 +20,19 @@ import androidx.media3.session.SessionToken;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentFavoritesBinding;
 import com.eddyizm.tempus.databinding.ItemLibrarySectionBinding;
+import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.repository.SongRepository;
+import com.eddyizm.tempus.service.DownloaderManager;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.util.Constants;
+import com.eddyizm.tempus.util.DownloadUtil;
+import com.eddyizm.tempus.util.ExternalAudioReader;
+import com.eddyizm.tempus.util.ExternalAudioWriter;
+import com.eddyizm.tempus.util.MappingUtil;
+import com.eddyizm.tempus.util.Preferences;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -77,6 +85,13 @@ public class FavoritesFragment extends Fragment {
         bind.favoritesPlayButton.setOnClickListener(v -> play(false));
         bind.favoritesShuffleButton.setOnClickListener(v -> play(true));
 
+        bind.favoritesDownloadSwitch.setChecked(Preferences.isStarredSyncEnabled());
+        bind.favoritesDownloadRow.setOnClickListener(v -> bind.favoritesDownloadSwitch.toggle());
+        bind.favoritesDownloadSwitch.setOnCheckedChangeListener((button, checked) -> {
+            Preferences.setStarredSyncEnabled(checked);
+            if (checked) downloadMissing();
+        });
+
         new SongRepository().getStarredSongs(false, -1).observe(getViewLifecycleOwner(), list -> {
             if (bind == null || list == null) return;
             starredSongs = new ArrayList<>(list);
@@ -84,7 +99,36 @@ public class FavoritesFragment extends Fragment {
             bind.favoritesPlayButton.setEnabled(any);
             bind.favoritesShuffleButton.setEnabled(any);
             bind.favoritesSubtitle.setText(getString(R.string.generic_list_page_count, starredSongs.size()));
+            // Con la descarga activada, se bajan también las favoritas marcadas desde otro sitio.
+            if (any && Preferences.isStarredSyncEnabled()) downloadMissing();
         });
+    }
+
+    /** Descarga las favoritas que aún no están en el dispositivo. */
+    private void downloadMissing() {
+        if (starredSongs.isEmpty() || getContext() == null) return;
+        int started = 0;
+        if (Preferences.getDownloadDirectoryUri() == null) {
+            DownloaderManager manager = DownloadUtil.getDownloadTracker(requireContext());
+            for (Child song : starredSongs) {
+                if (!manager.isDownloaded(song.getId())) {
+                    manager.download(MappingUtil.mapDownload(song), new Download(song));
+                    started++;
+                }
+            }
+        } else {
+            for (Child song : starredSongs) {
+                if (ExternalAudioReader.getUri(song) == null) {
+                    ExternalAudioWriter.downloadToUserDirectory(requireContext(), song);
+                    started++;
+                }
+            }
+        }
+        if (started > 0) {
+            Toast.makeText(requireContext(),
+                    getResources().getQuantityString(R.plurals.songs_download_started, started, started),
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void section(ItemLibrarySectionBinding row, @DrawableRes int icon, @StringRes int title,

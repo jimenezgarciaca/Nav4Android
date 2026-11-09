@@ -39,6 +39,7 @@
             android:paddingEnd="24dp"
             android:elevation="0dp"
             android:background="?attr/colorSurface"
+            app:labelVisibilityMode="labeled"
             app:menu="@menu/bottom_nav_menu" />
 
         <TextView

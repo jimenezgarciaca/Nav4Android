@@ -17,8 +17,8 @@ import com.google.android.material.tabs.TabLayoutMediator
 
 private const val GREETER_FRAGMENT: Int     = 0
 private const val PERMISSIONS_FRAGMENT: Int = 1
-private const val THEMES_FRAGMENT: Int      = 2
-private const val SERVERS_FRAGMENT: Int     = 3
+// Sin página de temas: la app sigue el modo claro/oscuro del sistema (fase 5).
+private const val SERVERS_FRAGMENT: Int     = 2
 
 class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
@@ -77,7 +77,6 @@ class LoginActivity : AppCompatActivity() {
             tab.text = when (position) {
                 GREETER_FRAGMENT     -> getString(R.string.la_tab_greeter)
                 PERMISSIONS_FRAGMENT -> getString(R.string.la_tab_permission)
-                THEMES_FRAGMENT      -> getString(R.string.la_tab_themes)
                 SERVERS_FRAGMENT     -> getString(R.string.la_tab_server)
                 else -> ""
             }
@@ -85,7 +84,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private inner class ViewPagerAdapter(activity: AppCompatActivity) : FragmentStateAdapter(activity) {
-        override fun getItemCount(): Int = 4
+        override fun getItemCount(): Int = 3
 
         override fun createFragment(position: Int): Fragment {
             return when (position) {
@@ -98,12 +97,6 @@ class LoginActivity : AppCompatActivity() {
                 PERMISSIONS_FRAGMENT -> {
                     binding.topAppBar.title = getString(R.string.la_appbar_permission_title)
                     LoginPermissionFragment.newInstance(
-                        singlePageMode = hideTabLayout
-                    )
-                }
-                THEMES_FRAGMENT -> {
-                    binding.topAppBar.title = getString(R.string.la_appbar_themes_title)
-                    LoginThemeFragment.newInstance(
                         singlePageMode = hideTabLayout
                     )
                 }

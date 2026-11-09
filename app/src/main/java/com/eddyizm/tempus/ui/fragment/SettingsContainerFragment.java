@@ -1,21 +1,13 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.app.Activity;
-import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
-import android.content.ServiceConnection;
-import android.content.res.Resources;
-import android.media.audiofx.AudioEffect;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.IBinder;
-import android.text.InputFilter;
-import android.text.InputType;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -25,88 +17,37 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
-import androidx.documentfile.provider.DocumentFile;
-import androidx.lifecycle.Observer;
-import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.offline.DownloadService;
 import androidx.media3.exoplayer.scheduler.Requirements;
-import androidx.navigation.NavController;
-import androidx.navigation.NavOptions;
-import androidx.navigation.fragment.NavHostFragment;
-import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
-import androidx.preference.PreferenceManager;
-import androidx.preference.PreferenceGroup;
-import androidx.preference.PreferenceScreen;
-import androidx.preference.SeekBarPreference;
-import androidx.preference.SwitchPreference;
+import androidx.preference.TwoStatePreference;
 
 import com.eddyizm.tempus.BuildConfig;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.interfaces.DialogClickCallback;
-import com.eddyizm.tempus.interfaces.ScanCallback;
 import com.eddyizm.tempus.service.DownloaderService;
-import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.DeleteDownloadStorageDialog;
 import com.eddyizm.tempus.ui.dialog.DownloadStorageDialog;
-import com.eddyizm.tempus.ui.dialog.StarredAlbumSyncDialog;
-import com.eddyizm.tempus.ui.dialog.StarredArtistSyncDialog;
-import com.eddyizm.tempus.ui.dialog.StarredSyncDialog;
-import com.eddyizm.tempus.ui.dialog.StreamingCacheStorageDialog;
-import com.eddyizm.tempus.ui.login.LoginActivity;
-import com.eddyizm.tempus.util.ClickablePreferenceCategory;
-import com.eddyizm.tempus.util.DownloadUtil;
-import com.eddyizm.tempus.subsonic.models.MusicFolder;
 import com.eddyizm.tempus.util.ExternalAudioReader;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.UIUtil;
-import com.eddyizm.tempus.viewmodel.MainViewModel;
-import com.eddyizm.tempus.viewmodel.SettingViewModel;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
+/**
+ * Ajustes reducidos a los de Spotify: cuenta, reproducción, calidad, ahorro de datos y descargas,
+ * privacidad, idioma y versión. El resto de opciones de Tempus se quitaron y valen su defecto.
+ */
 @OptIn(markerClass = UnstableApi.class)
 public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
-    private static final String TAG = "SettingsFragment";
     private MainActivity activity;
-
-    private SettingViewModel settingViewModel;
-    private MainViewModel mainViewModel;
-
     private ActivityResultLauncher<Intent> directoryPickerLauncher;
-
-    private MediaService.LocalBinder mediaServiceBinder;
-    private boolean isServiceBound = false;
-
-    private final Set<String> expandedCategories = new HashSet<>();
-
-    private boolean musicFoldersObserved = false;
-
-    // Null until the server answers with its folder list.
-    private Integer musicFolderCount = null;
-
-    private String searchQuery = "";
-
-    public void setSearchQuery(String query) {
-        this.searchQuery = UIUtil.normalizeForSearch(query).trim();
-        applyAccordionState();
-    }
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -115,39 +56,41 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         directoryPickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
-                    if (result.getResultCode() == Activity.RESULT_OK) {
-                        Intent data = result.getData();
-                        if (data != null) {
-                            Uri uri = data.getData();
-                            if (uri != null) {
-                                requireContext().getContentResolver().takePersistableUriPermission(
-                                        uri,
-                                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                );
-
-                                Preferences.setDownloadDirectoryUri(uri.toString());
-                                ExternalAudioReader.refreshCache();
-                                Toast.makeText(requireContext(), R.string.settings_download_folder_set, Toast.LENGTH_SHORT).show();
-                                checkDownloadDirectory();
-                            }
-                        }
-                    }
+                    if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
+                    Uri uri = result.getData().getData();
+                    if (uri == null) return;
+                    requireContext().getContentResolver().takePersistableUriPermission(
+                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    Preferences.setDownloadDirectoryUri(uri.toString());
+                    ExternalAudioReader.refreshCache();
+                    Toast.makeText(requireContext(), R.string.settings_download_folder_set, Toast.LENGTH_SHORT).show();
+                    updateStorage();
                 });
     }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
-
         View view = super.onCreateView(inflater, container, savedInstanceState);
-        settingViewModel = new ViewModelProvider(requireActivity()).get(SettingViewModel.class);
-        mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
-
-        if (view != null) {
-            getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
-        }
-
+        getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
         return view;
+    }
+
+    @Override
+    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+        setPreferencesFromResource(R.xml.global_preferences, rootKey);
+
+        initAccount();
+        initNormalizeVolume();
+        initQuality("max_bitrate_wifi");
+        initQuality("max_bitrate_mobile");
+        initQuality("max_bitrate_download");
+        initDownloadWifiOnly();
+        initStorage();
+        initLanguage();
+
+        Preference version = findPreference("version");
+        if (version != null) version.setSummary(BuildConfig.VERSION_NAME);
     }
 
     @Override
@@ -160,610 +103,94 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     @Override
     public void onResume() {
         super.onResume();
-
-        expandedCategories.clear();
-
-        setStreamingCacheSize();
-        setAppLanguage();
-        setMusicLibrary();
-        setVersion();
-        setNetorkPingTimeoutBase();
-
-        actionPermission();
-        actionTheme();
-        actionLogout();
-        actionScan();
-        actionSyncStarredAlbums();
-        actionSyncStarredTracks();
-        actionSyncStarredArtists();
-        actionChangeStreamingCacheStorage();
-        actionChangeDownloadStorage();
-        actionSetSongPreloadBuffer();
-        actionSetDownloadDirectory();
-        actionDeleteDownloadStorage();
-        actionKeepScreenOn();
-        actionMiniPlayerHeart();
-
-        bindMediaService();
-        actionReplayGainPreamp();
-        actionStartupTrace();
-
-        applyAccordionState();
+        updateStorage();
     }
 
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
+    private void initAccount() {
+        Preference logout = findPreference("logout");
+        if (logout == null) return;
 
-        // The flag means "this view already has the observer", and a child fragment can outlive
-        // its parent's view, so it has to be cleared with the view rather than the instance.
-        musicFoldersObserved = false;
-    }
-
-    @Override
-    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-        setPreferencesFromResource(R.xml.global_preferences, rootKey);
-
-        if (BuildConfig.FLAVOR.equals("degoogled")) {
-            ClickablePreferenceCategory androidAutoCategory = findPreference("settings_androidauto_category_key");
-            if (androidAutoCategory != null) {
-                getPreferenceScreen().removePreference(androidAutoCategory);
-            }
+        String user = Preferences.getUser();
+        String server = Preferences.getServer();
+        if (!TextUtils.isEmpty(user) && !TextUtils.isEmpty(server)) {
+            logout.setSummary(user + " · " + Uri.parse(server).getHost());
         }
-
-        PreferenceScreen screen = getPreferenceScreen();
-        if (screen != null) {
-            for (int i = 0; i < screen.getPreferenceCount(); i++) {
-                Preference pref = screen.getPreference(i);
-                if (pref instanceof ClickablePreferenceCategory) {
-                    ClickablePreferenceCategory category = (ClickablePreferenceCategory) pref;
-                    if (category.getKey() == null) {
-                        category.setKey("category_key_" + i);
-                    }
-                    category.setOnClickListener(cat -> {
-                        String key = cat.getKey();
-                        if (expandedCategories.contains(key)) {
-                            expandedCategories.remove(key);
-                        } else {
-                            expandedCategories.add(key);
-                        }
-                        applyAccordionState();
-                    });
-                }
-            }
-        }
-
-        SwitchPreference downloadWifiOnlyPreference = findPreference("download_wifi_only");
-        if (downloadWifiOnlyPreference != null) {
-            downloadWifiOnlyPreference.setOnPreferenceChangeListener((preference, newValue) -> {
-                if (newValue instanceof Boolean) {
-                    boolean enabled = (Boolean) newValue;
-                    Preferences.setDownloadWifiOnly(enabled);
-                    Requirements requirements = enabled
-                            ? new Requirements(Requirements.NETWORK_UNMETERED)
-                            : new Requirements(0);
-                    DownloadService.sendSetRequirements(requireContext(), DownloaderService.class, requirements, false);
-                }
-                return true;
-            });
-        }
-    }
-
-    private void applyAccordionState() {
-        PreferenceScreen screen = getPreferenceScreen();
-        if (screen == null) return;
-
-        resetVisibility(screen);
-
-        checkCacheStorage();
-        checkStorage();
-        checkDownloadDirectory();
-        checkMusicLibrary();
-
-        if (!searchQuery.isEmpty()) {
-            filterPreferences(screen);
-        } else {
-            for (int i = 0; i < screen.getPreferenceCount(); i++) {
-                Preference pref = screen.getPreference(i);
-                if (pref instanceof PreferenceCategory) {
-                    PreferenceCategory category = (PreferenceCategory) pref;
-                    boolean expanded = expandedCategories.contains(category.getKey());
-                    category.setIcon(expanded ? R.drawable.ic_arrow_down : R.drawable.ic_navigate_next);
-                    if (!expanded) {
-                        for (int j = 0; j < category.getPreferenceCount(); j++) {
-                            category.getPreference(j).setVisible(false);
-                        }
-                    }
-                }
-            }
-        }
-
-        if (getListView() != null && getListView().getAdapter() != null) {
-            getListView().getAdapter().notifyDataSetChanged();
-        }
-    }
-
-    private void resetVisibility(PreferenceGroup group) {
-        for (int i = 0; i < group.getPreferenceCount(); i++) {
-            Preference pref = group.getPreference(i);
-            pref.setVisible(true);
-            if (pref instanceof PreferenceCategory) {
-                pref.setIcon(null);
-            }
-            if (pref instanceof PreferenceGroup) {
-                resetVisibility((PreferenceGroup) pref);
-            }
-        }
-    }
-
-    private boolean filterPreferences(PreferenceGroup group) {
-        return filterPreferences(group, false);
-    }
-
-    private boolean filterPreferences(PreferenceGroup group, boolean forceVisible) {
-        boolean hasVisibleChild = false;
-        boolean isRoot = group == getPreferenceScreen();
-        for (int i = 0; i < group.getPreferenceCount(); i++) {
-            Preference pref = group.getPreference(i);
-            boolean matches = forceVisible;
-
-            if (!matches) {
-                String title = pref.getTitle() != null ? UIUtil.normalizeForSearch(pref.getTitle().toString()) : "";
-                String summary = pref.getSummary() != null ? UIUtil.normalizeForSearch(pref.getSummary().toString()) : "";
-                if (title.contains(searchQuery) || summary.contains(searchQuery)) {
-                    matches = true;
-                }
-            }
-
-            if (pref instanceof PreferenceGroup) {
-                boolean wasVisible = pref.isVisible();
-                boolean childMatches = filterPreferences((PreferenceGroup) pref, matches && wasVisible);
-                boolean groupVisible = (matches || childMatches) && wasVisible;
-                pref.setVisible(groupVisible);
-                if (pref instanceof PreferenceCategory && isRoot) {
-                    pref.setIcon(R.drawable.ic_arrow_down);
-                }
-                if (groupVisible) {
-                    hasVisibleChild = true;
-                }
-            } else {
-                boolean wasVisible = pref.isVisible();
-                boolean shouldBeVisible = matches && wasVisible;
-                pref.setVisible(shouldBeVisible);
-                if (shouldBeVisible) {
-                    hasVisibleChild = true;
-                }
-            }
-        }
-        return hasVisibleChild;
-    }
-
-    private void checkCacheStorage() {
-        Preference storage = findPreference("streaming_cache_storage");
-
-        if (storage == null) return;
-
-        try {
-            if (requireContext().getExternalFilesDirs(null)[1] == null) {
-                storage.setVisible(false);
-            } else {
-                storage.setSummary(Preferences.getStreamingCacheStoragePreference() == 0 ? R.string.download_storage_internal_dialog_negative_button : R.string.download_storage_external_dialog_positive_button);
-            }
-        } catch (Exception exception) {
-            storage.setVisible(false);
-        }
-    }
-
-    private void checkStorage() {
-        Preference storage = findPreference("download_storage");
-
-        if (storage == null) return;
-
-        try {
-            if (requireContext().getExternalFilesDirs(null)[1] == null) {
-                storage.setVisible(false);
-            } else {
-                int pref = Preferences.getDownloadStoragePreference();
-                if (pref == 0) {
-                    storage.setSummary(R.string.download_storage_internal_dialog_negative_button);
-                } else if (pref == 1) {
-                    storage.setSummary(R.string.download_storage_external_dialog_positive_button);
-                } else {
-                    storage.setSummary(R.string.download_storage_directory_dialog_neutral_button);
-                }
-            }
-        } catch (Exception exception) {
-            storage.setVisible(false);
-        }
-    }
-
-    private void checkDownloadDirectory() {
-        Preference storage = findPreference("download_storage");
-        Preference directory = findPreference("set_download_directory");
-
-        if (directory == null) return;
-
-        String current = Preferences.getDownloadDirectoryUri();
-        if (current != null) {
-            if (storage != null) storage.setVisible(false);
-            directory.setVisible(true);
-            directory.setIcon(R.drawable.ic_close);
-            directory.setTitle(R.string.settings_clear_download_folder);
-            directory.setSummary(current);
-        } else {
-            if (storage != null) storage.setVisible(true);
-            if (Preferences.getDownloadStoragePreference() == 2) {
-                directory.setVisible(true);
-                directory.setIcon(R.drawable.ic_folder);
-                directory.setTitle(R.string.settings_set_download_folder);
-                directory.setSummary(R.string.settings_choose_download_folder);
-            } else {
-                directory.setVisible(false);
-            }
-        }
-    }
-
-    private void setNetorkPingTimeoutBase() {
-        EditTextPreference networkPingTimeoutBase = findPreference("network_ping_timeout_base");
-
-        if (networkPingTimeoutBase != null) {
-            networkPingTimeoutBase.setSummaryProvider(EditTextPreference.SimpleSummaryProvider.getInstance());
-            networkPingTimeoutBase.setOnBindEditTextListener(editText -> {
-                editText.setInputType(InputType.TYPE_CLASS_NUMBER);
-                editText.setFilters(new InputFilter[]{ (source, start, end, dest, dstart, dend) -> {
-                    for (int i = start; i < end; i++) {
-                        if (!Character.isDigit(source.charAt(i))) {
-                            return "";
-                        }
-                    }
-                    return null;
-                }});
-            });
-
-            networkPingTimeoutBase.setOnPreferenceChangeListener((preference, newValue) -> {
-                String input = (String) newValue;
-                return input != null && !input.isEmpty();
-            });
-        }
-    }
-
-    private void setStreamingCacheSize() {
-        ListPreference streamingCachePreference = findPreference("streaming_cache_size");
-
-        if (streamingCachePreference != null) {
-            streamingCachePreference.setSummaryProvider(new Preference.SummaryProvider<ListPreference>() {
-                @Nullable
-                @Override
-                public CharSequence provideSummary(@NonNull ListPreference preference) {
-                    CharSequence entry = preference.getEntry();
-
-                    if (entry == null) return null;
-
-                    long currentSizeMb = DownloadUtil.getStreamingCacheSize(requireActivity()) / (1024 * 1024);
-
-                    return getString(R.string.settings_summary_streaming_cache_size, entry, String.valueOf(currentSizeMb));
-                }
-            });
-        }
-    }
-
-    private void setAppLanguage() {
-        ListPreference localePref = (ListPreference) findPreference("language");
-
-        Map<String, String> locales = UIUtil.getLangPreferenceDropdownEntries(requireContext());
-
-        CharSequence[] entries = locales.keySet().toArray(new CharSequence[locales.size()]);
-        CharSequence[] entryValues = locales.values().toArray(new CharSequence[locales.size()]);
-
-        localePref.setEntries(entries);
-        localePref.setEntryValues(entryValues);
-
-        String value = localePref.getValue();
-        if ("default".equals(value)) {
-            localePref.setSummary(requireContext().getString(R.string.settings_system_language));
-        } else {
-            localePref.setSummary(Locale.forLanguageTag(value).getDisplayName());
-        }
-
-        localePref.setOnPreferenceChangeListener((preference, newValue) -> {
-            if ("default".equals(newValue)) {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList());
-                preference.setSummary(requireContext().getString(R.string.settings_system_language));
-            } else {
-                LocaleListCompat appLocale = LocaleListCompat.forLanguageTags((String) newValue);
-                AppCompatDelegate.setApplicationLocales(appLocale);
-                preference.setSummary(Locale.forLanguageTag((String) newValue).getDisplayName());
-            }
-            return true;
-        });
-    }
-
-    private void setMusicLibrary() {
-        ListPreference libraryPref = (ListPreference) findPreference("active_music_folder_id");
-        if (libraryPref == null) return;
-
-        // Opening a ListPreference whose entries are still null throws, and the server folders are
-        // asynchronous and may never arrive, so seed the one entry that needs no server.
-        if (libraryPref.getEntries() == null) {
-            libraryPref.setEntries(new CharSequence[]{getString(R.string.settings_music_library_all)});
-            libraryPref.setEntryValues(new CharSequence[]{Preferences.MUSIC_FOLDER_ALL});
-        }
-
-        // The widget's own key is shared by every server, so left alone it would show whichever
-        // library was picked last, anywhere. Load this server's choice in so the screen cannot
-        // claim a filter that is not being applied.
-        String activeMusicFolderId = Preferences.getActiveMusicFolderId();
-        libraryPref.setValue(activeMusicFolderId != null ? activeMusicFolderId : Preferences.MUSIC_FOLDER_ALL);
-
-        setMusicLibrarySummary(libraryPref);
-
-        libraryPref.setOnPreferenceChangeListener((preference, newValue) -> {
-            libraryPref.setValue((String) newValue);
-            mainViewModel.setActiveMusicFolderId((String) newValue);
-            setMusicLibrarySummary(libraryPref);
-            return true;
-        });
-
-        // onResume runs this on every return, and the call below is what fires the request, so ask
-        // once per view. A failed load is then not retried until the screen is left and reopened,
-        // which beats enqueueing another request and observer on every resume while a server is down.
-        if (musicFoldersObserved) return;
-        musicFoldersObserved = true;
-
-        settingViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolderObserver);
-    }
-
-    private final Observer<List<MusicFolder>> musicFolderObserver = new Observer<List<MusicFolder>>() {
-        @Override
-        public void onChanged(List<MusicFolder> folders) {
-            ListPreference libraryPref = (ListPreference) findPreference("active_music_folder_id");
-            if (libraryPref == null || folders == null) return;
-
-            List<CharSequence> entries = new ArrayList<>();
-            List<CharSequence> entryValues = new ArrayList<>();
-
-            entries.add(getString(R.string.settings_music_library_all));
-            entryValues.add(Preferences.MUSIC_FOLDER_ALL);
-
-            List<String> ids = new ArrayList<>();
-            for (MusicFolder folder : folders) {
-                if (folder.getId() == null) continue;
-                ids.add(folder.getId());
-                entries.add(folder.getName() != null ? folder.getName() : folder.getId());
-                entryValues.add(folder.getId());
-            }
-
-            libraryPref.setEntries(entries.toArray(new CharSequence[0]));
-            libraryPref.setEntryValues(entryValues.toArray(new CharSequence[0]));
-
-            // A library removed, or one this account can no longer see, leaves a stale id that
-            // would filter everything away. Discarding the choice is permanent though, so it takes
-            // positive evidence: other libraries came back and this one was not among them. An
-            // empty response is not that, and a server offering none shows nothing either way.
-            String storedMusicFolderId = Preferences.getActiveMusicFolderId();
-            if (storedMusicFolderId != null && !ids.isEmpty() && !ids.contains(storedMusicFolderId)) {
-                libraryPref.setValue(Preferences.MUSIC_FOLDER_ALL);
-                mainViewModel.setActiveMusicFolderId(null);
-            }
-
-            musicFolderCount = ids.size();
-            applyAccordionState();
-
-            setMusicLibrarySummary(libraryPref);
-        }
-    };
-
-    /**
-     * Below two libraries there is nothing to choose between, so the setting is noise.
-     *
-     * Call applyAccordionState rather than this, including from the folder response. That method
-     * resets every category child to visible, runs these checks, and only then re-hides the
-     * children of collapsed categories. Calling this alone performs only the middle step, so a row
-     * it reveals would stay showing under a category the user has collapsed.
-     */
-    private void checkMusicLibrary() {
-        Preference libraryPref = findPreference("active_music_folder_id");
-        if (libraryPref == null) return;
-
-        // Visible while a filter is in force, since hiding it would remove the only way to clear
-        // one. Also visible on a null count, which means the server has not answered yet or at all:
-        // showing a control with nothing to choose between beats hiding one that was needed.
-        libraryPref.setVisible(musicFolderCount == null
-                || musicFolderCount > 1
-                || Preferences.getActiveMusicFolderId() != null);
-    }
-
-    private void setMusicLibrarySummary(ListPreference libraryPref) {
-        CharSequence entry = libraryPref.getEntry();
-        if (entry != null) {
-            libraryPref.setSummary(entry);
-            return;
-        }
-
-        // getEntry() is null while the value is not among the entries: the folder list has not
-        // arrived, or it arrived without enough evidence to clear a stale id. Saying "all
-        // libraries" would contradict what is still being sent, so name the id, poorly as it reads.
-        String activeMusicFolderId = Preferences.getActiveMusicFolderId();
-        libraryPref.setSummary(activeMusicFolderId != null
-                ? activeMusicFolderId
-                : getString(R.string.settings_music_library_all));
-    }
-
-    private void setVersion() {
-        findPreference("version").setSummary(BuildConfig.VERSION_NAME);
-    }
-
-    private void actionPermission() {
-        findPreference("permissions").setOnPreferenceClickListener( preference -> {
-            Intent tempus = new Intent(requireActivity(), LoginActivity.class);
-            tempus.putExtra("HIDE_TAB_LAYOUT", true);
-            tempus.putExtra("HIDE_TOPAPPBAR_LAYOUT", false);
-            tempus.putExtra("SELECT_FRAGMENT", 1);
-            startActivity(tempus);
-            return true;
-        });
-    }
-
-    private void actionTheme() {
-        findPreference("theme").setOnPreferenceClickListener( preference -> {
-            Intent tempus = new Intent(requireActivity(), LoginActivity.class);
-            tempus.putExtra("HIDE_TAB_LAYOUT", true);
-            tempus.putExtra("HIDE_TOPAPPBAR_LAYOUT", false);
-            tempus.putExtra("SELECT_FRAGMENT", 2);
-            startActivity(tempus);
-            return true;
-        });
-    }
-    private void actionLogout() {
-        findPreference("logout").setOnPreferenceClickListener(preference -> {
+        logout.setOnPreferenceClickListener(preference -> {
             activity.quit();
             return true;
         });
     }
 
-    private void actionScan() {
-        findPreference("scan_library").setOnPreferenceClickListener(preference -> {
-            settingViewModel.launchScan(new ScanCallback() {
-                @Override
-                public void onError(Exception exception) {
-                    findPreference("scan_library").setSummary(exception.getMessage());
-                }
+    /** El interruptor nuevo hereda el modo ReplayGain anterior mientras no se toque. */
+    private void initNormalizeVolume() {
+        TwoStatePreference normalize = findPreference("normalize_volume");
+        if (normalize != null) normalize.setChecked(Preferences.isNormalizeVolume());
+    }
 
-                @Override
-                public void onSuccess(boolean isScanning, long count) {
-                    findPreference("scan_library").setSummary(getString(R.string.settings_scan_result, count));
-                    if (isScanning) getScanStatus();
-                }
-            });
-
-            return true;
+    /** Resumen con el nombre de la calidad; un valor antiguo fuera de la lista se muestra en kbps. */
+    private void initQuality(String key) {
+        ListPreference quality = findPreference(key);
+        if (quality == null) return;
+        quality.setSummaryProvider(preference -> {
+            ListPreference list = (ListPreference) preference;
+            CharSequence entry = list.getEntry();
+            if (entry != null) return entry;
+            String value = list.getValue();
+            if (value == null || "0".equals(value)) return getResources().getStringArray(R.array.audio_quality_titles)[0];
+            return getString(R.string.settings_quality_custom, value);
         });
     }
 
-    private void actionSyncStarredTracks() {
-        findPreference("sync_starred_tracks_for_offline_use").setOnPreferenceChangeListener((preference, newValue) -> {
+    private void initDownloadWifiOnly() {
+        Preference wifiOnly = findPreference("download_wifi_only");
+        if (wifiOnly == null) return;
+        wifiOnly.setOnPreferenceChangeListener((preference, newValue) -> {
             if (newValue instanceof Boolean) {
-                if ((Boolean) newValue) {
-                    StarredSyncDialog dialog = new StarredSyncDialog(() -> {
-                        ((SwitchPreference)preference).setChecked(false);
-                    });
-                    dialog.show(activity.getSupportFragmentManager(), null);
-                }
+                boolean enabled = (Boolean) newValue;
+                Preferences.setDownloadWifiOnly(enabled);
+                Requirements requirements = enabled
+                        ? new Requirements(Requirements.NETWORK_UNMETERED)
+                        : new Requirements(0);
+                DownloadService.sendSetRequirements(requireContext(), DownloaderService.class, requirements, false);
             }
             return true;
         });
     }
 
-    private void actionSyncStarredAlbums() {
-        findPreference("sync_starred_albums_for_offline_use").setOnPreferenceChangeListener((preference, newValue) -> {
-            if (newValue instanceof Boolean) {
-                if ((Boolean) newValue) {
-                    StarredAlbumSyncDialog dialog = new StarredAlbumSyncDialog(() -> {
-                        ((SwitchPreference)preference).setChecked(false);
-                    });
-                    dialog.show(activity.getSupportFragmentManager(), null);
-                }
-            }
-            return true;
-        });
-    }
+    private void initStorage() {
+        Preference storage = findPreference("download_storage");
+        if (storage != null) {
+            storage.setOnPreferenceClickListener(preference -> {
+                DownloadStorageDialog dialog = new DownloadStorageDialog(new DialogClickCallback() {
+                    @Override
+                    public void onPositiveClick() {
+                        updateStorage();
+                    }
 
-    private void actionSyncStarredArtists() {
-        findPreference("sync_starred_artists_for_offline_use").setOnPreferenceChangeListener((preference, newValue) -> {
-            if (newValue instanceof Boolean) {
-                if ((Boolean) newValue) {
-                    StarredArtistSyncDialog dialog = new StarredArtistSyncDialog(() -> {
-                        ((SwitchPreference)preference).setChecked(false);
-                    });
-                    dialog.show(activity.getSupportFragmentManager(), null);
-                }
-            }
-            return true;
-        });
-    }
+                    @Override
+                    public void onNegativeClick() {
+                        updateStorage();
+                    }
 
-    private void actionChangeStreamingCacheStorage() {
-        findPreference("streaming_cache_storage").setOnPreferenceClickListener(preference -> {
-            StreamingCacheStorageDialog dialog = new StreamingCacheStorageDialog(new DialogClickCallback() {
-                @Override
-                public void onPositiveClick() {
-                    findPreference("streaming_cache_storage").setSummary(R.string.streaming_cache_storage_external_dialog_positive_button);
-                }
-
-                @Override
-                public void onNegativeClick() {
-                    findPreference("streaming_cache_storage").setSummary(R.string.streaming_cache_storage_internal_dialog_negative_button);
-                }
+                    @Override
+                    public void onNeutralClick() {
+                        updateStorage();
+                    }
+                });
+                dialog.show(activity.getSupportFragmentManager(), null);
+                return true;
             });
-            dialog.show(activity.getSupportFragmentManager(), null);
-            return true;
-        });
-    }
+        }
 
-    private void actionChangeDownloadStorage() {
-        findPreference("download_storage").setOnPreferenceClickListener(preference -> {
-            DownloadStorageDialog dialog = new DownloadStorageDialog(new DialogClickCallback() {
-                @Override
-                public void onPositiveClick() {
-                    findPreference("download_storage").setSummary(R.string.download_storage_external_dialog_positive_button);
-                    checkDownloadDirectory();
-                }
-
-                @Override
-                public void onNegativeClick() {
-                    findPreference("download_storage").setSummary(R.string.download_storage_internal_dialog_negative_button);
-                    checkDownloadDirectory();
-                }
-
-                @Override
-                public void onNeutralClick() {
-                    findPreference("download_storage").setSummary(R.string.download_storage_directory_dialog_neutral_button);
-                    checkDownloadDirectory();
-                }
-            });
-            dialog.show(activity.getSupportFragmentManager(), null);
-            return true;
-        });
-    }
-
-    private void actionSetSongPreloadBuffer() {
-        ListPreference pref = findPreference("song_preload_buffer");
-
-        Context ctx = getContext();
-        Resources res = getResources();
-
-        String[] titles = res.getStringArray(R.array.song_preload_buffer_titles);
-        String[] values = res.getStringArray(R.array.song_preload_buffer_values);
-
-        final int DEFAULT_IDX = 2; // 60 seconds
-        final String DEFAULT_VAL = values[DEFAULT_IDX];
-
-        String selectedValue = PreferenceManager
-                .getDefaultSharedPreferences(ctx)
-                .getString("song_preload_buffer", DEFAULT_VAL);
-
-        int valueIdx = Arrays.asList(values).indexOf(selectedValue);
-        int titleIdx = (valueIdx == -1) ? DEFAULT_IDX : valueIdx;
-
-        pref.setSummary(
-                ctx.getString(R.string.settings_song_preload_buffer_summary,
-                        titles[titleIdx])
-        );
-    }
-
-    private void actionSetDownloadDirectory() {
-        Preference pref = findPreference("set_download_directory");
-        if (pref != null) {
-            pref.setOnPreferenceClickListener(preference -> {
-                String current = Preferences.getDownloadDirectoryUri();
-
-                if (current != null) {
+        Preference directory = findPreference("set_download_directory");
+        if (directory != null) {
+            directory.setOnPreferenceClickListener(preference -> {
+                if (Preferences.getDownloadDirectoryUri() != null) {
                     Preferences.setDownloadDirectoryUri(null);
                     Preferences.setDownloadStoragePreference(0);
                     ExternalAudioReader.refreshCache();
                     Toast.makeText(requireContext(), R.string.settings_download_folder_cleared, Toast.LENGTH_SHORT).show();
-                    checkStorage();
-                    checkDownloadDirectory();
+                    updateStorage();
                 } else {
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                     intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
@@ -774,155 +201,76 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                 return true;
             });
         }
+
+        Preference delete = findPreference("delete_download_storage");
+        if (delete != null) {
+            delete.setOnPreferenceClickListener(preference -> {
+                new DeleteDownloadStorageDialog().show(activity.getSupportFragmentManager(), null);
+                return true;
+            });
+        }
     }
 
-    private void actionDeleteDownloadStorage() {
-        findPreference("delete_download_storage").setOnPreferenceClickListener(preference -> {
-            DeleteDownloadStorageDialog dialog = new DeleteDownloadStorageDialog();
-            dialog.show(activity.getSupportFragmentManager(), null);
-            return true;
-        });
-    }
+    /**
+     * "Almacenamiento de descargas" solo tiene sentido con tarjeta SD; la carpeta propia aparece si
+     * se eligió esa opción o ya hay una carpeta puesta (entonces sirve para quitarla).
+     */
+    private void updateStorage() {
+        Preference storage = findPreference("download_storage");
+        Preference directory = findPreference("set_download_directory");
+        String current = Preferences.getDownloadDirectoryUri();
 
-    private void actionMiniPlayerHeart() {
-        SwitchPreference preference = findPreference("mini_shuffle_button_visibility");
-        if (preference == null) {
-            return;
+        boolean hasSdCard;
+        try {
+            java.io.File[] dirs = requireContext().getExternalFilesDirs(null);
+            hasSdCard = dirs.length > 1 && dirs[1] != null;
+        } catch (Exception e) {
+            hasSdCard = false;
         }
 
-        preference.setChecked(Preferences.showShuffleInsteadOfHeart());
-        preference.setOnPreferenceChangeListener((pref, newValue) -> {
-            if (newValue instanceof Boolean) {
-                Preferences.setShuffleInsteadOfHeart((Boolean) newValue);
-            }
-            return true;
-        });
-    }
-
-
-    private void getScanStatus() {
-        settingViewModel.getScanStatus(new ScanCallback() {
-            @Override
-            public void onError(Exception exception) {
-                findPreference("scan_library").setSummary(exception.getMessage());
-            }
-
-            @Override
-            public void onSuccess(boolean isScanning, long count) {
-                findPreference("scan_library").setSummary(getString(R.string.settings_scan_result, count));
-                if (isScanning) getScanStatus();
-            }
-        });
-    }
-
-    private void actionKeepScreenOn() {
-        findPreference("always_on_display").setOnPreferenceChangeListener((preference, newValue) -> {
-            if (newValue instanceof Boolean) {
-                if ((Boolean) newValue) {
-                    activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                } else {
-                    activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                }
-            }
-            return true;
-        });
-    }
-
-    private final ServiceConnection serviceConnection = new ServiceConnection() {
-        @Override
-        public void onServiceConnected(ComponentName name, IBinder service) {
-            mediaServiceBinder = (MediaService.LocalBinder) service;
-            isServiceBound = true;
-            applyAccordionState();
+        if (storage != null) {
+            storage.setVisible(current == null && hasSdCard);
+            int pref = Preferences.getDownloadStoragePreference();
+            storage.setSummary(pref == 0 ? R.string.download_storage_internal_dialog_negative_button
+                    : pref == 1 ? R.string.download_storage_external_dialog_positive_button
+                    : R.string.download_storage_directory_dialog_neutral_button);
         }
 
-        @Override
-        public void onServiceDisconnected(ComponentName name) {
-            mediaServiceBinder = null;
-            isServiceBound = false;
-        }
-    };
-
-    private void bindMediaService() {
-        Intent intent = new Intent(requireActivity(), MediaService.class);
-        intent.setAction(MediaService.ACTION_BIND_EQUALIZER);
-        requireActivity().bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
-        isServiceBound = true;
-    }
-
-    private void actionReplayGainPreamp() {
-        SeekBarPreference preampPref = findPreference("replay_gain_preamp");
-        if (preampPref == null) return;
-
-        // Seed the widget with the currently persisted value so it shows the
-        // correct position when the settings screen opens.
-        preampPref.setValue((int) Preferences.getLoudnessPreamp());
-
-        preampPref.setOnPreferenceChangeListener((preference, newValue) -> {
-            if (!(newValue instanceof Integer)) return true;
-
-            int dB = (Integer) newValue;
-            Preferences.setLoudnessPreamp((float) dB);
-
-            // Immediately re-apply gain to whatever is playing so the user can
-            // hear the effect without restarting playback.
-            if (isServiceBound && mediaServiceBinder != null) {
-                com.eddyizm.tempus.util.ReplayGainUtil.reapplyCurrentTrackGain(
-                        mediaServiceBinder.getPlayer());
+        if (directory != null) {
+            if (current != null) {
+                directory.setVisible(true);
+                directory.setTitle(R.string.settings_clear_download_folder);
+                directory.setSummary(current);
+            } else {
+                directory.setVisible(Preferences.getDownloadStoragePreference() == 2);
+                directory.setTitle(R.string.settings_set_download_folder);
+                directory.setSummary(R.string.settings_choose_download_folder);
             }
-
-            return true;
-        });
-    }
-
-    private void actionStartupTrace() {
-        Preference tracePref = findPreference("startup_trace");
-        if (tracePref == null) return;
-        tracePref.setOnPreferenceClickListener(preference -> {
-            showStartupTrace();
-            return true;
-        });
-    }
-
-    private void showStartupTrace() {
-        String text = com.eddyizm.tempus.util.StartupTrace.read(requireContext());
-        if (text.isEmpty()) text = getString(R.string.startup_trace_empty);
-        final String content = text;
-
-        android.widget.TextView textView = new android.widget.TextView(requireContext());
-        textView.setText(content);
-        textView.setTextIsSelectable(true);
-        textView.setTypeface(android.graphics.Typeface.MONOSPACE);
-        textView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
-        textView.setPadding(padding, padding, padding, padding);
-
-        final android.widget.ScrollView scrollView = new android.widget.ScrollView(requireContext());
-        scrollView.addView(textView);
-        scrollView.post(() -> scrollView.fullScroll(android.view.View.FOCUS_DOWN));
-
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.settings_startup_trace_title)
-                .setView(scrollView)
-                .setPositiveButton(R.string.startup_trace_share, (dialog, which) -> {
-                    Intent send = new Intent(Intent.ACTION_SEND);
-                    send.setType("text/plain");
-                    send.putExtra(Intent.EXTRA_TEXT, content);
-                    startActivity(Intent.createChooser(send, getString(R.string.settings_startup_trace_title)));
-                })
-                .setNeutralButton(R.string.startup_trace_clear, (dialog, which) ->
-                        com.eddyizm.tempus.util.StartupTrace.clear(requireContext()))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (isServiceBound) {
-            requireActivity().unbindService(serviceConnection);
-            isServiceBound = false;
-            mediaServiceBinder = null;
         }
+    }
+
+    private void initLanguage() {
+        ListPreference localePref = findPreference("language");
+        if (localePref == null) return;
+
+        Map<String, String> locales = UIUtil.getLangPreferenceDropdownEntries(requireContext());
+        localePref.setEntries(locales.keySet().toArray(new CharSequence[0]));
+        localePref.setEntryValues(locales.values().toArray(new CharSequence[0]));
+
+        String value = localePref.getValue();
+        localePref.setSummary(value == null || "default".equals(value)
+                ? getString(R.string.settings_system_language)
+                : Locale.forLanguageTag(value).getDisplayName());
+
+        localePref.setOnPreferenceChangeListener((preference, newValue) -> {
+            if ("default".equals(newValue)) {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList());
+                preference.setSummary(getString(R.string.settings_system_language));
+            } else {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags((String) newValue));
+                preference.setSummary(Locale.forLanguageTag((String) newValue).getDisplayName());
+            }
+            return true;
+        });
     }
 }

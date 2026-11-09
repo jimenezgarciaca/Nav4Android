@@ -212,7 +212,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     @SuppressLint("ClickableViewAccessibility")
     private void initSongListView() {
         bind.songListRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.songListRecyclerView.setHasFixedSize(true);
+        // Sin tamaño fijo: el adaptador carga en diferido y la lista se quedaría medida vacía.
 
         songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, true, false, null);
         bind.songListRecyclerView.setAdapter(songHorizontalAdapter);

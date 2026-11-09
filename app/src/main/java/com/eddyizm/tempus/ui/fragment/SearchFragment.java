@@ -126,7 +126,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
         // Songs
         bind.searchResultTracksRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.searchResultTracksRecyclerView.setHasFixedSize(true);
+        // Sin tamaño fijo: el adaptador carga en diferido y la lista se quedaría medida vacía.
 
         songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, true, false, null);
         setMediaBrowserListenableFuture();
@@ -135,7 +135,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
         bind.searchResultTracksRecyclerView.setAdapter(songHorizontalAdapter);
 
         bind.allsongsview.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.allsongsview.setHasFixedSize(true);
+        // Sin tamaño fijo: el adaptador carga en diferido y la lista se quedaría medida vacía.
 
         playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
         bind.allsongsview.setAdapter(playlistHorizontalAdapter);

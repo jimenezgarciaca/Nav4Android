@@ -399,4 +399,18 @@
         <item>[instantMixID]</item>
     </string-array>
 
+    <string-array name="audio_quality_titles">
+        <item>Original</item>
+        <item>Very high (320 kbps)</item>
+        <item>High (160 kbps)</item>
+        <item>Normal (96 kbps)</item>
+        <item>Low (48 kbps)</item>
+    </string-array>
+    <string-array name="audio_quality_values" translatable="false">
+        <item>0</item>
+        <item>320</item>
+        <item>160</item>
+        <item>96</item>
+        <item>48</item>
+    </string-array>
 </resources>

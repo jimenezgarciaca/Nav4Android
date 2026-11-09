@@ -91,7 +91,8 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
             return true;
         });
 
-        bind.hideSectionButton.setOnClickListener(v -> Preferences.setRadioSectionHidden());
+        // Radio es una sección fija de la barra inferior: ya no se puede ocultar.
+        bind.hideSectionButton.setVisibility(View.GONE);
     }
 
     private void initRadioStationView() {

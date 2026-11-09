@@ -389,7 +389,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     private void initSongsView() {
         bind.songRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.songRecyclerView.setHasFixedSize(true);
+        // Sin tamaño fijo: el adaptador carga en diferido y la lista se quedaría medida vacía.
 
         /* Edge-to-edge dynamic inset for bottom padding */
         bind.songRecyclerView.setClipToPadding(false);

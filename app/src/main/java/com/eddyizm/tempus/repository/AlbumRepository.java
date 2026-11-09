@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.repository;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.MutableLiveData;
 
 import android.util.Log;
@@ -80,6 +81,38 @@ public class AlbumRepository {
                 });
 
         return listLiveAlbums;
+    }
+
+    /** Respuesta única: la lista, o null si la petición falla. */
+    public interface AlbumListCallback {
+        void onResult(@Nullable List<AlbumID3> albums);
+    }
+
+    /**
+     * Como getAlbums, pero sin valor inicial vacío: avisa una sola vez y distingue "sin álbumes"
+     * (lista vacía) de "falló" (null). Lo usa el inicio para no mostrar secciones vacías.
+     */
+    public void fetchAlbumList(String type, int size, AlbumListCallback callback) {
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getAlbumList2(type, size, 0, null, null)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (response.isSuccessful() && response.body() != null
+                                && response.body().getSubsonicResponse().getAlbumList2() != null) {
+                            List<AlbumID3> albums = response.body().getSubsonicResponse().getAlbumList2().getAlbums();
+                            callback.onResult(albums != null ? albums : new ArrayList<>());
+                        } else {
+                            callback.onResult(null);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        callback.onResult(null);
+                    }
+                });
     }
 
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {

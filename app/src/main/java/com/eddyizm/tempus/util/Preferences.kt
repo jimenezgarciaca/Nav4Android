@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.media3.common.Player
 import com.eddyizm.tempus.App
-import com.eddyizm.tempus.model.HomeSector
 import com.eddyizm.tempus.subsonic.models.OpenSubsonicExtension
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -90,7 +89,6 @@ object Preferences {
     private const val MIN_STAR_RATING = "min_star_rating"
     private const val ALWAYS_ON_DISPLAY = "always_on_display"
     private const val AUDIO_QUALITY_PER_ITEM = "audio_quality_per_item"
-    private const val HOME_SECTOR_LIST = "home_sector_list"
     private const val SONG_RATING_PER_ITEM = "song_rating_per_item"
     private const val RATING_PER_ITEM = "rating_per_item"
     private const val CONTINUOUS_PLAY = "continuous_play"
@@ -263,8 +261,7 @@ object Preferences {
 
     @JvmStatic
     fun getNetworkPingTimeout(): Int {
-        val timeoutString = App.getInstance().preferences.getString(NETWORK_PING_TIMEOUT, "2") ?: "2"
-        return (timeoutString.toIntOrNull() ?: 2).coerceAtLeast(1)
+        return 2
     }
 
     @JvmStatic
@@ -535,7 +532,7 @@ object Preferences {
 
     @JvmStatic
     fun getTrackNumberVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(TRACK_NUMBER_VISIBLE, false)
+        return false
     }
 
     @JvmStatic
@@ -545,7 +542,7 @@ object Preferences {
 
     @JvmStatic
     fun getAlbumYearVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(ALBUM_YEAR_VISIBLE, false)
+        return false
     }
 
     fun setAlbumYearVisible(albumYearVisible: Boolean) {
@@ -584,7 +581,7 @@ object Preferences {
 
     @JvmStatic
     fun getImageCacheSize(): Int {
-        return App.getInstance().preferences.getString(IMAGE_CACHE_SIZE, "500")!!.toInt()
+        return 500
     }
 
     @JvmStatic
@@ -594,22 +591,22 @@ object Preferences {
 
     @JvmStatic
     fun getEnableDrawerOnPortrait(): Boolean {
-        return App.getInstance().preferences.getBoolean(ENABLE_DRAWER_ON_PORTRAIT, false)
+        return false
     }
 
     @JvmStatic
     fun getHideBottomNavbarOnPortrait(): Boolean {
-        return App.getInstance().preferences.getBoolean(HIDE_BOTTOM_NAVBAR_ON_PORTRAIT, false)
+        return false
     }
 
     @JvmStatic
     fun getImageSize(): Int {
-        return App.getInstance().preferences.getString(IMAGE_SIZE, "-1")!!.toInt()
+        return -1
     }
 
     @JvmStatic
     fun getStreamingCacheSize(): Long {
-        return App.getInstance().preferences.getString(STREAMING_CACHE_SIZE, "256")!!.toLong()
+        return 256L
     }
 
     @JvmStatic
@@ -619,22 +616,35 @@ object Preferences {
 
     @JvmStatic
     fun getMaxBitrateMobile(): String {
+        // Ahorro de datos: calidad baja con datos móviles, como en Spotify.
+        if (isDataSavingMode()) return DATA_SAVER_BITRATE
         return App.getInstance().preferences.getString(MAX_BITRATE_MOBILE, "0")!!
     }
 
+    private const val DATA_SAVER_BITRATE = "48"
+    private const val LIMITED_QUALITY_FORMAT = "opus"
+
+    /**
+     * Calidad al estilo Spotify: solo se elige la tasa. "Original" (0) pide el archivo sin tocar;
+     * con límite se pide Opus, que a tasas bajas suena mejor que MP3. Con format=raw el servidor
+     * no recodifica, así que el límite no tendría efecto.
+     */
+    private fun formatForBitrate(bitrate: String?): String =
+        if (bitrate == null || bitrate == "0") "raw" else LIMITED_QUALITY_FORMAT
+
     @JvmStatic
     fun getAudioTranscodeFormatWifi(): String {
-        return App.getInstance().preferences.getString(AUDIO_TRANSCODE_FORMAT_WIFI, "raw")!!
+        return formatForBitrate(getMaxBitrateWifi())
     }
 
     @JvmStatic
     fun getAudioTranscodeFormatMobile(): String {
-        return App.getInstance().preferences.getString(AUDIO_TRANSCODE_FORMAT_MOBILE, "raw")!!
+        return formatForBitrate(getMaxBitrateMobile())
     }
 
     @JvmStatic
     fun isWifiOnly(): Boolean {
-        return App.getInstance().preferences.getBoolean(WIFI_ONLY, false)
+        return false
     }
 
     @JvmStatic
@@ -710,7 +720,7 @@ object Preferences {
 
     @JvmStatic
     fun isStarredArtistsSyncEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(SYNC_STARRED_ARTISTS_FOR_OFFLINE_USE, false)
+        return false
     }
 
     @JvmStatic
@@ -722,7 +732,7 @@ object Preferences {
 
     @JvmStatic
     fun isStarredAlbumsSyncEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(SYNC_STARRED_ALBUMS_FOR_OFFLINE_USE, false)
+        return false
     }
 
     @JvmStatic
@@ -746,7 +756,7 @@ object Preferences {
 
     @JvmStatic
     fun showShuffleInsteadOfHeart(): Boolean {
-        return App.getInstance().preferences.getBoolean(MINI_SHUFFLE_BUTTON_VISIBILITY, false)
+        return false
     }
 
     @JvmStatic
@@ -756,12 +766,12 @@ object Preferences {
 
     @JvmStatic
     fun getCustomCommandFirstButton(): String? {
-        return App.getInstance().preferences.getString(CUSTOM_COMMAND_FIRST_BUTTON, "[heartID]")
+        return "[heartID]"
     }
 
     @JvmStatic
     fun getCustomCommandSecondButton(): String? {
-        return App.getInstance().preferences.getString(CUSTOM_COMMAND_SECOND_BUTTON, "[repeatID]")
+        return "[repeatID]"
     }
 
     @JvmStatic
@@ -778,22 +788,22 @@ object Preferences {
 
     @JvmStatic
     fun isSyncronizationEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(QUEUE_SYNCING, false)
+        return false
     }
 
     @JvmStatic
     fun isCornerRoundingEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(ROUNDED_CORNER, false)
+        return true
     }
 
     @JvmStatic
     fun getRoundedCornerSize(): Int {
-        return App.getInstance().preferences.getString(ROUNDED_CORNER_SIZE, "12")!!.toInt()
+        return 12
     }
 
     @JvmStatic
     fun isRadioSectionVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(RADIO_SECTION_VISIBILITY, true)
+        return true
     }
 
     @JvmStatic
@@ -803,17 +813,26 @@ object Preferences {
 
     @JvmStatic
     fun getReplayGainMode(): String? {
-        return App.getInstance().preferences.getString(REPLAY_GAIN_MODE, "disabled")
+        return if (isNormalizeVolume()) "auto" else "disabled"
+    }
+
+    private const val NORMALIZE_VOLUME = "normalize_volume"
+
+    @JvmStatic
+    fun isNormalizeVolume(): Boolean {
+        val prefs = App.getInstance().preferences
+        if (prefs.contains(NORMALIZE_VOLUME)) return prefs.getBoolean(NORMALIZE_VOLUME, false)
+        return prefs.getString(REPLAY_GAIN_MODE, "disabled") != "disabled"
     }
 
     @JvmStatic
     fun isReplayGainPreventClipping(): Boolean {
-        return App.getInstance().preferences.getBoolean(REPLAY_GAIN_PREVENT_CLIPPING, true)
+        return true
     }
 
     @JvmStatic
     fun getLoudnessPreamp(): Float {
-        return App.getInstance().preferences.getInt(LOUDNESS_PREAMP, 0).toFloat()
+        return 0f
     }
 
     @JvmStatic
@@ -823,12 +842,12 @@ object Preferences {
 
     @JvmStatic
     fun isServerPrioritized(): Boolean {
-        return App.getInstance().preferences.getBoolean(AUDIO_TRANSCODE_PRIORITY, false)
+        return false
     }
 
     @JvmStatic
     fun getStreamingCacheStoragePreference(): Int {
-        return App.getInstance().preferences.getString(STREAMING_CACHE_STORAGE, "0")!!.toInt()
+        return 0
     }
 
     @JvmStatic
@@ -884,12 +903,12 @@ object Preferences {
 
     @JvmStatic
     fun preferTranscodedDownload(): Boolean {
-        return App.getInstance().preferences.getBoolean(AUDIO_TRANSCODE_DOWNLOAD, false)
+        return getBitrateTranscodedDownload() != "0"
     }
 
     @JvmStatic
     fun isServerPrioritizedInTranscodedDownload(): Boolean {
-        return App.getInstance().preferences.getBoolean(AUDIO_TRANSCODE_DOWNLOAD_PRIORITY, false)
+        return false
     }
 
     @JvmStatic
@@ -899,7 +918,7 @@ object Preferences {
 
     @JvmStatic
     fun getAudioTranscodeFormatTranscodedDownload(): String {
-        return App.getInstance().preferences.getString(AUDIO_TRANSCODE_FORMAT_DOWNLOAD, "raw")!!
+        return formatForBitrate(getBitrateTranscodedDownload())
     }
 
     @JvmStatic
@@ -909,52 +928,44 @@ object Preferences {
 
     @JvmStatic
     fun getSongPreloadBuffer(): Int {
-        return App.getInstance().preferences.getString(SONG_PRELOAD_BUFFER, "60")!!.toInt()
+        return 60
     }
 
     @JvmStatic
     fun getPrecacheTracksCount(): Int {
-        return App.getInstance().preferences.getString(PRECACHE_TRACKS_COUNT, "0")!!.toInt()
+        return 0
     }
 
     @JvmStatic
     fun isPrecacheWifiOnly(): Boolean {
-        return App.getInstance().preferences.getBoolean(PRECACHE_WIFI_ONLY, true)
+        return true
     }
 
     @JvmStatic
     fun getMinStarRatingAccepted(): Int {
-        return App.getInstance().preferences.getInt(MIN_STAR_RATING, 0)
+        return 0
     }
 
     @JvmStatic
     fun isDisplayAlwaysOn(): Boolean {
-        return App.getInstance().preferences.getBoolean(ALWAYS_ON_DISPLAY, false)
+        return false
     }
 
     @JvmStatic
     fun showAudioQuality(): Boolean {
-        return App.getInstance().preferences.getBoolean(AUDIO_QUALITY_PER_ITEM, false)
+        return false
     }
 
-    @JvmStatic
-    fun getHomeSectorList(): String? {
-        return App.getInstance().preferences.getString(HOME_SECTOR_LIST, null)
-    }
 
-    @JvmStatic
-    fun setHomeSectorList(extension: List<HomeSector>?) {
-        App.getInstance().preferences.edit().putString(HOME_SECTOR_LIST, Gson().toJson(extension)).apply()
-    }
 
     @JvmStatic
     fun showItemStarRating(): Boolean {
-        return App.getInstance().preferences.getBoolean(SONG_RATING_PER_ITEM, false)
+        return false
     }
 
     @JvmStatic
     fun showItemRating(): Boolean {
-        return App.getInstance().preferences.getBoolean(RATING_PER_ITEM, false)
+        return false
     }
 
     
@@ -967,12 +978,12 @@ object Preferences {
 
     @JvmStatic
     fun getNumberOfTracksKeepInQueue(): Int {
-        return App.getInstance().preferences.getInt(NUMBER_TRACKS_KEEP_IN_QUEUE, 30) - 1
+        return 30 - 1
     }
 
     @JvmStatic
     fun isFallbackToRandomTracksEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(FALLBACK_TO_RANDOM_TRACKS, false)
+        return false
     }
 
     @JvmStatic
@@ -1004,7 +1015,7 @@ object Preferences {
 
     @JvmStatic
     fun allowPlaylistDuplicates(): Boolean {
-        return App.getInstance().preferences.getBoolean(ALLOW_PLAYLIST_DUPLICATES, false)
+        return false
     }
 
     @JvmStatic
@@ -1020,7 +1031,7 @@ object Preferences {
 
     @JvmStatic
     fun showAlbumDetail(): Boolean {
-        return App.getInstance().preferences.getBoolean(ALBUM_DETAIL, false)
+        return false
     }
     
     @JvmStatic
@@ -1035,17 +1046,12 @@ object Preferences {
 
     @JvmStatic
     fun getArtistSortOrder(): String {
-        val sort_by_album_count = App.getInstance().preferences.getBoolean(ARTIST_SORT_BY_ALBUM_COUNT, false)
-        Log.d("Preferences", "getSortOrder")
-        if (sort_by_album_count)
-            return Constants.ARTIST_ORDER_BY_ALBUM_COUNT
-        else
-            return Constants.ARTIST_ORDER_BY_NAME
+        return Constants.ARTIST_ORDER_BY_NAME
     }
 
     @JvmStatic
     fun isSearchSortingChronologicallyEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(SORT_SEARCH_CHRONOLOGICALLY, false)
+        return false
     }
 
     @JvmStatic
@@ -1060,8 +1066,7 @@ object Preferences {
 
     @JvmStatic
     fun getTileSize(): Int {
-        val parsed = App.getInstance().preferences.getString(TILE_SIZE, "2")?.toIntOrNull()
-        return parsed?.takeIf { it in 2..6 } ?: 2
+        return 2
     }
 
     @JvmStatic
@@ -1156,7 +1161,7 @@ object Preferences {
 
     @JvmStatic
     fun getTheme(): String {
-        return App.getInstance().preferences.getString(THEME, "default") ?: "default"
+        return "default"
     }
 
     @JvmStatic
@@ -1166,7 +1171,7 @@ object Preferences {
 
     @JvmStatic
     fun isDynamicColorAccent(): Boolean {
-        return App.getInstance().preferences.getBoolean(DYNAMIC_COLOR_ACCENT, false)
+        return false
     }
 
     @JvmStatic
@@ -1176,7 +1181,7 @@ object Preferences {
 
     @JvmStatic
     fun isDarkThemeBlack(): Boolean {
-        return App.getInstance().preferences.getBoolean(DARK_THEME_BLACK, false)
+        return false
     }
 
     @JvmStatic
@@ -1186,7 +1191,7 @@ object Preferences {
 
     @JvmStatic
     fun getColorAccent(): String {
-        return App.getInstance().preferences.getString(COLOR_ACCENT, "DYNAMIC") ?: "DYNAMIC"
+        return "BRAND"
     }
 
     @JvmStatic
