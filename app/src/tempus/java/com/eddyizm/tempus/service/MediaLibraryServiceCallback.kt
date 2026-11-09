@@ -1,32 +1,44 @@
 package com.eddyizm.tempus.service
 
-import com.eddyizm.tempus.util.StartupTrace
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.repository.AutomotiveRepository
 import com.eddyizm.tempus.repository.SimilarRadio
+import com.eddyizm.tempus.subsonic.models.InternetRadioStation
+import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.ConstantsAA
 import com.eddyizm.tempus.util.MappingUtil
+import com.eddyizm.tempus.util.Preferences
+import com.eddyizm.tempus.util.StartupTrace
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
 import java.util.concurrent.Callable
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 private const val TAG = "MediaLibrarySessionCallback"
-private val queueSourceCache = ConcurrentHashMap<String, List<MediaItem>>()
+
+// Listas de canciones mostradas en Android Auto, por nodo y de la más antigua a la más
+// reciente. Al tocar una canción se reproduce la lista de la que forma parte.
+private const val MAX_CACHED_SOURCES = 4
+private val queueSources = LinkedHashMap<String, List<MediaItem>>()
 
 // Hilo para resolver la cola de Android Auto sin bloquear el hilo principal.
 private val queueExecutor = Executors.newSingleThreadExecutor()
@@ -52,6 +64,8 @@ class MediaLibrarySessionCallback(
     ): ListenableFuture<LibraryResult<MediaItem>> {
         Log.d(TAG, "onGetLibraryRoot Start pkg=${browser.packageName}")
         StartupTrace.mark("onGetLibraryRoot ${browser.packageName}")
+        // La raíz no puede fallar: sin ella Android Auto no se conecta. Sin sesión, el aviso
+        // llega con sus hijos (onGetChildren).
         MediaBrowserTree.buildTree()
         return Futures.immediateFuture(LibraryResult.ofItem(MediaBrowserTree.getRootItem(), params))
     }
@@ -64,16 +78,86 @@ class MediaLibrarySessionCallback(
         pageSize: Int,
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-        val future = MediaBrowserTree.getChildren(parentId)
-
         Log.d(TAG, "onGetChildren parentId = $parentId")
 
-        return Futures.transform(future, { result ->
-            val items = result.value ?: emptyList()
-            queueSourceCache[ConstantsAA.QUEUE_CACHED_SOURCE] = items
-            result
-        }, MoreExecutors.directExecutor())
+        // Sin servidor o sin credenciales, cada pestaña fallaría contra la dirección de relleno:
+        // en lugar de las pestañas se avisa de que hay que iniciar sesión. Solo en la raíz, que
+        // Android Auto pide antes que nada (comprobarlo descifra la contraseña).
+        if (parentId == ConstantsAA.ROOT_ID && !hasSession()) return Futures.immediateFuture(loginRequired())
+
+        return Futures.transform(
+            MediaBrowserTree.getChildren(parentId),
+            { result -> rememberSource(parentId, result) },
+            MoreExecutors.directExecutor()
+        )
     }
+
+    // Mismo criterio que MainActivity para saber si hay sesión iniciada.
+    private fun hasSession(): Boolean =
+        !Preferences.getInUseServerAddress().isNullOrBlank() &&
+            (Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null))
+
+    // Error de sesión: Android Auto muestra el mensaje y un botón que abre la aplicación.
+    private fun loginRequired(): LibraryResult<ImmutableList<MediaItem>> {
+        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val extras = Bundle().apply {
+            putString(
+                MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_LABEL_COMPAT,
+                context.getString(R.string.menu_login_button)
+            )
+            putParcelable(
+                MediaConstants.EXTRAS_KEY_ERROR_RESOLUTION_ACTION_INTENT_COMPAT,
+                PendingIntent.getActivity(
+                    context, 1, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            )
+        }
+        return LibraryResult.ofError(
+            SessionError(
+                SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED,
+                context.getString(R.string.aa_login_required),
+                extras
+            )
+        )
+    }
+
+    // Las canciones de la lista llevan su nodo en parent_id (Android Auto devuelve los extras al
+    // tocar una) y la lista se guarda para reproducirla entera desde la canción tocada.
+    private fun rememberSource(
+        parentId: String,
+        result: LibraryResult<ImmutableList<MediaItem>>
+    ): LibraryResult<ImmutableList<MediaItem>> {
+        val items = result.value ?: return result
+        if (items.none { isSourceSong(it) }) return result
+
+        val key = ConstantsAA.QUEUE_CACHED_SOURCE + parentId
+        val tagged = items.map { if (isSourceSong(it)) withParentId(it, key) else it }
+        synchronized(queueSources) {
+            queueSources.remove(key)
+            queueSources[key] = tagged.filter { hasUri(it) }
+            while (queueSources.size > MAX_CACHED_SOURCES) queueSources.remove(queueSources.keys.first())
+        }
+        return LibraryResult.ofItemList(tagged, result.params)
+    }
+
+    private fun isSourceSong(item: MediaItem): Boolean =
+        item.mediaMetadata.extras?.getString("parent_id") == ConstantsAA.QUEUE_CACHED_SOURCE
+
+    private fun withParentId(item: MediaItem, parentId: String): MediaItem {
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply { putString("parent_id", parentId) }
+        return item.buildUpon()
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build())
+            .setRequestMetadata(item.requestMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
+    // Lista mostrada que contiene la canción: la de su nodo y, si no, la más reciente.
+    private fun cachedSourceOf(item: MediaItem, parentId: String?): List<MediaItem>? =
+        synchronized(queueSources) {
+            val contains = { list: List<MediaItem> -> list.any { it.mediaId == item.mediaId } }
+            parentId?.let { queueSources[it] }?.takeIf(contains)
+                ?: queueSources.values.toList().asReversed().firstOrNull(contains)
+        }
 
     // ─────────────────────────────────────────────────────────────
     // Android Auto — queue resolution
@@ -92,6 +176,14 @@ class MediaLibrarySessionCallback(
 
         Log.d(TAG, "mediaId = ${firstItem.mediaId}, startIndex = $startIndex, startPositionMs = $startPositionMs")
 
+        // "Ok Google, pon …": llega un elemento sin id ni dirección, con la búsqueda (vacía o
+        // ausente si solo se pide música).
+        if (mediaItems.size == 1 && firstItem.mediaId.isEmpty() && !hasUri(firstItem) &&
+            firstItem.requestMetadata.mediaUri == null
+        ) {
+            return playFromSearch(mediaSession, controller, firstItem.requestMetadata.searchQuery.orEmpty())
+        }
+
         // La radio ocupa la lista entera; el servicio guarda la cola de canciones (RadioQueueHolder)
         // y la tabla de la cola no se toca.
         if (isRadio(firstItem)) {
@@ -105,28 +197,15 @@ class MediaLibrarySessionCallback(
             )
         }
 
-        val futureQueue = resolveQueueForItem(firstItem, mediaItems)
-
-        return Futures.transform(
-            futureQueue,
-            { resolvedItems ->
-                val resolved = resolvedItems ?: emptyList()
-                if (resolved.isEmpty()) {
-                    return@transform MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs)
-                }
-                // La aplicación manda la lista entera y el índice elegido; Android Auto manda solo
-                // el elemento pulsado y aquí se recupera la lista de la que forma parte.
-                val start = if (mediaItems.size > 1) {
-                    startIndex.coerceIn(0, resolved.size - 1)
-                } else {
-                    resolved.indexOfFirst { it.mediaId == firstItem.mediaId }.coerceAtLeast(0)
-                }
-                val (arranged, arrangedStart) =
-                    QueueOps.arrangeNewContext(mediaSession.player, resolved, start)
-                MediaSession.MediaItemsWithStartPosition(arranged, arrangedStart, startPositionMs)
-            },
-            ContextCompat.getMainExecutor(context)
-        )
+        return arrange(mediaSession, resolveQueue(firstItem, mediaItems), startPositionMs) { resolved ->
+            // La aplicación manda la lista entera y el índice elegido; Android Auto manda solo
+            // el elemento pulsado y aquí se recupera la lista de la que forma parte.
+            if (mediaItems.size > 1) {
+                startIndex.coerceIn(0, resolved.size - 1)
+            } else {
+                resolved.indexOfFirst { it.mediaId == firstItem.mediaId }.coerceAtLeast(0)
+            }
+        }
     }
 
     override fun onAddMediaItems(
@@ -137,43 +216,31 @@ class MediaLibrarySessionCallback(
         Log.d(TAG, "onAddMediaItems")
         val firstItem = mediaItems.firstOrNull() ?: return Futures.immediateFuture(mediaItems)
 
-        Log.d(TAG, "mediaId = ${firstItem.mediaId}")
-        val extras = firstItem.requestMetadata.extras ?: firstItem.mediaMetadata.extras
-        Log.d(TAG, "extras: ${extras?.keySet()?.joinToString { key -> "$key=${extras.getString(key)}" } ?: "null"}")
-
         if (isRadio(firstItem)) {
             Log.d(TAG, "Radio")
-            return fetchRadioItem(firstItem)
+            return resolveRadio(firstItem)
         }
 
-        return Futures.transform(
-            resolveQueueForItem(firstItem, mediaItems),
-            { resolvedItems -> tagStartIndex(firstItem, resolvedItems) },
-            MoreExecutors.directExecutor()
+        // Añadir no cambia de origen: cada elemento se resuelve por sí solo.
+        return resolveEach(mediaItems)
+    }
+
+    // Coloca un origen nuevo respetando lo añadido a mano (QueueOps lee el reproductor: hilo principal).
+    private fun arrange(
+        session: MediaSession,
+        items: ListenableFuture<List<MediaItem>>,
+        startPositionMs: Long,
+        startOf: (List<MediaItem>) -> Int
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
+        Futures.transform(
+            items,
+            { resolved ->
+                val (arranged, arrangedStart) =
+                    QueueOps.arrangeNewContext(session.player, resolved, startOf(resolved))
+                MediaSession.MediaItemsWithStartPosition(arranged, arrangedStart, startPositionMs)
+            },
+            ContextCompat.getMainExecutor(context)
         )
-    }
-
-    // Android Auto puede pedir por esta vía la lista de la que forma parte el elemento pulsado.
-    // Como aquí no se puede devolver el índice de inicio, se marca en el primer elemento y el
-    // servicio salta a él en la primera transición (Constants.AA_START_INDEX).
-    private fun tagStartIndex(firstItem: MediaItem, resolvedItems: List<MediaItem>): List<MediaItem> {
-        if (resolvedItems.isEmpty()) return resolvedItems
-        val startIndex = resolvedItems.indexOfFirst { it.mediaId == firstItem.mediaId }
-        Log.d(TAG, "Start index for clicked item ${firstItem.mediaId} = $startIndex")
-        if (startIndex <= 0) return resolvedItems
-
-        val firstResolved = resolvedItems[0]
-        val extras = Bundle(firstResolved.mediaMetadata.extras ?: Bundle()).apply {
-            putInt(Constants.AA_START_INDEX, startIndex)
-        }
-        val newFirstResolved = firstResolved.buildUpon()
-            .setMediaMetadata(firstResolved.mediaMetadata.buildUpon().setExtras(extras).build())
-            .build()
-
-        val updatedResolved = resolvedItems.toMutableList()
-        updatedResolved[0] = newFirstResolved
-        return updatedResolved
-    }
 
     private fun isRadio(item: MediaItem): Boolean {
         return item.mediaId.startsWith("ir-") ||
@@ -181,121 +248,212 @@ class MediaLibrarySessionCallback(
                 item.requestMetadata.extras?.getString("type", "") == Constants.MEDIA_TYPE_RADIO
     }
 
-    private fun fetchRadioItem(firstItem: MediaItem): ListenableFuture<List<MediaItem>> {
-        val radioFuture = Futures.transformAsync(
-            automotiveRepository.internetRadioStations,
-            { result ->
-                val selected = result?.value?.find { it.mediaId == firstItem.mediaId }
-                if (selected != null) {
-                    val updated = selected.buildUpon()
-                        .setMimeType(selected.localConfiguration?.mimeType)
-                        .build()
-                    Futures.immediateFuture(listOf(updated))
-                } else {
-                    Futures.immediateFuture(listOf(firstItem))
-                }
-            },
-            androidx.core.content.ContextCompat.getMainExecutor(context)
-        )
-        return Futures.catchingAsync(
-            radioFuture,
-            Exception::class.java,
-            { Futures.immediateFuture(listOf(firstItem)) },
-            androidx.core.content.ContextCompat.getMainExecutor(context)
-        )
-    }
+    private fun hasUri(item: MediaItem): Boolean =
+        item.localConfiguration?.uri?.toString()?.isNotEmpty() == true
 
-    private fun resolveQueueForItem(
+    private fun parentIdOf(item: MediaItem): String? =
+        (item.requestMetadata.extras ?: item.mediaMetadata.extras)?.getString("parent_id")
+
+    // Una lista vacía haría que Media3 vaciara la cola; con un fallo la cola se conserva.
+    private fun nonEmpty(future: ListenableFuture<List<MediaItem>>): ListenableFuture<List<MediaItem>> =
+        Futures.transform(
+            future,
+            { items ->
+                if (items.isNullOrEmpty()) throw NoSuchElementException("Nada que reproducir")
+                items
+            },
+            MoreExecutors.directExecutor()
+        )
+
+    private fun resolveQueue(
         firstItem: MediaItem,
         mediaItems: List<MediaItem>
     ): ListenableFuture<List<MediaItem>> {
         Log.d(TAG, "Resolve queue for item")
-
-        val extras = firstItem.requestMetadata.extras ?: firstItem.mediaMetadata.extras
-        val parentId = extras?.getString("parent_id")
-
-        val futureQueue: ListenableFuture<List<MediaItem>> = when {
-            parentId?.startsWith(ConstantsAA.QUEUE_CACHED_SOURCE) == true -> {
-                Log.d(TAG, "Fetching AA list source tracks for $parentId")
-                val cachedItems = queueSourceCache[ConstantsAA.QUEUE_CACHED_SOURCE] ?: emptyList()
-                Futures.immediateFuture(cachedItems)
+        return when {
+            firstItem.mediaId.startsWith(ConstantsAA.INSTANTMIX_SOURCE) -> nonEmpty(similarRadio(firstItem))
+            firstItem.mediaId.startsWith(ConstantsAA.MADE_FOR_YOU_SOURCE) -> nonEmpty(madeForYou(firstItem))
+            // Android Auto: solo el elemento tocado, sin dirección.
+            mediaItems.size == 1 && !hasUri(firstItem) -> {
+                Log.d(TAG, "Source list for item ${firstItem.mediaId}")
+                nonEmpty(Futures.submit(Callable { sourceListOf(firstItem) }, queueExecutor))
             }
+            else -> resolveEach(mediaItems)
+        }
+    }
 
-            firstItem.mediaId.startsWith(ConstantsAA.INSTANTMIX_SOURCE) -> {
-                Log.d(TAG, "Similar radio for ${firstItem.mediaId}")
+    // Lo de la aplicación ya trae su dirección; lo demás se busca uno a uno, fuera del hilo
+    // principal (consulta la base de datos).
+    private fun resolveEach(mediaItems: List<MediaItem>): ListenableFuture<List<MediaItem>> {
+        if (mediaItems.all { hasUri(it) }) return Futures.immediateFuture(mediaItems)
+        return nonEmpty(Futures.submit(Callable { mediaItems.mapNotNull { resolveItem(it) } }, queueExecutor))
+    }
 
-                // La mezcla de artista de Android Auto es la misma radio de música parecida que
-                // la de la aplicación: se amplía sola desde el artista (BaseMediaService).
-                val artistId = firstItem.mediaId.removePrefix(ConstantsAA.INSTANTMIX_SOURCE).substringAfter("]")
-                val seed = SimilarRadio.Seed(
-                    Constants.SeedType.ARTIST, artistId, artistId, firstItem.mediaMetadata.title?.toString()
-                )
-                val future = SettableFuture.create<List<MediaItem>>()
-                SimilarRadio.first(seed, null, emptySet()) { songs ->
-                    queueExecutor.execute {
-                        try {
-                            automotiveRepository.setChildrenMetadata(songs)
-                            val items = MappingUtil.mapMediaItems(songs).toMutableList()
-                            if (items.isNotEmpty()) {
-                                val title = context.getString(R.string.similar_radio_title, seed.title ?: "")
-                                items[0] = QueueSections.withRadioSeed(
-                                    QueueSections.withContextTitle(items[0], title), seed.encode()
-                                )
-                            }
-                            future.set(items)
-                        } catch (e: Exception) {
-                            future.setException(e)
-                        }
-                    }
-                }
-                future
-            }
+    // La lista de la que forma parte la canción tocada: la mostrada (memoria), la guardada en la
+    // tabla de la sesión o, si no hay ninguna, la canción sola a partir de sus extras.
+    private fun sourceListOf(item: MediaItem): List<MediaItem> {
+        val parentId = parentIdOf(item)
+        val fromBrowse = parentId?.startsWith(ConstantsAA.QUEUE_CACHED_SOURCE) == true
+        if (fromBrowse) cachedSourceOf(item, parentId)?.let { return it }
 
-            firstItem.mediaId.startsWith(ConstantsAA.MADE_FOR_YOU_SOURCE) -> {
-                Log.d(TAG, "Fetching MadeForYou for $firstItem.mediaId")
-
-                val withoutPrefix = firstItem.mediaId.removePrefix(ConstantsAA.MADE_FOR_YOU_SOURCE)
-                val countStr = withoutPrefix.substringAfter("[").substringBefore("]")
-                val mixType = withoutPrefix.substringAfter("]")
-                val count = countStr.toIntOrNull() ?: ConstantsAA.NUMBER_OF_TRACKS_IN_SMALL_MIX
-
-                // connect handle
-                MediaServiceExtensionRegistry.handler = TracksChangedExtension(automotiveRepository)
-
-                Futures.transform(
-                    automotiveRepository.getMadeForYou(mixType, count),
-                    { it.value ?: emptyList() },
-                    MoreExecutors.directExecutor()
-                )
-            }
-
-            else -> {
-                Log.d(TAG, "Fallback queue for item ${firstItem.mediaId}")
-                // Las consultas a la base de datos se hacen fuera del hilo principal: Media3
-                // llama a este callback desde el hilo de la aplicación.
-                Futures.submit(Callable<List<MediaItem>> {
-                    val resolvedItems = ArrayList<MediaItem>()
-                    mediaItems.forEach { item ->
-                        val sessionItem = item.localConfiguration?.uri?.let { item }
-                            ?: automotiveRepository.getSessionMediaItem(item.mediaId)?.let { session ->
-                                session.timestamp?.let { automotiveRepository.getMetadatas(it) }
-                            }
-                        sessionItem?.let { resolved ->
-                            when (resolved) {
-                                is List<*> -> resolvedItems.addAll(resolved.filterIsInstance<MediaItem>())
-                                is MediaItem -> resolvedItems.add(resolved)
-                                else -> { /* ignore */ }
-                            }
-                        }
-                    }
-                    if (resolvedItems.isEmpty()) resolvedItems.add(firstItem)
-                    resolvedItems
-                }, queueExecutor)
-            }
+        val timestamp = automotiveRepository.getSessionMediaItem(item.mediaId)?.timestamp
+        if (timestamp != null) {
+            val list = automotiveRepository.getMetadatas(timestamp)
+            if (list.any { it.mediaId == item.mediaId }) return list
         }
 
-        return futureQueue
+        if (!fromBrowse) cachedSourceOf(item, null)?.let { return it }
+        return listOfNotNull(songFromExtras(item))
     }
+
+    private fun resolveItem(item: MediaItem): MediaItem? {
+        if (hasUri(item)) return item
+        cachedSourceOf(item, parentIdOf(item))?.firstOrNull { it.mediaId == item.mediaId }?.let { return it }
+        val row = automotiveRepository.getSessionMediaItem(item.mediaId)
+        if (row != null) {
+            try {
+                return row.getMediaItem()
+            } catch (e: Exception) {
+                Log.w(TAG, "Fila de la sesión no reproducible: ${item.mediaId}")
+            }
+        }
+        return songFromExtras(item)
+    }
+
+    // Android Auto devuelve los extras de la canción tocada: bastan para reproducirla sola.
+    private fun songFromExtras(item: MediaItem): MediaItem? {
+        val extras = item.requestMetadata.extras ?: return null
+        if (extras.getString("type") != Constants.MEDIA_TYPE_MUSIC || extras.getString("id") == null) return null
+        val child = MappingUtil.mapToChild(
+            MediaItem.Builder()
+                .setMediaId(item.mediaId)
+                .setMediaMetadata(MediaMetadata.Builder().setExtras(extras).build())
+                .build()
+        ) ?: return null
+        return try {
+            MappingUtil.mapMediaItem(child)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun similarRadio(firstItem: MediaItem): ListenableFuture<List<MediaItem>> {
+        Log.d(TAG, "Similar radio for ${firstItem.mediaId}")
+
+        // La mezcla de artista de Android Auto es la misma radio de música parecida que
+        // la de la aplicación: se amplía sola desde el artista (BaseMediaService).
+        val artistId = firstItem.mediaId.removePrefix(ConstantsAA.INSTANTMIX_SOURCE).substringAfter("]")
+        val seed = SimilarRadio.Seed(
+            Constants.SeedType.ARTIST, artistId, artistId, firstItem.mediaMetadata.title?.toString()
+        )
+        val future = SettableFuture.create<List<MediaItem>>()
+        SimilarRadio.first(seed, null, emptySet()) { songs ->
+            queueExecutor.execute {
+                try {
+                    automotiveRepository.setChildrenMetadata(songs)
+                    val items = MappingUtil.mapMediaItems(songs).toMutableList()
+                    if (items.isNotEmpty()) {
+                        val title = context.getString(R.string.similar_radio_title, seed.title ?: "")
+                        items[0] = QueueSections.withRadioSeed(
+                            QueueSections.withContextTitle(items[0], title), seed.encode()
+                        )
+                    }
+                    future.set(items)
+                } catch (e: Exception) {
+                    future.setException(e)
+                }
+            }
+        }
+        return future
+    }
+
+    private fun madeForYou(firstItem: MediaItem): ListenableFuture<List<MediaItem>> {
+        Log.d(TAG, "Fetching MadeForYou for ${firstItem.mediaId}")
+
+        val withoutPrefix = firstItem.mediaId.removePrefix(ConstantsAA.MADE_FOR_YOU_SOURCE)
+        val countStr = withoutPrefix.substringAfter("[").substringBefore("]")
+        val mixType = withoutPrefix.substringAfter("]")
+        val count = countStr.toIntOrNull() ?: ConstantsAA.NUMBER_OF_TRACKS_IN_SMALL_MIX
+
+        // connect handle
+        MediaServiceExtensionRegistry.handler = TracksChangedExtension(automotiveRepository)
+
+        return Futures.transform(
+            automotiveRepository.getMadeForYou(mixType, count),
+            { result -> result.value ?: emptyList() },
+            MoreExecutors.directExecutor()
+        )
+    }
+
+    // Emisora tocada: su dirección viene en los extras (o en la tabla de la sesión), sin depender
+    // de que el servidor responda. Sin dirección, fallo: no se carga un elemento que no suena.
+    private fun resolveRadio(item: MediaItem): ListenableFuture<List<MediaItem>> {
+        if (hasUri(item)) return Futures.immediateFuture(listOf(item))
+        return Futures.submit(Callable {
+            val station = radioFromExtras(item) ?: radioFromSession(item.mediaId)
+                ?: throw NoSuchElementException("Emisora sin dirección: ${item.mediaId}")
+            listOf(MappingUtil.mapInternetRadioStation(station))
+        }, queueExecutor)
+    }
+
+    private fun radioFromExtras(item: MediaItem): InternetRadioStation? {
+        val extras = item.requestMetadata.extras ?: item.mediaMetadata.extras ?: return null
+        val uri = extras.getString("uri")?.takeIf { it.isNotBlank() } ?: return null
+        return InternetRadioStation(
+            id = extras.getString("id") ?: item.mediaId,
+            name = extras.getString("stationName") ?: extras.getString("title"),
+            streamUrl = uri,
+            homePageUrl = extras.getString("homepageUrl"),
+            coverArt = extras.getString("coverArtId")
+        )
+    }
+
+    private fun radioFromSession(id: String): InternetRadioStation? {
+        val row = automotiveRepository.getSessionMediaItem(id) ?: return null
+        if (row.type != Constants.MEDIA_TYPE_RADIO || row.streamUrl.isNullOrBlank()) return null
+        return row.toInternetRadioStation()
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Android Auto — voice search ("Ok Google, pon …")
+    // ─────────────────────────────────────────────────────────────
+
+    private fun playFromSearch(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        query: String
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        Log.d(TAG, "Voice search: '$query'")
+        if (query.isBlank()) {
+            // "Pon música": la cola guardada y, si no hay, canciones al azar.
+            return Futures.catchingAsync(
+                onPlaybackResumption(session, controller),
+                Throwable::class.java,
+                { randomQueue(session) },
+                ContextCompat.getMainExecutor(context)
+            )
+        }
+        return arrange(session, songsOf(automotiveRepository.searchSongs(query)), C.TIME_UNSET) { 0 }
+    }
+
+    private fun randomQueue(session: MediaSession): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
+        arrange(
+            session,
+            songsOf(automotiveRepository.getRandomSongs(ConstantsAA.MAX_SHUFFLE_ITEMS)),
+            C.TIME_UNSET
+        ) { 0 }
+
+    // Canciones reproducibles de un resultado (las que tienen dirección); sin ninguna, fallo.
+    private fun songsOf(
+        future: ListenableFuture<LibraryResult<ImmutableList<MediaItem>>>
+    ): ListenableFuture<List<MediaItem>> =
+        nonEmpty(
+            Futures.transform(
+                future,
+                { result -> result.value?.filter { hasUri(it) }.orEmpty() },
+                MoreExecutors.directExecutor()
+            )
+        )
 
     // ─────────────────────────────────────────────────────────────
     // Android Auto — search
