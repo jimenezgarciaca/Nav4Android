@@ -9,6 +9,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
@@ -95,9 +96,14 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         bind.albumListMixButton.setOnClickListener(v -> {
             if (albumListPageViewModel.genre == null) return;
             String genre = albumListPageViewModel.genre.getGenre();
-            new SongRepository().getRandomSampleWithGenre(GENRE_MIX_SIZE, 0, 3000, genre)
+            bind.albumListMixButton.setEnabled(false);
+            new SongRepository().getRandomSampleOrEmpty(GENRE_MIX_SIZE, genre)
                     .observe(getViewLifecycleOwner(), songs -> {
-                        if (songs == null || songs.isEmpty()) return;
+                        if (bind != null) bind.albumListMixButton.setEnabled(true);
+                        if (songs == null || songs.isEmpty()) {
+                            Toast.makeText(requireContext(), R.string.genre_mix_error, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
                         MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, genre);
                         activity.setBottomSheetInPeek(true);
                     });

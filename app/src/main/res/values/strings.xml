@@ -951,4 +951,5 @@
     <string name="random_batch_subtitle">%1$d random songs</string>
     <string name="random_another_batch">Another batch</string>
     <string name="genre_play_mix">Play mix</string>
+    <string name="genre_mix_error">Could not load the mix</string>
 </resources>

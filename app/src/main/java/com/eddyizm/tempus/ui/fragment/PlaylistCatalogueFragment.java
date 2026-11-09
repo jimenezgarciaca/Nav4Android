@@ -53,11 +53,8 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         View view = bind.getRoot();
         playlistCatalogueViewModel = new ViewModelProvider(requireActivity()).get(PlaylistCatalogueViewModel.class);
 
-        Bundle args = getArguments();
-        if (args == null) {
-            if (activity != null && activity.navController != null) activity.navController.navigateUp();
-            return view;
-        }
+        // Desde el cajón llega sin el argumento "ALL": sin argumentos se muestran todas.
+        Bundle args = getArguments() != null ? getArguments() : new Bundle();
 
         init(args);
         initAppBar();
@@ -73,10 +70,10 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
     }
 
     private void init(Bundle args) {
-        if (args.getString(Constants.PLAYLIST_ALL) != null) {
-            playlistCatalogueViewModel.setType(Constants.PLAYLIST_ALL);
-        } else if (args.getString(Constants.PLAYLIST_DOWNLOADED) != null) {
+        if (args.getString(Constants.PLAYLIST_DOWNLOADED) != null) {
             playlistCatalogueViewModel.setType(Constants.PLAYLIST_DOWNLOADED);
+        } else {
+            playlistCatalogueViewModel.setType(Constants.PLAYLIST_ALL);
         }
     }
 

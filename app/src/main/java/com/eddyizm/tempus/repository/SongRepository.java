@@ -3,6 +3,7 @@ package com.eddyizm.tempus.repository;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.MutableLiveData;
 
 import com.eddyizm.tempus.App;
@@ -317,6 +318,31 @@ public class SongRepository {
             @Override public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {}
         });
         return randomSongsSample;
+    }
+
+    /**
+     * Muestra aleatoria que emite siempre, también con lista vacía si la petición falla, para que
+     * la pantalla pueda salir del estado de carga y ofrecer reintentar. Género opcional.
+     */
+    public MutableLiveData<List<Child>> getRandomSampleOrEmpty(int number, @Nullable String genre) {
+        MutableLiveData<List<Child>> result = new MutableLiveData<>();
+        Call<ApiResponse> call = genre == null
+                ? App.getSubsonicClientInstance(false).getAlbumSongListClient().getRandomSongs(number, null, null)
+                : App.getSubsonicClientInstance(false).getAlbumSongListClient().getRandomSongs(number, null, null, genre);
+        call.enqueue(new Callback<ApiResponse>() {
+            @Override public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                List<Child> songs = new ArrayList<>();
+                if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getRandomSongs() != null) {
+                    List<Child> returned = response.body().getSubsonicResponse().getRandomSongs().getSongs();
+                    if (returned != null) songs.addAll(returned);
+                }
+                result.setValue(songs);
+            }
+            @Override public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                result.setValue(new ArrayList<>());
+            }
+        });
+        return result;
     }
 
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre) {

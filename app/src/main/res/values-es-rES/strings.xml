@@ -931,4 +931,5 @@
     <string name="random_batch_subtitle">%1$d canciones al azar</string>
     <string name="random_another_batch">Otra tanda</string>
     <string name="genre_play_mix">Reproducir mezcla</string>
+    <string name="genre_mix_error">No se ha podido cargar la mezcla</string>
 </resources>

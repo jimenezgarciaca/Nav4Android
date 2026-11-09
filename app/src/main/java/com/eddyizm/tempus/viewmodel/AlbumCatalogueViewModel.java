@@ -30,20 +30,30 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
     public String filterQuery = "";
     public List<AlbumID3> randomOrder;
     private List<AlbumID3> randomSource;
+    private int randomSourceSize = -1;
 
     /** Orden aleatorio estable: se baraja una vez por lista recibida y no en cada vuelta. */
     public List<AlbumID3> randomOrderFor(List<AlbumID3> source) {
-        if (randomOrder == null || randomSource != source) {
+        // La carga por páginas reutiliza la misma lista y la va llenando: hay que mirar también
+        // el tamaño, o se queda barajada la primera lectura (vacía).
+        if (randomOrder == null || randomSource != source || source.size() < randomSourceSize) {
             randomOrder = new java.util.ArrayList<>(source);
             java.util.Collections.shuffle(randomOrder);
-            randomSource = source;
+        } else if (source.size() > randomSourceSize) {
+            // Lo ya mostrado no se mueve; lo nuevo se baraja y va detrás.
+            List<AlbumID3> added = new java.util.ArrayList<>(source.subList(randomSourceSize, source.size()));
+            java.util.Collections.shuffle(added);
+            randomOrder.addAll(added);
         }
+        randomSource = source;
+        randomSourceSize = source.size();
         return randomOrder;
     }
 
     /** Vuelve a barajar (al elegir de nuevo "Aleatorio" en el menú de orden). */
     public void resetRandomOrder() {
         randomOrder = null;
+        randomSourceSize = -1;
     }
 
     public AlbumCatalogueViewModel(@NonNull Application application) {

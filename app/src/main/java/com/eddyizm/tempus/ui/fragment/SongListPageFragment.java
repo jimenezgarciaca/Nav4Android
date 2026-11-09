@@ -330,7 +330,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             }
             bind.songListSortImageView.setContentDescription(getString(R.string.random_another_batch));
             bind.songListSortImageView.setOnClickListener(v -> {
-                songListPageViewModel.refreshRandom(getViewLifecycleOwner());
+                songListPageViewModel.refreshRandom();
                 bind.songListRecyclerView.scrollToPosition(0);
             });
             return;
@@ -403,6 +403,11 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void pullToRefresh() {
+        if (Constants.MEDIA_RANDOM.equals(songListPageViewModel.title)) {
+            // En Aleatorio, deslizar para refrescar pide otra tanda (el observador ya está puesto).
+            songListPageViewModel.refreshRandom();
+            return;
+        }
         LifecycleOwner lifecycleOwner = getViewLifecycleOwner();
         songListPageViewModel.getSongList().observe(lifecycleOwner, songs -> {
             isLoading = false;

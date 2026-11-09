@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
 import com.eddyizm.tempus.repository.ArtistRepository;
 import com.eddyizm.tempus.repository.SongRepository;
@@ -49,19 +50,39 @@ public class SongListPageViewModel extends AndroidViewModel {
     // Aleatorio: la tanda se conserva al volver a la página; "Otra tanda" la sustituye.
     public static final int RANDOM_BATCH = 50;
     private MutableLiveData<List<Child>> randomSongs;
+    private boolean randomLoading = false;
 
-    public void refreshRandom(LifecycleOwner owner) {
-        if (randomSongs == null) randomSongs = new MutableLiveData<>(new ArrayList<>());
-        songRepository.getRandomSample(RANDOM_BATCH, null, null).observe(owner, songs -> {
-            if (songs != null && !songs.isEmpty()) randomSongs.setValue(songs);
+    /** Pide otra tanda de canciones aleatorias. */
+    public void refreshRandom() {
+        if (randomSongs == null) randomSongs = new MutableLiveData<>();
+        if (randomLoading) return;
+        randomLoading = true;
+        // observeForever y no el ciclo de vida de la vista: si la vista se destruye antes de la
+        // respuesta, randomLoading se quedaría a true y no se podría volver a pedir.
+        LiveData<List<Child>> request = songRepository.getRandomSampleOrEmpty(RANDOM_BATCH, null);
+        request.observeForever(new Observer<List<Child>>() {
+            @Override
+            public void onChanged(List<Child> songs) {
+                request.removeObserver(this);
+                randomLoading = false;
+                List<Child> previous = randomSongs.getValue();
+                if (songs != null && !songs.isEmpty()) {
+                    randomSongs.setValue(songs);
+                } else {
+                    // Fallo o servidor sin canciones: se conserva la tanda anterior, y si no la
+                    // había se emite vacía para que la pantalla muestre "Otra tanda".
+                    randomSongs.setValue(previous != null ? previous : new ArrayList<>());
+                }
+            }
         });
     }
 
     public LiveData<List<Child>> getSongList() {
         if (Constants.MEDIA_RANDOM.equals(title)) {
-            if (randomSongs == null) {
-                randomSongs = songRepository.getRandomSample(RANDOM_BATCH, null, null);
-            }
+            if (randomSongs == null) randomSongs = new MutableLiveData<>();
+            List<Child> current = randomSongs.getValue();
+            // Sin tanda (primera vez o tras un fallo): se pide otra.
+            if (current == null || current.isEmpty()) refreshRandom();
             songList = randomSongs;
             return songList;
         }

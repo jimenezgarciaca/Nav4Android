@@ -38,7 +38,6 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
                 filteredList.addAll(albumsFull);
             } else {
                 String filterPattern = constraint.toString().toLowerCase().trim();
-                currentFilter = filterPattern;
 
                 for (AlbumID3 item : albumsFull) {
                     if (item.getName().toLowerCase().contains(filterPattern)) {
@@ -55,6 +54,9 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
 
         @Override
         protected void publishResults(CharSequence constraint, FilterResults results) {
+            // En el hilo principal y también con texto vacío: si no, borrar el filtro dejaba
+            // el anterior guardado y la siguiente carga volvía a filtrar por él.
+            currentFilter = constraint == null ? "" : constraint.toString().toLowerCase().trim();
             albums = (List<AlbumID3>) results.values;
             notifyDataSetChanged();
         }

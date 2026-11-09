@@ -258,7 +258,9 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         // Al volver a esta pantalla se recupera el filtro que había.
         String query = albumCatalogueViewModel.filterQuery;
         if (query != null && !query.isEmpty()) {
-            searchItem.expandActionView();
+            // El elemento del menú no es colapsable, así que expandActionView() no hace nada:
+            // hay que abrir el propio SearchView para que se vea el texto del filtro.
+            searchView.setIconified(false);
             searchView.setQuery(query, false);
             searchView.clearFocus();
         }

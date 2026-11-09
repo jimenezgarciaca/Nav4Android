@@ -38,6 +38,8 @@ import androidx.media3.common.MimeTypes;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.NavController;
+import androidx.navigation.ui.NavigationUI;
+import androidx.navigation.NavDestination;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.eddyizm.tempus.BuildConfig;
@@ -146,8 +148,15 @@ public class MainActivity extends BaseActivity {
         setUpEdgeToEdge(this);
         fixUpEdgeToEdge();
         super.onCreate(savedInstanceState);
-        // Tras un cambio de configuración, la navegación ya recupera la sección en la que se estaba.
-        restoredLastSection = savedInstanceState != null;
+        // La última sección solo se recupera al abrir la app desde el lanzador. Tras un cambio de
+        // configuración la navegación ya la recupera sola, y una notificación, un enlace o una
+        // descarga externa llevan a su propio sitio. Un estado vaciado por el límite de tamaño
+        // (#688) cuenta como arranque nuevo: la navegación también se ha perdido.
+        Intent launch = getIntent();
+        boolean launcherStart = launch != null && Intent.ACTION_MAIN.equals(launch.getAction())
+                && launch.hasCategory(Intent.CATEGORY_LAUNCHER) && launch.getData() == null;
+        boolean hasRestoredState = savedInstanceState != null && !savedInstanceState.isEmpty();
+        restoredLastSection = hasRestoredState || !launcherStart;
 
         bind = ActivityMainBinding.inflate(getLayoutInflater());
         View view = bind.getRoot();
@@ -270,21 +279,42 @@ public class MainActivity extends BaseActivity {
     private boolean restoredLastSection = false;
 
     private void initSectionMemory() {
-        bind.bottomNavigation.setOnItemReselectedListener(item ->
-                navController.popBackStack(item.getItemId(), false));
+        bind.bottomNavigation.setOnItemReselectedListener(item -> {
+            int id = item.getItemId();
+            NavDestination current = navController.getCurrentDestination();
+            if (current == null || current.getId() == id) return;
+            // Si la raíz de la sección no está en la pila (se llegó por otro camino), se navega
+            // a ella como con una pulsación normal en vez de ignorar el toque.
+            if (!navController.popBackStack(id, false)) {
+                NavigationUI.onNavDestinationSelected(item, navController);
+            }
+        });
 
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             int id = destination.getId();
-            String section = sectionKey(id);
-            if (section != null) Preferences.setLastSection(section);
+
+            // El grafo arranca en la pantalla de carga, que se saca de la pila al entrar. Sin
+            // esto, la barra inferior hace popUpTo a un destino que no está en la pila: no
+            // guarda el estado de cada sección y la pila crece con cada cambio de pestaña.
+            if (id != R.id.landingFragment && id != R.id.loginFragment
+                    && controller.getGraph().getStartDestinationId() != R.id.homeFragment) {
+                controller.getGraph().setStartDestination(R.id.homeFragment);
+            }
 
             if (id == R.id.homeFragment && !restoredLastSection) {
                 restoredLastSection = true;
+                // Se lee antes de guardar: si no, se sobrescribe con "home" y nunca se recupera.
                 int target = sectionId(Preferences.getLastSection());
-                if (target != 0 && target != R.id.homeFragment) {
-                    bind.bottomNavigation.post(() -> bind.bottomNavigation.setSelectedItemId(target));
+                if (target != R.id.homeFragment) {
+                    bind.bottomNavigation.post(() -> {
+                        if (bind != null) bind.bottomNavigation.setSelectedItemId(target);
+                    });
+                    return;
                 }
             }
+
+            String section = sectionKey(id);
+            if (section != null) Preferences.setLastSection(section);
         });
     }
 
