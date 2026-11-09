@@ -46,6 +46,22 @@ jobs:
           print(len(issues), 'avisos')
           for (sev, iid), n in sorted(by.items(), key=lambda x: (-x[1], x[0])):
               print(f'{n:5d} {sev:12s} {iid}')
+          # Detalle de lo que puede afectar al funcionamiento (el informe completo no se puede
+          # descargar desde fuera; el registro sí).
+          skip = {'Untranslatable', 'ContentDescription', 'UseKtx', 'RtlSymmetry', 'NotifyDataSetChanged',
+                  'KeyboardInaccessibleWidget', 'TypographyEllipsis', 'GradleDependency', 'Overdraw',
+                  'UseCompoundDrawables', 'ButtonStyle', 'NewerVersionAvailable', 'UnsafeOptInUsageError',
+                  'SmallSp', 'NestedWeights', 'DisableBaselineAlignment', 'UselessParent', 'VectorRaster',
+                  'AndroidGradlePluginVersion', 'ButtonOrder', 'LabelFor', 'RtlHardcoded', 'VectorPath',
+                  'ReportShortcutUsage'}
+          root = '/home/runner/work/'
+          for i in issues:
+              if i.get('id') in skip: continue
+              loc = i.find('location')
+              f = loc.get('file', '') if loc is not None else ''
+              f = f.split('/app/src/')[-1] if '/app/src/' in f else f
+              line = loc.get('line', '') if loc is not None else ''
+              print(f"LINT|{i.get('id')}|{i.get('severity')}|{f}:{line}|{i.get('message')}")
           PY
 
       - name: Upload lint report
