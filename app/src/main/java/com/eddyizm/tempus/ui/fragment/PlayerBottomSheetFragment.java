@@ -3,6 +3,7 @@ package com.eddyizm.tempus.ui.fragment;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,7 +16,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
@@ -30,7 +30,6 @@ import com.eddyizm.tempus.databinding.FragmentPlayerBottomSheetBinding;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
-import com.eddyizm.tempus.subsonic.models.PlayQueue;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.queue.PlayerQueueBridge;
 import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
@@ -44,7 +43,6 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Objects;
-import java.util.stream.IntStream;
 
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerBottomSheetFragment extends Fragment {
@@ -55,7 +53,9 @@ public class PlayerBottomSheetFragment extends Fragment {
     private PlayerQueueBridge playerQueueBridge;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
-    private Handler progressBarHandler;
+    // Un solo Handler; el temporizador de progreso se cancela al parar, porque consulta un
+    // navegador que onStop libera, y antes de cada nuevo arranque, para no acumular copias.
+    private final Handler progressBarHandler = new Handler(Looper.getMainLooper());
     private Runnable progressBarRunnable;
 
     @Nullable
@@ -70,7 +70,6 @@ public class PlayerBottomSheetFragment extends Fragment {
         customizeBottomSheetAction();
         initPlayerController();
         initQueueBridge(playbackViewModel);
-        setHeaderBookmarksButton();
 
         if (getActivity() instanceof MainActivity) {
             MainActivity activity = (MainActivity) getActivity();
@@ -93,6 +92,7 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     @Override
     public void onStop() {
+        stopProgressBarHandler();
         releaseMediaBrowser();
         super.onStop();
     }
@@ -108,9 +108,7 @@ public class PlayerBottomSheetFragment extends Fragment {
         // Handler message keeps this destroyed fragment alive — and, via the
         // MediaBrowser the runnable captures, the whole MainActivity and its
         // cover-art bitmaps — leaking ~3MB per Activity recreation until OOM.
-        if (progressBarHandler != null) {
-            progressBarHandler.removeCallbacks(progressBarRunnable);
-        }
+        stopProgressBarHandler();
         bind = null;
     }
 
@@ -232,7 +230,6 @@ public class PlayerBottomSheetFragment extends Fragment {
             playerBottomSheetViewModel.setLiveMedia(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("id"));
             playerBottomSheetViewModel.setLiveAlbum(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("albumId"));
             playerBottomSheetViewModel.setLiveArtist(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("artistId"));
-            playerBottomSheetViewModel.setLiveDescription(mediaMetadata.extras.getString("description", null));
 
             String type = mediaMetadata.extras.getString("type");
 
@@ -263,7 +260,7 @@ public class PlayerBottomSheetFragment extends Fragment {
                 bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setVisibility(!TextUtils.isEmpty(mainTitle) ? View.VISIBLE : View.GONE);
                 bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setVisibility(!TextUtils.isEmpty(stationName) ? View.VISIBLE : View.GONE);
             } else {
-                // Default (music, podcast, etc.)
+                // Música
                 bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setText(mediaMetadata.extras.getString("title"));
                 bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(
                         mediaMetadata.artist != null
@@ -298,22 +295,12 @@ public class PlayerBottomSheetFragment extends Fragment {
         if (bind == null) return;
         if (mediaBrowser.getMediaMetadata().extras != null) {
             switch (mediaBrowser.getMediaMetadata().extras.getString("type", Constants.MEDIA_TYPE_MUSIC)) {
-                case Constants.MEDIA_TYPE_PODCAST:
-                    bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.VISIBLE);
-                    bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.VISIBLE);
-                    bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.GONE);
-                    bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setVisibility(View.GONE);
-                    break;
                 case Constants.MEDIA_TYPE_RADIO:
-                    bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.GONE);
-                    bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.GONE);
                     bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.VISIBLE);
                     bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setVisibility(View.GONE);
                     break;
                 case Constants.MEDIA_TYPE_MUSIC:
                 default:
-                    bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.GONE);
-                    bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.GONE);
                     bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.VISIBLE);
                     bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setVisibility(View.VISIBLE);
                     break;
@@ -347,8 +334,6 @@ public class PlayerBottomSheetFragment extends Fragment {
         bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setOnClickListener(view -> {
             bind.getRoot().findViewById(R.id.exo_prev).performClick();
         });
-        bind.playerHeaderLayout.playerHeaderRewindMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_rew).performClick());
-        bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_ffwd).performClick());
     }
 
     private void setHeaderNextButtonState(boolean isEnabled) {
@@ -407,7 +392,7 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void defineProgressBarHandler(MediaBrowser mediaBrowser) {
-        progressBarHandler = new Handler();
+        stopProgressBarHandler();
         progressBarRunnable = () -> {
             setProgress(mediaBrowser);
             progressBarHandler.postDelayed(progressBarRunnable, 1000);
@@ -415,50 +400,13 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void runProgressBarHandler(boolean isPlaying) {
-        if (isPlaying) {
-            progressBarHandler.postDelayed(progressBarRunnable, 1000);
-        } else {
-            progressBarHandler.removeCallbacks(progressBarRunnable);
-        }
+        if (progressBarRunnable == null) return;
+        // Se quita antes de volver a programarlo: cada aviso de "reproduciendo" añadía otra copia.
+        progressBarHandler.removeCallbacks(progressBarRunnable);
+        if (isPlaying) progressBarHandler.postDelayed(progressBarRunnable, 1000);
     }
 
-    private void setHeaderBookmarksButton() {
-        if (Preferences.isSyncronizationEnabled()) {
-            playerBottomSheetViewModel.getPlayQueue().observeForever(new Observer<PlayQueue>() {
-                @Override
-                public void onChanged(PlayQueue playQueue) {
-                    playerBottomSheetViewModel.getPlayQueue().removeObserver(this);
-
-                    if (bind == null) return;
-
-                    if (playQueue != null && playQueue.getEntries() != null && !playQueue.getEntries().isEmpty()) {
-                        int index = IntStream.range(0, playQueue.getEntries().size()).filter(ix -> playQueue.getEntries().get(ix).getId().equals(playQueue.getCurrent())).findFirst().orElse(-1);
-
-                        if (index != -1) {
-                            bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.VISIBLE);
-                            bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setOnClickListener(v -> {
-                                Long savedPosition = playQueue.getPosition();
-                                long startPositionMs = savedPosition != null ? savedPosition : 0L;
-                                MediaManager.startQueue(mediaBrowserListenableFuture, playQueue.getEntries(), index, startPositionMs);
-                                bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.GONE);
-                            });
-                        }
-                    } else {
-                        bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.GONE);
-                        bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setOnClickListener(null);
-                    }
-                }
-            });
-
-            bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setOnLongClickListener(v -> {
-                bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.GONE);
-                return true;
-            });
-
-            new Handler().postDelayed(() -> {
-                if (bind != null)
-                    bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.GONE);
-            }, Constants.LOAD_BUTTON_VISIBLE_MS);
-        }
+    private void stopProgressBarHandler() {
+        if (progressBarRunnable != null) progressBarHandler.removeCallbacks(progressBarRunnable);
     }
 }

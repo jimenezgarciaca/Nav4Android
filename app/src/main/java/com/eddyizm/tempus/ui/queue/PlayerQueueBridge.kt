@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.model.Download
@@ -25,7 +24,6 @@ import com.eddyizm.tempus.repository.DownloadRepository
 import com.eddyizm.tempus.service.MediaManager
 import com.eddyizm.tempus.service.QueueSections
 import com.eddyizm.tempus.subsonic.models.Child
-import com.eddyizm.tempus.subsonic.models.PlayQueue
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog
 import com.eddyizm.tempus.ui.fragment.PlayerBottomSheetFragment
 import com.eddyizm.tempus.util.Constants
@@ -241,7 +239,6 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     },
                     onSaveToPlaylist = ::saveToPlaylist,
                     onDownloadAll = ::downloadAll,
-                    onLoadSavedQueue = ::loadSavedQueue,
                     onSheetReady = { sheetHide = it },
                     isRadioPlaying = isRadioState ?: false,
                     contextTitle = contextTitle,
@@ -286,10 +283,6 @@ class PlayerQueueBridge @JvmOverloads constructor(
         composeView.visibility = View.GONE
         backCallback?.isEnabled = false
         fragment.updateBottomSheetDraggableState()
-    }
-
-    fun toggleQueue() {
-        if (isQueueOpen) closeQueue() else openQueue()
     }
 
     private fun saveToPlaylist(songs: List<Child>) {
@@ -365,28 +358,5 @@ class PlayerQueueBridge @JvmOverloads constructor(
                 Toast.makeText(currentContext, msg, Toast.LENGTH_SHORT).show()
             }
         }
-    }
-
-    private fun loadSavedQueue() {
-        if (!Preferences.isSyncronizationEnabled()) return
-        val context = fragment.context ?: return
-        val liveData = playerBottomSheetViewModel.playQueue
-        val observer = object : Observer<PlayQueue?> {
-            override fun onChanged(value: PlayQueue?) {
-                liveData.removeObserver(this)
-                val entries = value?.entries
-                if (!entries.isNullOrEmpty()) {
-                    val currentId = value?.current
-                    val matchIndex = entries.indexOfFirst { it.id == currentId }
-                    val targetIndex = matchIndex.coerceAtLeast(0)
-                    val startPositionMs = if (matchIndex >= 0) (value?.position ?: 0L) else 0L
-                    MediaManager.startQueue(fragment.mediaBrowserListenableFuture, entries, targetIndex, startPositionMs)
-                    Toast.makeText(context, R.string.player_queue_loaded, Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(context, R.string.player_queue_no_saved_queue, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        liveData.observe(fragment.viewLifecycleOwner, observer)
     }
 }

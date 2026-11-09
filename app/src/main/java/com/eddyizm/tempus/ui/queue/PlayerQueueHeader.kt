@@ -38,12 +38,10 @@ fun PlayerQueueHeader(
     songCount: Int,
     totalDurationSeconds: Long,
     upcomingSongsCount: Int,
-    isSyncEnabled: Boolean,
     onClearUpcoming: () -> Unit,
     onShuffleUpcoming: () -> Unit,
     onSaveToPlaylist: () -> Unit,
     onDownloadAll: () -> Unit,
-    onLoadSavedQueue: () -> Unit,
     modifier: Modifier = Modifier,
     isRadioPlaying: Boolean = false,
     onResumeSongQueue: () -> Unit = {}
@@ -194,21 +192,6 @@ fun PlayerQueueHeader(
                             },
                             enabled = songCount > 0
                         )
-                        if (isSyncEnabled) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.player_queue_load_queue)) },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_bookmark_sync),
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onLoadSavedQueue()
-                                }
-                            )
-                        }
                     }
                 }
             }

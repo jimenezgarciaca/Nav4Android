@@ -3,7 +3,6 @@ package com.eddyizm.tempus.viewmodel;
 import android.app.Application;
 import android.content.Context;
 import android.text.TextUtils;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
@@ -11,7 +10,6 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
 import androidx.media3.common.util.UnstableApi;
 
 import com.eddyizm.tempus.interfaces.StarCallback;
@@ -25,20 +23,16 @@ import com.eddyizm.tempus.repository.SongRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
-import com.eddyizm.tempus.subsonic.models.PlayQueue;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.NetworkUtil;
-import com.eddyizm.tempus.util.OpenSubsonicExtensionsUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.FavoriteRegistry;
-import com.google.gson.Gson;
 
-import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Objects;
 
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerBottomSheetViewModel extends AndroidViewModel {
@@ -49,13 +43,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final ArtistRepository artistRepository;
     private final QueueRepository queueRepository;
     private final FavoriteRepository favoriteRepository;
-    private final MutableLiveData<String> descriptionLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<Child> liveMedia = new MutableLiveData<>(null);
     private final MutableLiveData<AlbumID3> liveAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<ArtistID3> liveArtist = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Child>> instantMix = new MutableLiveData<>(null);
-    private final Gson gson = new Gson();
     private String currentSongId;
+    private String currentAlbumId;
+    private String currentArtistId;
 
     public PlayerBottomSheetViewModel(@NonNull Application application) {
         super(application);
@@ -134,22 +127,10 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     public void setLiveMedia(LifecycleOwner owner, String mediaType, String mediaId) {
         currentSongId = mediaId;
 
-        if (mediaType != null) {
-            switch (mediaType) {
-                case Constants.MEDIA_TYPE_MUSIC:
-                    if (!TextUtils.isEmpty(mediaId)) songRepository.getSong(mediaId).observe(owner, song -> {
-                        if (java.util.Objects.equals(currentSongId, mediaId)) liveMedia.postValue(song);
-                    });
-                    else liveMedia.postValue(null);
-                    descriptionLiveData.postValue(null);
-                    break;
-                case Constants.MEDIA_TYPE_PODCAST:
-                    liveMedia.postValue(null);
-                    break;
-                default:
-                    liveMedia.postValue(null);
-                    break;
-            }
+        if (Constants.MEDIA_TYPE_MUSIC.equals(mediaType) && !TextUtils.isEmpty(mediaId)) {
+            songRepository.getSong(mediaId).observe(owner, song -> {
+                if (Objects.equals(currentSongId, mediaId)) liveMedia.postValue(song);
+            });
         } else {
             liveMedia.postValue(null);
         }
@@ -159,68 +140,41 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return liveAlbum;
     }
 
-    public void setLiveAlbum(LifecycleOwner owner, String mediaType, String AlbumId) {
-        if (mediaType != null) {
-            switch (mediaType) {
-                case Constants.MEDIA_TYPE_MUSIC:
-                    albumRepository.getAlbum(AlbumId).observe(owner, liveAlbum::postValue);
-                    break;
-                case Constants.MEDIA_TYPE_PODCAST:
-                    liveAlbum.postValue(null);
-                    break;
-            }
-        }
+    /**
+     * Llega en cada salto y cambio de metadatos: solo se pide el álbum si no es el que ya hay,
+     * y una respuesta que llega cuando ya suena otra pista se descarta. Si no, tocar el título
+     * podía abrir el álbum de la pista anterior.
+     */
+    public void setLiveAlbum(LifecycleOwner owner, String mediaType, String albumId) {
+        String id = Constants.MEDIA_TYPE_MUSIC.equals(mediaType) && !TextUtils.isEmpty(albumId) ? albumId : null;
+        currentAlbumId = id;
+
+        AlbumID3 current = liveAlbum.getValue();
+        if (id != null && current != null && id.equals(current.getId())) return;
+        if (current != null) liveAlbum.postValue(null);
+        if (id == null) return;
+
+        albumRepository.getAlbum(id).observe(owner, album -> {
+            if (Objects.equals(currentAlbumId, id)) liveAlbum.setValue(album);
+        });
     }
 
     public LiveData<ArtistID3> getLiveArtist() {
         return liveArtist;
     }
 
-    public void setLiveArtist(LifecycleOwner owner, String mediaType, String ArtistId) {
-        if (mediaType != null) {
-            switch (mediaType) {
-                case Constants.MEDIA_TYPE_MUSIC:
-                    artistRepository.getArtist(ArtistId).observe(owner, liveArtist::postValue);
-                    break;
-                case Constants.MEDIA_TYPE_PODCAST:
-                    liveArtist.postValue(null);
-                    break;
-            }
-        }
+    /** Igual que setLiveAlbum, para el artista. */
+    public void setLiveArtist(LifecycleOwner owner, String mediaType, String artistId) {
+        String id = Constants.MEDIA_TYPE_MUSIC.equals(mediaType) && !TextUtils.isEmpty(artistId) ? artistId : null;
+        currentArtistId = id;
+
+        ArtistID3 current = liveArtist.getValue();
+        if (id != null && current != null && id.equals(current.getId())) return;
+        if (current != null) liveArtist.postValue(null);
+        if (id == null) return;
+
+        artistRepository.getArtist(id).observe(owner, artist -> {
+            if (Objects.equals(currentArtistId, id)) liveArtist.setValue(artist);
+        });
     }
-
-    public void setLiveDescription(String description) {
-        descriptionLiveData.postValue(description);
-    }
-
-    public LiveData<String> getLiveDescription() {
-        return descriptionLiveData;
-    }
-
-    public LiveData<List<Child>> getMediaInstantMix(LifecycleOwner owner, Child media) {
-        instantMix.setValue(Collections.emptyList());
-
-        songRepository.getInstantMix(media.getId(), Constants.SeedType.TRACK, 20).observe(owner, instantMix::postValue);
-
-        return instantMix;
-    }
-
-    public LiveData<PlayQueue> getPlayQueue() {
-        return queueRepository.getPlayQueue();
-    }
-
-    public boolean savePlayQueue() {
-        Child media = getLiveMedia().getValue();
-        List<Child> queue = queueRepository.getMedia();
-        List<String> ids = queue.stream().map(Child::getId).collect(Collectors.toList());
-
-        if (media != null) {
-            long position = Preferences.getResumePoint(media.getId());
-            Log.d(TAG, "Saving play queue - Current: " + media.getId() + ", Items: " + ids.size() + ", Position: " + position);
-            queueRepository.savePlayQueue(ids, media.getId(), position);
-            return true;
-        }
-        return false;
-    }
-
 }

@@ -41,6 +41,8 @@ import androidx.transition.TransitionSet;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.eddyizm.tempus.R;
+import com.eddyizm.tempus.subsonic.models.AlbumID3;
+import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.databinding.InnerFragmentPlayerControllerBinding;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
@@ -375,6 +377,7 @@ public class PlayerControllerFragment extends Fragment {
                                         : View.GONE);
 
         updateAssetLinkChips(mediaMetadata);
+        rebindAlbumArtistLabels(mediaMetadata);
     }
 
     private void setTextIfChanged(TextView label, CharSequence text) {
@@ -772,31 +775,57 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void initMediaLabelButton() {
-        playerBottomSheetViewModel.getLiveAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (album != null) {
-                playerMediaTitleLabel.setOnClickListener(view -> {
-                    Bundle bundle = new Bundle();
-                    bundle.putParcelable(Constants.ALBUM_OBJECT, album);
-                    NavHostFragment.findNavController(this).navigate(R.id.albumPageFragment, bundle);
-                    activity.collapseBottomSheetDelayed();
-                });
-                setupCopyTextOnLongTap(playerMediaTitleLabel);
-            }
-        });
+        playerBottomSheetViewModel.getLiveAlbum().observe(getViewLifecycleOwner(), this::bindAlbumLabel);
     }
 
     private void initArtistLabelButton() {
-        playerBottomSheetViewModel.getLiveArtist().observe(getViewLifecycleOwner(), artist -> {
-            if (artist != null) {
-                playerArtistNameLabel.setOnClickListener(view -> {
-                    Bundle bundle = new Bundle();
-                    bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                    NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
-                    activity.collapseBottomSheetDelayed();
-                });
-                setupCopyTextOnLongTap(playerArtistNameLabel);
-            }
+        playerBottomSheetViewModel.getLiveArtist().observe(getViewLifecycleOwner(), this::bindArtistLabel);
+    }
+
+    // Tocar el título abre el álbum y tocar el artista, el artista. Al cambiar de pista llega
+    // null hasta que se carga el nuevo: se quita la acción para no abrir el de la anterior.
+    private void bindAlbumLabel(AlbumID3 album) {
+        if (bind == null) return;
+        if (album == null) {
+            playerMediaTitleLabel.setOnClickListener(null);
+            return;
+        }
+        playerMediaTitleLabel.setOnClickListener(view -> {
+            Bundle bundle = new Bundle();
+            bundle.putParcelable(Constants.ALBUM_OBJECT, album);
+            NavHostFragment.findNavController(this).navigate(R.id.albumPageFragment, bundle);
+            activity.collapseBottomSheetDelayed();
         });
+        setupCopyTextOnLongTap(playerMediaTitleLabel);
+    }
+
+    private void bindArtistLabel(ArtistID3 artist) {
+        if (bind == null) return;
+        if (artist == null) {
+            playerArtistNameLabel.setOnClickListener(null);
+            return;
+        }
+        playerArtistNameLabel.setOnClickListener(view -> {
+            Bundle bundle = new Bundle();
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
+            NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
+            activity.collapseBottomSheetDelayed();
+        });
+        setupCopyTextOnLongTap(playerArtistNameLabel);
+    }
+
+    // updateAssetLinkChips vuelve a poner en título y artista los enlaces de la canción con cada
+    // cambio de metadatos; el álbum y el artista ya cargados de esta pista mandan sobre ellos.
+    private void rebindAlbumArtistLabels(MediaMetadata mediaMetadata) {
+        if (mediaMetadata.extras == null) return;
+        AlbumID3 album = playerBottomSheetViewModel.getLiveAlbum().getValue();
+        if (album != null && Objects.equals(album.getId(), mediaMetadata.extras.getString("albumId"))) {
+            bindAlbumLabel(album);
+        }
+        ArtistID3 artist = playerBottomSheetViewModel.getLiveArtist().getValue();
+        if (artist != null && Objects.equals(artist.getId(), mediaMetadata.extras.getString("artistId"))) {
+            bindArtistLabel(artist);
+        }
     }
 
     private void setupCopyTextOnLongTap(TextView textView) {
