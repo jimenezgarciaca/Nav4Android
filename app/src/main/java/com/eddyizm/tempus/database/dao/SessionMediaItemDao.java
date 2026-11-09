@@ -5,17 +5,18 @@ import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 
-import com.eddyizm.tempus.model.Queue;
 import com.eddyizm.tempus.model.SessionMediaItem;
 
 import java.util.List;
 
 @Dao
 public interface SessionMediaItemDao {
-    @Query("SELECT * FROM session_media_item WHERE id = :id")
+    // Una canción puede estar en varias listas mostradas: vale la de la lista más reciente.
+    @Query("SELECT * FROM session_media_item WHERE id = :id ORDER BY timestamp DESC LIMIT 1")
     SessionMediaItem get(String id);
 
-    @Query("SELECT * FROM session_media_item WHERE timestamp = :timestamp")
+    // En el orden en que se insertaron, que es el de la lista.
+    @Query("SELECT * FROM session_media_item WHERE timestamp = :timestamp ORDER BY `index`")
     List<SessionMediaItem> get(long timestamp);
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

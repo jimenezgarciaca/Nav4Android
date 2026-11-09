@@ -1,29 +1,18 @@
 package com.eddyizm.tempus.model
 
-import android.content.ContentResolver
-import android.net.Uri
-import android.os.Bundle
 import androidx.annotation.Keep
-import androidx.media3.common.HeartRating
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaItem.RequestMetadata
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.eddyizm.tempus.glide.CustomGlideRequest
-import com.eddyizm.tempus.provider.AlbumArtContentProvider
-import androidx.room.Embedded
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.subsonic.models.InternetRadioStation
 import com.eddyizm.tempus.subsonic.models.ReplayGainInfo
 import com.eddyizm.tempus.util.Constants
+import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.MusicUtil
-import com.eddyizm.tempus.util.Preferences.getImageSize
-import com.eddyizm.tempus.util.ReplayGainBundleUtil
-import com.eddyizm.tempus.util.FavoriteRegistry
 import java.util.Date
 
 @UnstableApi
@@ -190,96 +179,55 @@ class SessionMediaItem() {
         }
     }
 
-    fun getMediaItem(): MediaItem {
-        val uri: Uri = getStreamUri()
-        val artworkUri = if (coverArtId != null) AlbumArtContentProvider.contentUri(coverArtId!!) else null
+    /**
+     * Elemento reproducible de la fila. Se mapea como en el resto de la aplicación
+     * (MappingUtil), que conoce las descargas: una canción descargada suena desde el archivo.
+     */
+    fun getMediaItem(): MediaItem =
+        if (type == Constants.MEDIA_TYPE_RADIO) MappingUtil.mapInternetRadioStation(toInternetRadioStation())
+        else MappingUtil.mapMediaItem(toChild())
 
-        val bundle = Bundle()
-        bundle.putString("id", id)
-        bundle.putString("parentId", parentId)
-        bundle.putBoolean("isDir", isDir)
-        bundle.putString("title", title)
-        bundle.putString("album", album)
-        bundle.putString("artist", artist)
-        bundle.putInt("track", track ?: 0)
-        bundle.putInt("year", year ?: 0)
-        bundle.putString("genre", genre)
-        bundle.putString("coverArtId", coverArtId)
-        bundle.putLong("size", size ?: 0)
-        bundle.putString("contentType", contentType)
-        bundle.putString("suffix", suffix)
-        bundle.putString("transcodedContentType", transcodedContentType)
-        bundle.putString("transcodedSuffix", transcodedSuffix)
-        bundle.putInt("duration", duration ?: 0)
-        bundle.putInt("bitrate", bitrate ?: 0)
-        bundle.putString("path", path)
-        bundle.putBoolean("isVideo", isVideo)
-        bundle.putInt("userRating", userRating ?: 0)
-        bundle.putDouble("averageRating", averageRating ?: .0)
-        bundle.putLong("playCount", playCount ?: 0)
-        bundle.putInt("discNumber", discNumber ?: 0)
-        bundle.putLong("created", created?.time ?: 0)
-        bundle.putLong("starred", starred?.time ?: 0)
-        bundle.putString("albumId", albumId)
-        bundle.putString("artistId", artistId)
-        bundle.putString("type", type)
-        bundle.putLong("bookmarkPosition", bookmarkPosition ?: 0)
-        bundle.putInt("originalWidth", originalWidth ?: 0)
-        bundle.putInt("originalHeight", originalHeight ?: 0)
-        bundle.putString("uri", uri.toString())
-        ReplayGainBundleUtil.writeToBundle(bundle, replayGain)
+    fun toChild(): Child = Child(
+        id = id ?: "",
+        parentId = parentId,
+        isDir = isDir,
+        title = title,
+        album = album,
+        artist = artist,
+        track = track,
+        year = year,
+        genre = genre,
+        coverArtId = coverArtId,
+        size = size,
+        contentType = contentType,
+        suffix = suffix,
+        transcodedContentType = transcodedContentType,
+        transcodedSuffix = transcodedSuffix,
+        duration = duration,
+        bitrate = bitrate,
+        path = path,
+        isVideo = isVideo,
+        userRating = userRating,
+        averageRating = averageRating,
+        playCount = playCount,
+        discNumber = discNumber,
+        created = created,
+        starred = starred,
+        albumId = albumId,
+        artistId = artistId,
+        type = type,
+        bookmarkPosition = bookmarkPosition,
+        originalWidth = originalWidth,
+        originalHeight = originalHeight,
+        replayGain = replayGain
+    )
 
-        return MediaItem.Builder()
-            .setMediaId(id!!)
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle(title)
-                    .setTrackNumber(track ?: 0)
-                    .setDiscNumber(discNumber ?: 0)
-                    .setReleaseYear(year ?: 0)
-                    .setAlbumTitle(album)
-                    .setArtist(artist)
-                    .setArtworkUri(artworkUri)
-                    .setUserRating(HeartRating(if (type == Constants.MEDIA_TYPE_MUSIC) FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, id, starred != null) else starred != null))
-                    .setSupportedCommands(
-                        listOf(
-                            Constants.CUSTOM_COMMAND_TOGGLE_HEART_ON,
-                            Constants.CUSTOM_COMMAND_TOGGLE_HEART_OFF
-                        )
-                    )
-                    .setExtras(bundle)
-                    .setIsBrowsable(false)
-                    .setIsPlayable(true)
-                    .build()
-            )
-            .setRequestMetadata(
-                RequestMetadata.Builder()
-                    .setMediaUri(uri)
-                    .setExtras(bundle)
-                    .build()
-            )
-            .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
-            .setUri(uri)
-            .build()
-    }
-
-    private fun getStreamUri(): Uri {
-        return when (type) {
-            Constants.MEDIA_TYPE_MUSIC -> {
-                MusicUtil.getStreamUri(id)
-            }
-
-            Constants.MEDIA_TYPE_PODCAST -> {
-                MusicUtil.getStreamUri(streamId)
-            }
-
-            Constants.MEDIA_TYPE_RADIO -> {
-                Uri.parse(streamUrl)
-            }
-
-            else -> {
-                MusicUtil.getStreamUri(id)
-            }
-        }
-    }
+    // coverArtId guarda la carátula derivada de la página de la emisora ("ir_…"), que
+    // mapInternetRadioStation usa tal cual.
+    fun toInternetRadioStation(): InternetRadioStation = InternetRadioStation(
+        id = id,
+        name = title,
+        streamUrl = streamUrl,
+        coverArt = coverArtId
+    )
 }

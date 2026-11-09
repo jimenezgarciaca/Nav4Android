@@ -20,14 +20,11 @@ object ConstantsAA {
     const val PLAYLIST_ID = "[playlistID]"
     const val RADIO_ID = "[radioID]"
     const val RECENTLY_ADDED_ID = "[recentlyAddedID]"
-    const val MADE_FOR_YOU_ID = "[madeForYouID]"
-    const val STARRED_BUNDLE_ID = "[starredBundleID]"
     const val STARRED_TRACKS_ID = "[starredTracksID]"
     const val STARRED_ALBUMS_ID = "[starredAlbumsID]"
     const val STARRED_ARTISTS_ID = "[starredArtistsID]"
     const val RANDOM_ID = "[randomID]"
     const val GENRES_ID = "[genresID]"
-    const val TRACKS_ID = "[TracksID]"
     const val RECENT_TRACKS_ID = "[recentTracksID]"
     const val DOWNLOADED_ID = "[downloadedID]"
 
@@ -48,7 +45,7 @@ object ConstantsAA {
     const val INSTANTMIX_SOURCE = "[instantMixSource]"
     const val MADE_FOR_YOU_SOURCE = "[madeForYouSource]"
 
-    // Android Auto InstantMix constants
+    // Android Auto mix sizes
     const val MIN_TRACKS_SMALL_MIX = 20
     const val MIN_TRACKS_MEDIUM_MIX = 30
     const val MIN_TRACKS_LARGE_MIX = 40
