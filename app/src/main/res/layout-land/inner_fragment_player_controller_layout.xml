@@ -50,8 +50,9 @@
             android:insetBottom="0dp"
             app:cornerRadius="30dp"
             app:tint="?attr/colorOnPrimaryContainer"
-            tools:layout_editor_absoluteX="36dp"
-            tools:layout_editor_absoluteY="2dp" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/player_media_quality_sector_center"

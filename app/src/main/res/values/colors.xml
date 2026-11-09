@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Esquema Material 3 "content" generado desde el color del logo (#5B4BE0). -->
-    <color name="brand_seed">#5B4BE0</color>
     <color name="brand_gradient_start">#4B4FE0</color>
     <color name="brand_gradient_end">#8A3FE0</color>
     <color name="splash_background">#13121B</color>
@@ -78,47 +77,15 @@
     <!-- #000000 is all we need -->
     <color name="md_theme_amoled_surface_override">#000000</color>
 
-    <color name="md_theme_amoled_primary">#C5C0FF</color>
-    <color name="md_theme_amoled_onPrimary">#2600A1</color>
-    <color name="md_theme_amoled_primaryContainer">#5B4BE0</color>
-    <color name="md_theme_amoled_onPrimaryContainer">#E2DDFF</color>
-    <color name="md_theme_amoled_secondary">#C5C0FF</color>
-    <color name="md_theme_amoled_onSecondary">#2D2864</color>
-    <color name="md_theme_amoled_secondaryContainer">#443F7C</color>
-    <color name="md_theme_amoled_onSecondaryContainer">#B3AEF3</color>
-    <color name="md_theme_amoled_tertiary">#FFABF2</color>
-    <color name="md_theme_amoled_onTertiary">#5B005A</color>
-    <color name="md_theme_amoled_tertiaryContainer">#A530A0</color>
-    <color name="md_theme_amoled_onTertiaryContainer">#FFD5F4</color>
-    <color name="md_theme_amoled_error">#FFB4AB</color>
-    <color name="md_theme_amoled_errorContainer">#93000A</color>
-    <color name="md_theme_amoled_onError">#690005</color>
-    <color name="md_theme_amoled_onErrorContainer">#FFDAD6</color>
-    <color name="md_theme_amoled_background">#000000</color>
-    <color name="md_theme_amoled_onBackground">#E5E0ED</color>
-    <color name="md_theme_amoled_surface">#000000</color>
-    <color name="md_theme_amoled_onSurface">#E5E0ED</color>
     <color name="md_theme_amoled_surfaceVariant">#1A1A1A</color>
-    <color name="md_theme_amoled_onSurfaceVariant">#C8C4D7</color>
     <color name="md_theme_amoled_outline">#49454F</color>
-    <color name="md_theme_amoled_inverseSurface">#E6E1E5</color>
-    <color name="md_theme_amoled_inverseOnSurface">#313033</color>
-    <color name="md_theme_amoled_primaryInverse">#6750A4</color>
 
-    <color name="gradientTitleColor">#FFFFFF</color>
-    <color name="gradientSubtitleColor">#BFBFBF</color>
     <color name="titleTextColor">#1C1B23</color>
-    <color name="subtitleTextColor">#474555</color>
     <color name="deleteIconColor">#E53935</color>
     <color name="dividerColor">#C8C4D7</color>
     <color name="white">#FFFFFF</color>
-    <color name="gray">#808080</color>
 
-    <color name="lyricsTextColor">#252525</color>
-    <color name="shadowsLyricsTextColor">#B4B4B4</color>
 
-    <color name="searchPlaceholderColor">#303030</color>
-    <color name="searchColor">#252525</color>
 
     <color name="navigation_bar_scrim_light">#63FFFFFF</color>
 

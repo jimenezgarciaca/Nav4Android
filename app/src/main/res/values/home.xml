@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Estilos del inicio al estilo Spotify (fase 5). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="NewApi">
     <!-- Alto de una fila de accesos rápidos: 56dp de tarjeta y 4dp de margen arriba y abajo. -->
     <dimen name="home_quick_access_row_height">64dp</dimen>
 
