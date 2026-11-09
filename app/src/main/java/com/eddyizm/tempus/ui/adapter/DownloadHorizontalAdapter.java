@@ -520,8 +520,9 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
             if (filteredSongs.isEmpty()) return false;
 
             bundle.putParcelableArrayList(Constants.DOWNLOAD_GROUP, new ArrayList<>(filteredSongs));
-            bundle.putString(Constants.DOWNLOAD_GROUP_TITLE, item.downloadedItemTitleTextView.getText().toString());
-            bundle.putString(Constants.DOWNLOAD_GROUP_SUBTITLE, item.downloadedItemSubtitleTextView.getText().toString());
+            // "item" aquí es la canción pulsada; los textos son de la vista (campo del ViewHolder).
+            bundle.putString(Constants.DOWNLOAD_GROUP_TITLE, ViewHolder.this.item.downloadedItemTitleTextView.getText().toString());
+            bundle.putString(Constants.DOWNLOAD_GROUP_SUBTITLE, ViewHolder.this.item.downloadedItemSubtitleTextView.getText().toString());
             click.onDownloadGroupLongClick(bundle);
 
             return true;
