@@ -255,6 +255,8 @@ public class MappingUtil {
     }
 
     public static MediaItem mapDownload(Child media) {
+        // Una vez: getDownloadUri lee la tabla.
+        Uri downloadUri = Preferences.preferTranscodedDownload() ? MusicUtil.getTranscodedDownloadUri(media.getId()) : MusicUtil.getDownloadUri(media.getId());
 
         Bundle bundle = new Bundle();
         bundle.putInt("samplingRate", media.getSamplingRate() != null ? media.getSamplingRate() : 0);
@@ -278,11 +280,11 @@ public class MappingUtil {
                 .setRequestMetadata(
                         new MediaItem.RequestMetadata.Builder()
                                 .setExtras(bundle)
-                                .setMediaUri(Preferences.preferTranscodedDownload() ? MusicUtil.getTranscodedDownloadUri(media.getId()) : MusicUtil.getDownloadUri(media.getId()))
+                                .setMediaUri(downloadUri)
                                 .build()
                 )
                 .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
-                .setUri(Preferences.preferTranscodedDownload() ? MusicUtil.getTranscodedDownloadUri(media.getId()) : MusicUtil.getDownloadUri(media.getId()))
+                .setUri(downloadUri)
                 .build();
     }
 
@@ -469,7 +471,9 @@ public class MappingUtil {
     private static Uri getUri(Child media) {
         String localUri = getDownloadUris().get(media.getId());
         if (localUri != null) {
-            return Uri.parse(localUri);
+            Uri local = Uri.parse(localUri);
+            // Un fichero de la carpeta propia borrado fuera de la app: mejor por streaming que no sonar.
+            if (!ExternalAudioReader.isKnownMissing(local)) return local;
         }
 
         // Legacy check for external directory, i think this was broken/buggy
@@ -480,12 +484,6 @@ public class MappingUtil {
 
         // Fallback to streaming
         return MusicUtil.getStreamUri(media.getId());
-    }
-
-
-    private static Uri getDownloadUri(String id) {
-        Download download = new DownloadRepository().getDownload(id);
-        return download != null && !download.getDownloadUri().isEmpty() ? Uri.parse(download.getDownloadUri()) : MusicUtil.getDownloadUri(id);
     }
 
     public static void observeExternalAudioRefresh(LifecycleOwner owner, Runnable onRefresh) {

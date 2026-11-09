@@ -20,12 +20,12 @@ import com.eddyizm.tempus.util.DownloadUtil;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @UnstableApi
 public class DownloaderService extends androidx.media3.exoplayer.offline.DownloadService {
-
-    private static final int JOB_ID = 1;
 
     // Foreground service notification — managed by Media3, must stay ID 1
     private static final int FOREGROUND_NOTIFICATION_ID = 1;
@@ -43,6 +43,9 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
     // Cache: mediaId → track title, populated lazily in TerminalStateNotificationHelper
     private static final ConcurrentHashMap<String, String> trackTitlesCache = new ConcurrentHashMap<>();
 
+    // Los avisos de Media3 llegan en el hilo principal: la consulta del título va aparte.
+    private static final ExecutorService TITLE_LOOKUP = Executors.newSingleThreadExecutor();
+
     public DownloaderService() {
         super(
                 FOREGROUND_NOTIFICATION_ID,
@@ -56,6 +59,8 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
     @NonNull
     @Override
     protected DownloadManager getDownloadManager() {
+        // Media3 lo pide una sola vez por proceso: es el arranque de las descargas.
+        DownloadProgressState.getInstance().clearStaleNotification(this);
         DownloadManager downloadManager = DownloadUtil.getDownloadManager(this);
         downloadManager.addListener(new TerminalStateNotificationHelper(this));
         return downloadManager;
@@ -285,17 +290,18 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
          * it in {@link DownloaderService#trackTitlesCache} so the progress notification
          * can display which track is currently being downloaded
          *
-         * <p>Called on the Media3 listener thread (background), so blocking DB lookups
-         * via {@link DownloaderManager#getDownloadNotificationMessage} are acceptable.
+         * <p>Media3 calls its listeners on the main thread, so the table lookup runs on
+         * TITLE_LOOKUP; the next notification refresh picks the title up.
          */
         private void primeTrackTitle(Download download) {
             String id = download.request.id;
-            if (!DownloaderService.trackTitlesCache.containsKey(id)) {
+            if (DownloaderService.trackTitlesCache.containsKey(id)) return;
+            TITLE_LOOKUP.execute(() -> {
                 String title = DownloaderManager.getDownloadNotificationMessage(id);
                 if (title != null) {
-                    DownloaderService.trackTitlesCache.put(id, title);
+                    DownloaderService.trackTitlesCache.putIfAbsent(id, title);
                 }
-            }
+            });
         }
 
         private void postFinalNotification() {

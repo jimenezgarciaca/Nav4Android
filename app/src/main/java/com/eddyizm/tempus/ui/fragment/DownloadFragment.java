@@ -29,7 +29,7 @@ import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.DownloadHorizontalAdapter;
 import com.eddyizm.tempus.util.Constants;
-import com.eddyizm.tempus.util.ExternalAudioReader;
+import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.DownloadViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -60,6 +60,9 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     private MaterialToolbar materialToolbar;
+
+    private List<Child> downloadedSongs;
+    private OnBackPressedCallback backCallback;
 
     @Nullable
     @Override
@@ -114,33 +117,54 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
     private void initDownloadedView() {
         bind.downloadedRecyclerView.setHasFixedSize(true);
+        bind.downloadedRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         downloadHorizontalAdapter = new DownloadHorizontalAdapter(this);
         bind.downloadedRecyclerView.setAdapter(downloadHorizontalAdapter);
         bind.downloadFastScrollbar.setViewsToUse(R.layout.layout_fast_scrollbar, R.id.fastscroller_bubble, R.id.fastscroller_handle);
         bind.downloadFastScrollbar.setRecyclerView(bind.downloadedRecyclerView);
 
-        downloadViewModel.getDownloadedTracks(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
-            if (songs != null) {
-                if (songs.isEmpty()) {
-                    if (bind != null) {
-                        bind.emptyDownloadLayout.setVisibility(View.VISIBLE);
-                        bind.downloadDownloadedSector.setVisibility(View.GONE);
-                        bind.downloadedGroupByImageView.setVisibility(View.GONE);
-                        bind.downloadFastScrollbar.setVisibility(View.GONE);
-                    }
+        // Un solo callback, activo solo con más de un nivel: antes cada cambio de la tabla añadía
+        // otro, y le quitaban el "atrás" a la navegación y al reproductor desplegado.
+        backCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (activity.isBottomSheetExpanded()) {
+                    activity.collapseBottomSheetDelayed();
                 } else {
-                    if (bind != null) {
-                        bind.emptyDownloadLayout.setVisibility(View.GONE);
-                        bind.downloadDownloadedSector.setVisibility(View.VISIBLE);
-                        bind.downloadedGroupByImageView.setVisibility(View.VISIBLE);
-
-                        finishDownloadView(songs);
-                    }
+                    downloadViewModel.popViewStack();
                 }
-
-                if (bind != null) bind.loadingProgressBar.setVisibility(View.GONE);
             }
+        };
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), backCallback);
+
+        downloadViewModel.getDownloadedTracks(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
+            if (songs == null || bind == null) return;
+
+            downloadedSongs = songs;
+            if (songs.isEmpty()) {
+                bind.emptyDownloadLayout.setVisibility(View.VISIBLE);
+                bind.downloadDownloadedSector.setVisibility(View.GONE);
+                bind.downloadedGroupByImageView.setVisibility(View.GONE);
+                bind.downloadFastScrollbar.setVisibility(View.GONE);
+            } else {
+                bind.emptyDownloadLayout.setVisibility(View.GONE);
+                bind.downloadDownloadedSector.setVisibility(View.VISIBLE);
+                bind.downloadedGroupByImageView.setVisibility(View.VISIBLE);
+
+                showLevel(downloadViewModel.getViewStack().getValue());
+            }
+
+            bind.loadingProgressBar.setVisibility(View.GONE);
+        });
+
+        // Se observa una vez; antes se añadía un observador nuevo con cada cambio de la tabla.
+        downloadViewModel.getViewStack().observe(getViewLifecycleOwner(), stack -> {
+            if (bind == null || stack == null) return;
+
+            backCallback.setEnabled(stack.size() > 1);
+            showLevel(stack);
+            bind.downloadedRecyclerView.scrollToPosition(0);
         });
 
         downloadViewModel.getRefreshResult().observe(getViewLifecycleOwner(), count -> {
@@ -164,41 +188,31 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         bind.downloadedGroupByImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.download_popup_menu));
         bind.downloadedGoBackImageView.setOnClickListener(view -> downloadViewModel.popViewStack());
         bind.downloadedRefreshImageView.setOnClickListener(view -> downloadViewModel.refreshExternalDownloads());
+        setupShuffleButton();
     }
 
-    private void finishDownloadView(List<Child> songs) {
-        downloadViewModel.getViewStack().observe(getViewLifecycleOwner(), stack -> {
-            bind.downloadedRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+    private void showLevel(@Nullable List<DownloadStack> stack) {
+        if (bind == null || stack == null || stack.isEmpty() || downloadedSongs == null || downloadedSongs.isEmpty()) {
+            return;
+        }
 
-            DownloadStack lastLevel = stack.get(stack.size() - 1);
+        DownloadStack lastLevel = stack.get(stack.size() - 1);
 
-            switch (lastLevel.getId()) {
-                case Constants.DOWNLOAD_TYPE_TRACK:
-                    downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), songs);
-                    break;
-                case Constants.DOWNLOAD_TYPE_ALBUM:
-                    downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), songs);
-                    break;
-                case Constants.DOWNLOAD_TYPE_ARTIST:
-                    downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_ALBUM, lastLevel.getId(), lastLevel.getView(), songs);
-                    break;
-                case Constants.DOWNLOAD_TYPE_GENRE:
-                    downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), songs);
-                    break;
-                case Constants.DOWNLOAD_TYPE_YEAR:
-                    downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), songs);
-                    break;
-                case Constants.DOWNLOAD_TYPE_PLAYLIST:
-                    downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), songs);
-                    break;
-            }
+        switch (lastLevel.getId()) {
+            case Constants.DOWNLOAD_TYPE_TRACK:
+            case Constants.DOWNLOAD_TYPE_ALBUM:
+            case Constants.DOWNLOAD_TYPE_GENRE:
+            case Constants.DOWNLOAD_TYPE_YEAR:
+            case Constants.DOWNLOAD_TYPE_PLAYLIST:
+                downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
+                break;
+            case Constants.DOWNLOAD_TYPE_ARTIST:
+                downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_ALBUM, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
+                break;
+        }
 
-            bind.downloadFastScrollbar.setVisibility(downloadHorizontalAdapter.getItemCount() > 1 ? View.VISIBLE : View.GONE);
-            bind.downloadedGoBackImageView.setVisibility(stack.size() > 1 ? View.VISIBLE : View.GONE);
-
-            setupBackPressing(stack.size());
-            setupShuffleButton();
-        });
+        bind.downloadFastScrollbar.setVisibility(downloadHorizontalAdapter.getItemCount() > 1 ? View.VISIBLE : View.GONE);
+        bind.downloadedGoBackImageView.setVisibility(stack.size() > 1 ? View.VISIBLE : View.GONE);
     }
 
     private void setupShuffleButton() {
@@ -209,21 +223,6 @@ public class DownloadFragment extends Fragment implements ClickCallback {
                 Collections.shuffle(songs);
                 MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
                 activity.setBottomSheetInPeek(true);
-            }
-        });
-    }
-
-    private void setupBackPressing(int stackSize) {
-        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (stackSize > 1) {
-                    downloadViewModel.popViewStack();
-                } else {
-                    activity.navController.navigateUp();
-                }
-
-                remove();
             }
         });
     }
@@ -326,16 +325,12 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_CODE_PICK_DIRECTORY && resultCode == Activity.RESULT_OK) {
+        if (requestCode == REQUEST_CODE_PICK_DIRECTORY && resultCode == Activity.RESULT_OK && data != null) {
             Uri uri = data.getData();
             if (uri != null) {
-                requireContext().getContentResolver().takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                );
-                Preferences.setDownloadDirectoryUri(uri.toString());
-                ExternalAudioReader.refreshCache();
-                Toast.makeText(requireContext(), "Download directory set", Toast.LENGTH_SHORT).show();
+                // La misma ruta que Ajustes, para que ambos dejen el mismo modo.
+                DownloadUtil.useDownloadDirectory(requireContext(), uri);
+                Toast.makeText(requireContext(), R.string.settings_download_folder_set, Toast.LENGTH_SHORT).show();
             }
         }
     }

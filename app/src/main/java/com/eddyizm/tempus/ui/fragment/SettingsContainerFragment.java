@@ -32,7 +32,7 @@ import com.eddyizm.tempus.service.DownloaderService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.DeleteDownloadStorageDialog;
 import com.eddyizm.tempus.ui.dialog.DownloadStorageDialog;
-import com.eddyizm.tempus.util.ExternalAudioReader;
+import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.UIUtil;
 
@@ -59,10 +59,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                     if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
                     Uri uri = result.getData().getData();
                     if (uri == null) return;
-                    requireContext().getContentResolver().takePersistableUriPermission(
-                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                    Preferences.setDownloadDirectoryUri(uri.toString());
-                    ExternalAudioReader.refreshCache();
+                    DownloadUtil.useDownloadDirectory(requireContext(), uri);
                     Toast.makeText(requireContext(), R.string.settings_download_folder_set, Toast.LENGTH_SHORT).show();
                     updateStorage();
                 });
@@ -148,9 +145,11 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             if (newValue instanceof Boolean) {
                 boolean enabled = (Boolean) newValue;
                 Preferences.setDownloadWifiOnly(enabled);
-                Requirements requirements = enabled
-                        ? new Requirements(Requirements.NETWORK_UNMETERED)
-                        : new Requirements(0);
+                // Sin Wi-Fi obligatorio sigue haciendo falta red: con Requirements(0) las descargas
+                // arrancaban sin conexión, fallaban y se borraban sus filas.
+                Requirements requirements = new Requirements(enabled
+                        ? Requirements.NETWORK_UNMETERED
+                        : Requirements.NETWORK);
                 DownloadService.sendSetRequirements(requireContext(), DownloaderService.class, requirements, false);
             }
             return true;
@@ -161,7 +160,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         Preference storage = findPreference("download_storage");
         if (storage != null) {
             storage.setOnPreferenceClickListener(preference -> {
-                DownloadStorageDialog dialog = new DownloadStorageDialog(new DialogClickCallback() {
+                DownloadStorageDialog dialog = DownloadStorageDialog.newInstance(new DialogClickCallback() {
                     @Override
                     public void onPositiveClick() {
                         updateStorage();
@@ -186,9 +185,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         if (directory != null) {
             directory.setOnPreferenceClickListener(preference -> {
                 if (Preferences.getDownloadDirectoryUri() != null) {
-                    Preferences.setDownloadDirectoryUri(null);
-                    Preferences.setDownloadStoragePreference(0);
-                    ExternalAudioReader.refreshCache();
+                    DownloadUtil.clearDownloadDirectory();
                     Toast.makeText(requireContext(), R.string.settings_download_folder_cleared, Toast.LENGTH_SHORT).show();
                     updateStorage();
                 } else {
