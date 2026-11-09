@@ -40,7 +40,8 @@
                     android:layout_height="wrap_content"
                     android:text="@string/home_sync_starred_title"
                     android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/inter_semi_bold"
+        android:textFontWeight="600"
                     app:layout_constraintEnd_toStartOf="@id/vertical_guideline"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -132,7 +133,8 @@
                     android:layout_height="wrap_content"
                     android:text="@string/home_sync_starred_albums_title"
                     android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/inter_semi_bold"
+        android:textFontWeight="600"
                     app:layout_constraintEnd_toStartOf="@id/vertical_guideline_albums"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -224,7 +226,8 @@
                     android:layout_height="wrap_content"
                     android:text="@string/home_sync_starred_artists_title"
                     android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textFontWeight="600"
+                    android:fontFamily="@font/inter_semi_bold"
+        android:textFontWeight="600"
                     app:layout_constraintEnd_toStartOf="@id/vertical_guideline_artists"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
