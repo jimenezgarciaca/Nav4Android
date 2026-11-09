@@ -88,7 +88,6 @@ fun PlayerQueueList(
             }
         }
     }
-    val showRating = Preferences.showItemRating()
 
     if (items.isEmpty()) {
         Box(
@@ -164,7 +163,6 @@ fun PlayerQueueList(
                         dragHandleModifier = handleModifier,
                         itemContainerColor = itemContainerColor,
                         cornerRadius = cornerRadius,
-                        showRating = showRating,
                         downloadedIds = downloadedIds,
                         externalRefreshTrigger = externalRefreshTrigger,
                         onClick = onTrackClick,

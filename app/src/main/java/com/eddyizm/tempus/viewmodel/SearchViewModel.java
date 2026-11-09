@@ -9,7 +9,6 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.eddyizm.tempus.model.RecentSearch;
 import com.eddyizm.tempus.repository.SearchingRepository;
-import com.eddyizm.tempus.subsonic.models.SearchResult2;
 import com.eddyizm.tempus.subsonic.models.SearchResult3;
 import com.eddyizm.tempus.ui.fragment.SearchFragment;
 
@@ -19,8 +18,6 @@ import java.util.List;
 public class SearchViewModel extends AndroidViewModel {
     private static final String TAG = "SearchViewModel";
 
-    private String query = "";
-
     private final SearchingRepository searchingRepository;
 
     public SearchViewModel(@NonNull Application application) {
@@ -29,20 +26,10 @@ public class SearchViewModel extends AndroidViewModel {
         searchingRepository = new SearchingRepository();
     }
 
-    public String getQuery() {
-        return query;
-    }
-
     public void setQuery(String query) {
-        this.query = query;
-
         if (!query.isEmpty()) {
             insertNewSearch(query);
         }
-    }
-
-    public LiveData<SearchResult2> search2(String title) {
-        return searchingRepository.search2(title);
     }
 
     @UnstableApi

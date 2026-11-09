@@ -14,8 +14,6 @@ public class HomePager extends FragmentStateAdapter {
     private static final String TAG = "HomePager";
 
     private final List<Fragment> fragments = new ArrayList<>();
-    private final List<String> titles = new ArrayList<>();
-    private final List<Integer> icons = new ArrayList<>();
 
     public HomePager(@NonNull Fragment fragment) {
         super(fragment);
@@ -32,17 +30,7 @@ public class HomePager extends FragmentStateAdapter {
         return fragments.size();
     }
 
-    public void addFragment(Fragment fragment, String title, int drawable) {
+    public void addFragment(Fragment fragment) {
         fragments.add(fragment);
-        titles.add(title);
-        icons.add(drawable);
-    }
-
-    public String getPageTitle(int position) {
-        return titles.get(position);
-    }
-
-    public Integer getPageIcon(int position) {
-        return icons.get(position);
     }
 }

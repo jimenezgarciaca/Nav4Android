@@ -41,103 +41,17 @@
             app:destination="@id/loginFragment"
             app:popUpTo="@id/homeFragment"
             app:popUpToInclusive="true" />
-        <action
-            android:id="@+id/action_homeFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_settingsFragment"
-            app:destination="@id/settingsFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_artistListPageFragment"
-            app:destination="@id/artistListPageFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_searchFragment"
-            app:destination="@id/searchFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_playlistCatalogueFragment"
-            app:destination="@id/playlistCatalogueFragment" />
     </fragment>
     <fragment
         android:id="@+id/libraryFragment"
         android:name="com.eddyizm.tempus.ui.fragment.LibraryFragment"
         android:label="LibraryFragment"
-        tools:layout="@layout/fragment_library">
-        <action
-            android:id="@+id/action_libraryFragment_to_artistCatalogueFragment"
-            app:destination="@id/artistCatalogueFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_albumCatalogueFragment"
-            app:destination="@id/albumCatalogueFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_genreCatalogueFragment"
-            app:destination="@id/genreCatalogueFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_playlistCatalogueFragment"
-            app:destination="@id/playlistCatalogueFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_settingsFragment"
-            app:destination="@id/settingsFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_searchFragment"
-            app:destination="@id/searchFragment" />
-        <action
-            android:id="@+id/action_libraryFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_library" />
     <fragment
         android:id="@+id/downloadFragment"
         android:name="com.eddyizm.tempus.ui.fragment.DownloadFragment"
         android:label="DownloadFragment"
-        tools:layout="@layout/fragment_download">
-        <action
-            android:id="@+id/action_downloadFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-        <action
-            android:id="@+id/action_downloadFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
-        <action
-            android:id="@+id/action_downloadFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
-        <action
-            android:id="@+id/action_downloadFragment_to_artistListPageFragment"
-            app:destination="@id/artistListPageFragment" />
-        <action
-            android:id="@+id/action_downloadFragment_to_settingsFragment"
-            app:destination="@id/settingsFragment" />
-        <action
-            android:id="@+id/action_downloadFragment_to_searchFragment"
-            app:destination="@id/searchFragment" />
-        <action
-            android:id="@+id/action_downloadFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
-        <action
-            android:id="@+id/action_downloadFragment_to_playlistCatalogueFragment"
-            app:destination="@id/playlistCatalogueFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_download" />
     <fragment
         android:id="@+id/settingsFragment"
         android:name="com.eddyizm.tempus.ui.fragment.SettingsFragment"
@@ -153,64 +67,32 @@
         android:id="@+id/searchFragment"
         android:name="com.eddyizm.tempus.ui.fragment.SearchFragment"
         android:label="SearchFragment"
-        tools:layout="@layout/fragment_search">
-        <action
-            android:id="@+id/action_searchFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
-        <action
-            android:id="@+id/action_searchFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
-        <action
-            android:id="@+id/action_searchFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_search" />
     <fragment
         android:id="@+id/filterFragment"
         android:name="com.eddyizm.tempus.ui.fragment.FilterFragment"
         android:label="FilterFragment"
-        tools:layout="@layout/fragment_filter">
-        <action
-            android:id="@+id/action_filterFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_filter" />
     <fragment
         android:id="@+id/artistCatalogueFragment"
         android:name="com.eddyizm.tempus.ui.fragment.ArtistCatalogueFragment"
         android:label="ArtistCatalogueFragment"
-        tools:layout="@layout/fragment_artist_catalogue">
-        <action
-            android:id="@+id/action_artistCatalogueFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_artist_catalogue" />
     <fragment
         android:id="@+id/albumCatalogueFragment"
         android:name="com.eddyizm.tempus.ui.fragment.AlbumCatalogueFragment"
         android:label="AlbumCatalogueFragment"
-        tools:layout="@layout/fragment_album_catalogue">
-        <action
-            android:id="@+id/action_albumCatalogueFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_album_catalogue" />
     <fragment
         android:id="@+id/genreCatalogueFragment"
         android:name="com.eddyizm.tempus.ui.fragment.GenreCatalogueFragment"
         android:label="GenreCatalogueFragment"
-        tools:layout="@layout/fragment_genre_catalogue">
-        <action
-            android:id="@+id/action_genreCatalogueFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-        <action
-            android:id="@+id/action_genreCatalogueFragment_to_filterFragment"
-            app:destination="@id/filterFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_genre_catalogue" />
     <fragment
         android:id="@+id/playlistCatalogueFragment"
         android:name="com.eddyizm.tempus.ui.fragment.PlaylistCatalogueFragment"
         android:label="PlaylistCatalogueFragment"
         tools:layout="@layout/fragment_playlist_catalogue">
-        <action
-            android:id="@+id/action_playlistCatalogueFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
         <argument
             android:name="playlist_all"
             app:argType="string"
@@ -221,23 +103,12 @@
         android:id="@+id/artistPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.ArtistPageFragment"
         android:label="ArtistPageFragment"
-        tools:layout="@layout/fragment_artist_page">
-        <action
-            android:id="@+id/action_artistPageFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
-        <action
-            android:id="@+id/action_artistPageFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_artist_page" />
     <fragment
         android:id="@+id/albumPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.AlbumPageFragment"
         android:label="AlbumPageFragment"
-        tools:layout="@layout/fragment_album_page">
-        <action
-            android:id="@+id/action_albumPageFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_album_page" />
     <fragment
         android:id="@+id/songListPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.SongListPageFragment"
@@ -247,23 +118,12 @@
         android:id="@+id/albumListPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.AlbumListPageFragment"
         android:label="AlbumListPageFragment"
-        tools:layout="@layout/fragment_album_list_page">
-        <action
-            android:id="@+id/action_albumListPageFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_album_list_page" />
     <fragment
         android:id="@+id/artistListPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.ArtistListPageFragment"
         android:label="ArtistListPageFragment"
-        tools:layout="@layout/fragment_artist_list_page">
-        <action
-            android:id="@+id/action_artistListPageFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
-        <action
-            android:id="@+id/action_artistListPageFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
-    </fragment>
+        tools:layout="@layout/fragment_artist_list_page" />
     <fragment
         android:id="@+id/playlistPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.PlaylistPageFragment"
@@ -274,12 +134,6 @@
         android:name="com.eddyizm.tempus.ui.fragment.PlaylistEditorFragment"
         android:label="PlaylistEditorFragment"
         tools:layout="@layout/fragment_playlist_editor" />
-    <fragment
-        android:id="@+id/playerControllerFragment"
-        android:name="com.eddyizm.tempus.ui.fragment.PlayerControllerFragment"
-        android:label="PlayerControllerFragment"
-        tools:layout="@layout/inner_fragment_player_controller">
-    </fragment>
     <dialog
         android:id="@+id/songBottomSheetDialog"
         android:name="com.eddyizm.tempus.ui.fragment.bottomsheetdialog.SongBottomSheetDialog"

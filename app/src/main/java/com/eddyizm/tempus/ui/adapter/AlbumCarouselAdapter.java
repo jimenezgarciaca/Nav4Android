@@ -84,14 +84,18 @@ public class AlbumCarouselAdapter extends RecyclerView.Adapter<AlbumCarouselAdap
             this.item = item;
 
             itemView.setOnClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return;
                 Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(getBindingAdapterPosition()).strippedForNav());
+                bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(position).strippedForNav());
                 click.onAlbumClick(bundle);
             });
 
             itemView.setOnLongClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return true;
                 Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(getBindingAdapterPosition()).strippedForNav());
+                bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(position).strippedForNav());
                 click.onAlbumLongClick(bundle);
                 return true;
             });

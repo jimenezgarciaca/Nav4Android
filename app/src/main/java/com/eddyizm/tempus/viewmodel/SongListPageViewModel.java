@@ -12,7 +12,6 @@ import androidx.lifecycle.Observer;
 
 import com.eddyizm.tempus.repository.ArtistRepository;
 import com.eddyizm.tempus.repository.SongRepository;
-import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Genre;
@@ -29,7 +28,6 @@ public class SongListPageViewModel extends AndroidViewModel {
     public String toolbarTitle;
     public Genre genre;
     public ArtistID3 artist;
-    public AlbumID3 album;
 
     private MutableLiveData<List<Child>> songList;
 

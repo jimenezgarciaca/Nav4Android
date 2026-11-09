@@ -18,10 +18,7 @@ import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.fragment.pager.HomePager;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Preferences;
-import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.tabs.TabLayoutMediator;
 
 import java.util.Objects;
 
@@ -34,8 +31,6 @@ public class HomeFragment extends Fragment {
     private NavigationController navigationController;
 
     private MaterialToolbar materialToolbar;
-    private AppBarLayout appBarLayout;
-    private TabLayout tabLayout;
 
     @Nullable
     @Override
@@ -69,23 +64,16 @@ public class HomeFragment extends Fragment {
     }
 
     private void initAppBar() {
-        appBarLayout = bind.getRoot().findViewById(R.id.toolbar_fragment);
         materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
         activity.setSupportActionBar(materialToolbar);
         navigationController.setHamburgerMenuForLandscape(activity, materialToolbar);
 
         Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
-
-        tabLayout = new TabLayout(requireContext());
-        tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
-        tabLayout.setTabMode(TabLayout.MODE_FIXED);
-
-        appBarLayout.addView(tabLayout);
     }
 
     // Inicio y Radios son dos destinos de la barra inferior con esta misma página: cada uno
-    // muestra solo su contenido, sin pestañas.
+    // muestra solo su contenido, en una única página y sin pestañas.
     private boolean isRadioSection() {
         return getArguments() != null
                 && Constants.HOME_SECTION_RADIO.equals(getArguments().getString(Constants.HOME_SECTION));
@@ -95,23 +83,13 @@ public class HomeFragment extends Fragment {
         HomePager pager = new HomePager(this);
 
         if (isRadioSection()) {
-            pager.addFragment(new HomeTabRadioFragment(), getString(R.string.home_section_radio), R.drawable.ic_radio);
+            pager.addFragment(new HomeTabRadioFragment());
         } else {
-            pager.addFragment(new HomeTabMusicFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
+            pager.addFragment(new HomeTabMusicFragment());
         }
 
         bind.homeViewPager.setAdapter(pager);
-        bind.homeViewPager.setOffscreenPageLimit(3);
         bind.homeViewPager.setUserInputEnabled(false);
-
-        new TabLayoutMediator(tabLayout, bind.homeViewPager,
-                (tab, position) -> {
-                    tab.setText(pager.getPageTitle(position));
-                    // tab.setIcon(pager.getPageIcon(position));
-                }
-        ).attach();
-
-        tabLayout.setVisibility(View.GONE);
 
         bind.homeViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override

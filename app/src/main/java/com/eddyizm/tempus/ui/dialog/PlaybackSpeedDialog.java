@@ -29,14 +29,16 @@ public class PlaybackSpeedDialog extends DialogFragment {
     private static final float PITCH_STEP_SIZE = 0.05f;
     private static final float DEFAULT_PITCH = 1.0f;
 
-    public interface PlaybackSpeedListener {
-        void onSpeedSelected(float speed);
-    }
+    // La velocidad elegida se entrega como resultado del FragmentManager y no a un oyente
+    // guardado en el diálogo, que se perdería si Android lo recrea al girar la pantalla.
+    public static final String RESULT_KEY = "playback_speed_dialog_result";
+    public static final String RESULT_SPEED = "speed";
 
-    private PlaybackSpeedListener listener;
-
-    public void setPlaybackSpeedListener(PlaybackSpeedListener listener) {
-        this.listener = listener;
+    private void notifySpeedSelected(float speed) {
+        if (!isAdded()) return;
+        Bundle result = new Bundle();
+        result.putFloat(RESULT_SPEED, speed);
+        getParentFragmentManager().setFragmentResult(RESULT_KEY, result);
     }
 
     @NonNull
@@ -112,9 +114,7 @@ public class PlaybackSpeedDialog extends DialogFragment {
 
             playbackSpeedSlider.setValue(getSliderValue(speed, MIN_SPEED, MAX_SPEED));
             Preferences.setPlaybackSpeed(speed);
-            if (listener != null) {
-                listener.onSpeedSelected(speed);
-            }
+            notifySpeedSelected(speed);
         });
 
         playbackSpeedDecreaseButton.setOnClickListener(v -> updateSpeed(
@@ -147,12 +147,10 @@ public class PlaybackSpeedDialog extends DialogFragment {
             if (isResetting[0]) {
                 return;
             }
-            if (listener != null) {
-                listener.onSpeedSelected(normalizeSpeed(getPlaybackValue(
+            notifySpeedSelected(normalizeSpeed(getPlaybackValue(
                         playbackSpeedSlider.getValue(),
                         MIN_SPEED,
                         MAX_SPEED)));
-            }
         });
 
         playbackSpeedManualPitchSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -171,12 +169,10 @@ public class PlaybackSpeedDialog extends DialogFragment {
             if (isResetting[0]) {
                 return;
             }
-            if (listener != null) {
-                listener.onSpeedSelected(normalizeSpeed(getPlaybackValue(
+            notifySpeedSelected(normalizeSpeed(getPlaybackValue(
                         playbackSpeedSlider.getValue(),
                         MIN_SPEED,
                         MAX_SPEED)));
-            }
         });
 
         playbackSpeedManualPitchSlider.addOnChangeListener((slider, value, fromUser) -> {
@@ -201,12 +197,10 @@ public class PlaybackSpeedDialog extends DialogFragment {
 
             playbackSpeedManualPitchSlider.setValue(getSliderValue(pitch, MIN_PITCH, MAX_PITCH));
             Preferences.setPlaybackSpeedManualPitch(pitch);
-            if (listener != null) {
-                listener.onSpeedSelected(normalizeSpeed(getPlaybackValue(
+            notifySpeedSelected(normalizeSpeed(getPlaybackValue(
                         playbackSpeedSlider.getValue(),
                         MIN_SPEED,
                         MAX_SPEED)));
-            }
         });
 
         playbackSpeedManualPitchDecreaseButton.setOnClickListener(v -> updateManualPitch(
@@ -284,9 +278,7 @@ public class PlaybackSpeedDialog extends DialogFragment {
                         false,
                         false);
                 updateResetButtonState(resetButton[0], DEFAULT_SPEED, false, false, DEFAULT_PITCH);
-                if (listener != null) {
-                    listener.onSpeedSelected(DEFAULT_SPEED);
-                }
+                notifySpeedSelected(DEFAULT_SPEED);
             });
         });
 
@@ -345,9 +337,7 @@ public class PlaybackSpeedDialog extends DialogFragment {
         updateSpeedLabel(textView, speed);
         updateAdjustmentButtonState(decreaseButton, increaseButton, speed, MIN_SPEED, MAX_SPEED);
         Preferences.setPlaybackSpeed(speed);
-        if (listener != null) {
-            listener.onSpeedSelected(speed);
-        }
+        notifySpeedSelected(speed);
     }
 
     private void updateManualPitch(
@@ -363,12 +353,10 @@ public class PlaybackSpeedDialog extends DialogFragment {
         updatePitchLabel(textView, pitch);
         updateAdjustmentButtonState(decreaseButton, increaseButton, pitch, MIN_PITCH, MAX_PITCH);
         Preferences.setPlaybackSpeedManualPitch(pitch);
-        if (listener != null) {
-            listener.onSpeedSelected(normalizeSpeed(getPlaybackValue(
+        notifySpeedSelected(normalizeSpeed(getPlaybackValue(
                     playbackSpeedSlider.getValue(),
                     MIN_SPEED,
                     MAX_SPEED)));
-        }
     }
 
     private float normalizeSpeed(float speed) {

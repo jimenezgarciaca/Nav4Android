@@ -19,7 +19,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -41,6 +40,7 @@ import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
 import com.eddyizm.tempus.viewmodel.SongListPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -82,7 +82,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
         init(args);
         initAppBar();
-        initButtons();
         initSongListView();
         initSwipeToRefresh();
 
@@ -117,19 +116,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void init(Bundle args) {
-        if (args.getString(Constants.MEDIA_RECENTLY_PLAYED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_RECENTLY_PLAYED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_recently_played);
-            bind.pageTitleLabel.setText(R.string.song_list_page_recently_played);
-        } else if (args.getString(Constants.MEDIA_MOST_PLAYED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_MOST_PLAYED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_most_played);
-            bind.pageTitleLabel.setText(R.string.song_list_page_most_played);
-        } else if (args.getString(Constants.MEDIA_RECENTLY_ADDED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_RECENTLY_ADDED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_recently_added);
-            bind.pageTitleLabel.setText(R.string.song_list_page_recently_added);
-        } else if (args.getString(Constants.MEDIA_BY_GENRE) != null) {
+        if (args.getString(Constants.MEDIA_BY_GENRE) != null) {
             songListPageViewModel.title = Constants.MEDIA_BY_GENRE;
             songListPageViewModel.genre = args.getParcelable(Constants.GENRE_OBJECT);
             songListPageViewModel.toolbarTitle = songListPageViewModel.genre.getGenre();
@@ -159,15 +146,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             songListPageViewModel.title = Constants.MEDIA_STARRED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_starred);
             bind.pageTitleLabel.setText(R.string.song_list_page_starred);
-        } else if (args.getString(Constants.MEDIA_DOWNLOADED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_DOWNLOADED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_downloaded);
-            bind.pageTitleLabel.setText(getString(R.string.song_list_page_downloaded));
-        } else if (args.getParcelable(Constants.ALBUM_OBJECT) != null) {
-            songListPageViewModel.album = args.getParcelable(Constants.ALBUM_OBJECT);
-            songListPageViewModel.title = Constants.MEDIA_FROM_ALBUM;
-            songListPageViewModel.toolbarTitle = songListPageViewModel.album.getName();
-            bind.pageTitleLabel.setText(songListPageViewModel.album.getName());
         }
     }
 
@@ -195,20 +173,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         });
     }
 
-    private void initButtons() {
-        songListPageViewModel.getSongList().observe(getViewLifecycleOwner(), songs -> {
-            if (bind != null) {
-                setSongListPageSorter();
-
-                bind.songListShuffleImageView.setOnClickListener(v -> {
-                    Collections.shuffle(songs);
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(500, songs.size())), 0);
-                    activity.setBottomSheetInPeek(true);
-                });
-            }
-        });
-    }
-
     @SuppressLint("ClickableViewAccessibility")
     private void initSongListView() {
         bind.songListRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -218,12 +182,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         bind.songListRecyclerView.setAdapter(songHorizontalAdapter);
         setMediaBrowserListenableFuture();
         reapplyPlayback();
-        songListPageViewModel.getSongList().observe(getViewLifecycleOwner(), songs -> {
-            isLoading = false;
-            songHorizontalAdapter.setItems(songs);
-            reapplyPlayback();
-            setSongListPageSubtitle(songs);
-        });
+        songListPageViewModel.getSongList().observe(getViewLifecycleOwner(), this::showSongs);
 
         bind.songListRecyclerView.addOnScrollListener(new PaginationScrollListener((LinearLayoutManager) bind.songListRecyclerView.getLayoutManager()) {
             @Override
@@ -408,13 +367,26 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             songListPageViewModel.refreshRandom();
             return;
         }
-        LifecycleOwner lifecycleOwner = getViewLifecycleOwner();
-        songListPageViewModel.getSongList().observe(lifecycleOwner, songs -> {
-            isLoading = false;
-            songHorizontalAdapter.setItems(songs);
-            reapplyPlayback();
-            setSongListPageSubtitle(songs);
-        });
+        songListPageViewModel.getSongList().observe(getViewLifecycleOwner(), this::showSongs);
+    }
 
+    // Una sola petición de la lista por apertura (antes la pedían por separado la lista y el
+    // botón de aleatorio).
+    private void showSongs(List<Child> songs) {
+        if (bind == null) return;
+        isLoading = false;
+        songHorizontalAdapter.setItems(songs);
+        reapplyPlayback();
+        setSongListPageSubtitle(songs);
+        setSongListPageSorter();
+
+        bind.songListShuffleImageView.setOnClickListener(v -> {
+            if (songs == null || songs.isEmpty()) return;
+            // Se baraja una copia: la del viewmodel es la que muestra la página.
+            List<Child> shuffled = new ArrayList<>(songs);
+            Collections.shuffle(shuffled);
+            MediaManager.startQueue(mediaBrowserListenableFuture, shuffled.subList(0, Math.min(500, shuffled.size())), 0);
+            activity.setBottomSheetInPeek(true);
+        });
     }
 }

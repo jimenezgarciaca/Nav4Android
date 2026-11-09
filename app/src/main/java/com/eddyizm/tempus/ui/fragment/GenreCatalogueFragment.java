@@ -81,7 +81,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void init() {
-        bind.filterGenresTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_genreCatalogueFragment_to_filterFragment));
+        bind.filterGenresTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.filterFragment));
     }
 
     private void initAppBar() {

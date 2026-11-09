@@ -3,7 +3,6 @@ package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 import com.eddyizm.tempus.repository.SimilarRadio;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
@@ -20,7 +19,6 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.media3.session.SessionToken;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.eddyizm.tempus.R;
@@ -28,7 +26,6 @@ import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.service.MediaManager;
-import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog;
@@ -72,7 +69,6 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
     private AssetLinkUtil.AssetLink currentArtistLink;
 
     private boolean isFirstBatch = true;
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private static final String TAG = "SongBottomSheetDialog";
 
     @Nullable
@@ -101,22 +97,6 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         if (song != null) {
             MappingUtil.observeExternalAudioRefresh(getViewLifecycleOwner(), this::updateDownloadButtons);
         }
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (song != null) {
-            initializeMediaBrowser();
-        }
-    }
-
-    @Override
-    public void onStop() {
-        if (mediaBrowserListenableFuture != null) {
-            releaseMediaBrowser();
-        }
-        super.onStop();
     }
 
     private void init(View view) {
@@ -182,14 +162,14 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         TextView playNext = view.findViewById(R.id.play_next_text_view);
         playNext.setOnClickListener(v -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, song, true);
+            MediaManager.enqueue(activityBrowser(), song, true);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
             dismissBottomSheet();
         });
 
         TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
         addToQueue.setOnClickListener(v -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, song, false);
+            MediaManager.enqueue(activityBrowser(), song, false);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
             dismissBottomSheet();
         });
@@ -446,12 +426,10 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         });
     }
 
-    private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = new MediaBrowser.Builder(requireContext(), new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class))).buildAsync();
-    }
-
-    private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+    // Las órdenes van por el navegador de la actividad: el de la hoja se liberaba al cerrarla,
+    // antes de que MediaManager enviara lo que prepara en segundo plano, y no se reproducía nada.
+    private ListenableFuture<MediaBrowser> activityBrowser() {
+        return ((MainActivity) requireActivity()).getMediaBrowserListenableFuture();
     }
 
 }

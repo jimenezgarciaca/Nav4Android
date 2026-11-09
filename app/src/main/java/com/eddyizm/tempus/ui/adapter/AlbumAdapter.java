@@ -89,15 +89,19 @@ public class AlbumAdapter extends RecyclerView.Adapter<AlbumAdapter.ViewHolder> 
         }
 
         private void onClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(getBindingAdapterPosition()).strippedForNav());
+            bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(position).strippedForNav());
 
             click.onAlbumClick(bundle);
         }
 
         private boolean onLongClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return true;
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(getBindingAdapterPosition()).strippedForNav());
+            bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(position).strippedForNav());
 
             click.onAlbumLongClick(bundle);
 

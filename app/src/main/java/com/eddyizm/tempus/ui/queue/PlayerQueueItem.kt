@@ -76,7 +76,6 @@ fun PlayerQueueItem(
     isDragging: Boolean,
     itemContainerColor: Color,
     cornerRadius: Dp,
-    showRating: Boolean,
     onClick: (Int, Child) -> Unit,
     onRemove: (Int, QueueSongItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -109,7 +108,6 @@ fun PlayerQueueItem(
     val isStarred = remember(item.song.id, item.song.starred) {
         FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, item.song.id, item.song.starred != null)
     }
-    val rating = item.song.userRating ?: 0
 
     val durationStr = remember(item.song.duration) {
         MusicUtil.getReadableDurationString(item.song.duration, false)
@@ -254,7 +252,7 @@ fun PlayerQueueItem(
                         )
                     }
 
-                    // Metadata badges (Favorite, Rating, Download)
+                    // Metadata badges (Favorite, Download)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -266,20 +264,6 @@ fun PlayerQueueItem(
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = textAlpha),
                                 modifier = Modifier.size(16.dp)
                             )
-                        }
-
-                        if (showRating && rating > 0) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                                repeat(5) { starIndex ->
-                                    val isFilled = rating > starIndex
-                                    Icon(
-                                        painter = painterResource(if (isFilled) R.drawable.ic_star else R.drawable.ic_star_outlined),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = textAlpha),
-                                        modifier = Modifier.size(8.dp)
-                                    )
-                                }
-                            }
                         }
 
                         if (isDownloaded) {

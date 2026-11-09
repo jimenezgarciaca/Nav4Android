@@ -15,14 +15,6 @@ public class SleepTimerDialog extends DialogFragment {
 
     private static final String TAG = "SleepTimerDialog";
 
-    public interface SleepTimerListener {
-        void onTimerSet(int minutes);
-        void onTimerCancelled();
-
-        /** Called when the user picks "End of track" (stop after current song). */
-        default void onEndOfTrackSet() {}
-    }
-
     // Sentinel values — must not collide with real minute counts.
     private static final int END_OF_TRACK = -2;
     private static final int CUSTOM       = -1;
@@ -33,11 +25,9 @@ public class SleepTimerDialog extends DialogFragment {
      */
     private static final int[] MINUTE_VALUES = {5, 10, 15, 20, 30, 45, 60, END_OF_TRACK, CUSTOM};
 
-    private SleepTimerListener listener;
-
-    public void setSleepTimerListener(SleepTimerListener listener) {
-        this.listener = listener;
-    }
+    // El diálogo actúa directamente sobre SleepTimerManager en vez de avisar a un oyente: así
+    // sigue funcionando si Android lo recrea al girar la pantalla. El reproductor refresca su
+    // etiqueta con el aviso de cada tic del temporizador.
 
     @NonNull
     @Override
@@ -55,10 +45,10 @@ public class SleepTimerDialog extends DialogFragment {
                         dialog.dismiss();
                         showCustomInputDialog();
                     } else if (value == END_OF_TRACK) {
-                        if (listener != null) listener.onEndOfTrackSet();
+                        SleepTimerManager.getInstance().startEndOfTrack();
                         dialog.dismiss();
                     } else {
-                        if (listener != null) listener.onTimerSet(value);
+                        SleepTimerManager.getInstance().startTimer(value);
                         dialog.dismiss();
                     }
                 })
@@ -76,9 +66,7 @@ public class SleepTimerDialog extends DialogFragment {
             }
             builder.setMessage(statusMessage);
             builder.setNeutralButton(R.string.sleep_timer_dialog_cancel_timer,
-                    (dialog, id) -> {
-                        if (listener != null) listener.onTimerCancelled();
-                    });
+                    (dialog, id) -> SleepTimerManager.getInstance().cancelTimer());
         }
 
         return builder.create();
@@ -99,8 +87,8 @@ public class SleepTimerDialog extends DialogFragment {
                     if (!text.isEmpty()) {
                         try {
                             int minutes = Integer.parseInt(text);
-                            if (minutes > 0 && listener != null) {
-                                listener.onTimerSet(minutes);
+                            if (minutes > 0) {
+                                SleepTimerManager.getInstance().startTimer(minutes);
                             }
                         } catch (NumberFormatException ignored) {}
                     }

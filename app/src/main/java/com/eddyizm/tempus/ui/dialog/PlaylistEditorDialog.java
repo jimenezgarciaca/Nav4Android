@@ -15,7 +15,6 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.DialogPlaylistEditorBinding;
-import com.eddyizm.tempus.interfaces.PlaylistCallback;
 import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Preferences;
@@ -28,13 +27,13 @@ public class PlaylistEditorDialog extends DialogFragment {
     private DialogPlaylistEditorBinding bind;
     private PlaylistEditorViewModel playlistEditorViewModel;
 
-    private final PlaylistCallback playlistCallback;
+    // Un cambio de nombre se anuncia con este resultado del FragmentManager (con el id de la
+    // playlist y el nombre nuevo); un oyente guardado en el diálogo se perdería al girar.
+    public static final String RESULT_RENAMED = "playlist_editor_dialog_renamed";
+    public static final String RESULT_PLAYLIST_ID = "playlist_id";
+    public static final String RESULT_NAME = "name";
 
     private String playlistName;
-
-    public PlaylistEditorDialog(PlaylistCallback playlistCallback) {
-        this.playlistCallback = playlistCallback;
-    }
 
     @NonNull
     @Override
@@ -90,9 +89,13 @@ public class PlaylistEditorDialog extends DialogFragment {
                     public void onSuccess() {
                         if (isAdded() && getContext() != null) {
                             requireActivity().runOnUiThread(() -> {
-                                Toast.makeText(getContext(), R.string.playlist_editor_dialog_action_save_success, Toast.LENGTH_SHORT).show();
-                                if (playlistCallback != null && playlistEditorViewModel.getPlaylistToEdit() != null) {
-                                    playlistCallback.onRenamed(playlistName);
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), R.string.playlist_editor_dialog_action_save_success, Toast.LENGTH_SHORT).show();
+                                if (playlistEditorViewModel.getPlaylistToEdit() != null) {
+                                    Bundle result = new Bundle();
+                                    result.putString(RESULT_PLAYLIST_ID, playlistEditorViewModel.getPlaylistToEdit().getId());
+                                    result.putString(RESULT_NAME, playlistName);
+                                    getParentFragmentManager().setFragmentResult(RESULT_RENAMED, result);
                                 }
                                 dialogDismiss();
                             });
@@ -103,7 +106,8 @@ public class PlaylistEditorDialog extends DialogFragment {
                     public void onFailure() {
                         if (isAdded() && getContext() != null) {
                             requireActivity().runOnUiThread(() -> {
-                                Toast.makeText(getContext(), R.string.playlist_editor_dialog_action_save_failure, Toast.LENGTH_SHORT).show();
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), R.string.playlist_editor_dialog_action_save_failure, Toast.LENGTH_SHORT).show();
                             });
                         }
                     }
@@ -128,7 +132,8 @@ public class PlaylistEditorDialog extends DialogFragment {
                     public void onSuccess() {
                         if (isAdded() && getContext() != null) {
                             requireActivity().runOnUiThread(() -> {
-                                Toast.makeText(getContext(), R.string.playlist_editor_dialog_action_delete_success, Toast.LENGTH_SHORT).show();
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), R.string.playlist_editor_dialog_action_delete_success, Toast.LENGTH_SHORT).show();
                                 dialogDismiss();
                             });
                         }
@@ -138,7 +143,8 @@ public class PlaylistEditorDialog extends DialogFragment {
                     public void onFailure() {
                         if (isAdded() && getContext() != null) {
                             requireActivity().runOnUiThread(() -> {
-                                Toast.makeText(getContext(), R.string.playlist_editor_dialog_action_delete_failure, Toast.LENGTH_SHORT).show();
+                                if (!isAdded()) return;
+                                Toast.makeText(requireContext(), R.string.playlist_editor_dialog_action_delete_failure, Toast.LENGTH_SHORT).show();
                             });
                         }
                     }

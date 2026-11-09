@@ -21,7 +21,6 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.eddyizm.tempus.R;
-import com.eddyizm.tempus.util.Preferences;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -113,17 +112,13 @@ public class NavigationHelper {
         return drawerLayout.getDrawerLockMode(navigationView) != DrawerLayout.LOCK_MODE_UNLOCKED;
     }
 
-    @OptIn(markerClass = UnstableApi.class)
+    // El cajón solo se usa en horizontal.
     public void toggleNavigationDrawerLockOnOrientationChange(
             AppCompatActivity activity) {
 
         int orientation = activity.getResources().getConfiguration().orientation;
         boolean isLandscape = orientation == Configuration.ORIENTATION_LANDSCAPE;
 
-        if (Preferences.getEnableDrawerOnPortrait()) {
-            setNavigationDrawerLock(false);
-            return;
-        }
         setNavigationDrawerLock(!isLandscape);
     }
 
@@ -153,21 +148,6 @@ public class NavigationHelper {
     @NonNull
     public NavController getNavController() {
         return navController;
-    }
-
-    @NonNull
-    public BottomNavigationView getBottomNavigationView() {
-        return bottomNavigationView;
-    }
-
-    @NonNull
-    public FrameLayout getBottomNavigationViewFrame() {
-        return bottomNavigationViewFrame;
-    }
-
-    @NonNull
-    public DrawerLayout getDrawerLayout() {
-        return drawerLayout;
     }
 
     /*

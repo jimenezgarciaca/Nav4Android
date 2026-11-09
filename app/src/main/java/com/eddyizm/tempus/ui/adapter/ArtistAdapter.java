@@ -97,8 +97,10 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
         }
 
         public void onClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()).strippedForNav());
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position).strippedForNav());
             bundle.putBoolean(Constants.MEDIA_MIX, mix);
             bundle.putBoolean(Constants.MEDIA_BEST_OF, bestOf);
 
@@ -106,8 +108,10 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
         }
 
         public boolean onLongClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return true;
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()).strippedForNav());
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position).strippedForNav());
 
             click.onArtistLongClick(bundle);
 

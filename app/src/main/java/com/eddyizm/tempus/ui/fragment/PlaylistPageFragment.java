@@ -47,7 +47,6 @@ import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
 import com.eddyizm.tempus.viewmodel.PlaylistPageViewModel;
 import com.eddyizm.tempus.ui.dialog.PlaylistEditorDialog;
-import com.eddyizm.tempus.interfaces.PlaylistCallback;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -130,6 +129,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         initBackCover();
         initSongsView();
         initKeepSynced(savedInstanceState == null);
+        initRenameResult();
 
         playlistPageViewModel.getPlaylistMissingEvent().observe(getViewLifecycleOwner(), isMissing -> {
             // One dialog at a time. The event is raised again by a fetch landing after a
@@ -230,23 +230,30 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         } else if (item.getItemId() == R.id.action_edit_playlist_details) {
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlistPageViewModel.getPlaylist());
-            PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
-                @Override
-                public void onRenamed(String name) {
-                    playlistPageViewModel.getPlaylist().setName(name);
-
-                    if (bind != null) {
-                        bind.animToolbar.setTitle(name);
-                        bind.playlistNameLabel.setText(name);
-                    }
-                }
-            });
+            PlaylistEditorDialog dialog = new PlaylistEditorDialog();
             dialog.setArguments(bundle);
             dialog.show(activity.getSupportFragmentManager(), null);
             return true;
         }
 
         return false;
+    }
+
+    // El diálogo de detalles avisa del nombre nuevo con un resultado del FragmentManager, que
+    // también llega si el diálogo se ha recreado al girar la pantalla.
+    private void initRenameResult() {
+        activity.getSupportFragmentManager().setFragmentResultListener(PlaylistEditorDialog.RESULT_RENAMED, getViewLifecycleOwner(), (key, result) -> {
+            Playlist playlist = playlistPageViewModel.getPlaylist();
+            String name = result.getString(PlaylistEditorDialog.RESULT_NAME);
+            if (playlist == null || name == null
+                    || !Objects.equals(playlist.getId(), result.getString(PlaylistEditorDialog.RESULT_PLAYLIST_ID))) return;
+
+            playlist.setName(name);
+            if (bind != null) {
+                bind.animToolbar.setTitle(name);
+                bind.playlistNameLabel.setText(name);
+            }
+        });
     }
 
     private void init(Playlist playlist) {

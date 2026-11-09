@@ -30,7 +30,6 @@ import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.ui.theme.AppTypography
 import com.eddyizm.tempus.ui.theme.isAppAmoled
 import com.eddyizm.tempus.ui.theme.rememberAppColorScheme
-import com.eddyizm.tempus.util.Preferences
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,7 +48,6 @@ fun PlayerQueueSheet(
     onShuffleUpcoming: (List<Child>, Int) -> Unit,
     onSaveToPlaylist: (List<Child>) -> Unit,
     onDownloadAll: (List<Child>) -> Unit,
-    onLoadSavedQueue: () -> Unit,
     modifier: Modifier = Modifier,
     currentSongId: String? = null,
     externalRefreshTrigger: Any? = null,
@@ -180,12 +178,10 @@ fun PlayerQueueSheet(
                     songCount = currentSongs.size,
                     totalDurationSeconds = totalDurationSeconds,
                     upcomingSongsCount = upcomingCount,
-                    isSyncEnabled = Preferences.isSyncronizationEnabled(),
                     onClearUpcoming = { onClearUpcoming(currentRawSongs, effectiveCurrentIndex) },
                     onShuffleUpcoming = { onShuffleUpcoming(currentRawSongs, effectiveCurrentIndex) },
                     onSaveToPlaylist = { onSaveToPlaylist(currentSongs.map { it.song }) },
                     onDownloadAll = { onDownloadAll(currentSongs.map { it.song }) },
-                    onLoadSavedQueue = onLoadSavedQueue,
                     isRadioPlaying = isRadioPlaying,
                     onResumeSongQueue = onResumeSongQueue
                 )

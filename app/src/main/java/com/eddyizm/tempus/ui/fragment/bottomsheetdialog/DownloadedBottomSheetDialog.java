@@ -1,6 +1,5 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
-import android.content.ComponentName;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,13 +11,11 @@ import androidx.annotation.Nullable;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.media3.session.SessionToken;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.service.MediaManager;
-import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.util.Constants;
@@ -41,7 +38,6 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
     private String groupTitle;
     private String groupSubtitle;
 
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     @Nullable
     @Override
@@ -60,22 +56,6 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
         init(view);
 
         return view;
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (songs != null) {
-            initializeMediaBrowser();
-        }
-    }
-
-    @Override
-    public void onStop() {
-        if (mediaBrowserListenableFuture != null) {
-            releaseMediaBrowser();
-        }
-        super.onStop();
     }
 
     private void initUI(View view) {
@@ -102,7 +82,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
         playRandom.setOnClickListener(v -> {
             Collections.shuffle(songs);
 
-            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+            MediaManager.startQueue(activityBrowser(), songs, 0);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
             dismissBottomSheet();
@@ -110,7 +90,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
 
         TextView playNext = view.findViewById(R.id.play_next_text_view);
         playNext.setOnClickListener(v -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, songs, true);
+            MediaManager.enqueue(activityBrowser(), songs, true);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
             dismissBottomSheet();
@@ -118,7 +98,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
 
         TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
         addToQueue.setOnClickListener(v -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, songs, false);
+            MediaManager.enqueue(activityBrowser(), songs, false);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
             dismissBottomSheet();
@@ -147,11 +127,9 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
         dismiss();
     }
 
-    private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = new MediaBrowser.Builder(requireContext(), new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class))).buildAsync();
-    }
-
-    private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+    // Las órdenes van por el navegador de la actividad: el de la hoja se liberaba al cerrarla,
+    // antes de que MediaManager enviara lo que prepara en segundo plano, y no se reproducía nada.
+    private ListenableFuture<MediaBrowser> activityBrowser() {
+        return ((MainActivity) requireActivity()).getMediaBrowserListenableFuture();
     }
 }

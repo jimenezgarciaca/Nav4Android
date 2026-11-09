@@ -10,7 +10,7 @@ import android.widget.Filter;
 import android.widget.Filterable;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -31,7 +31,6 @@ import com.eddyizm.tempus.util.ExternalAudioReader;
 import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.Preferences;
-import com.eddyizm.tempus.util.FavoriteRegistry;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -40,14 +39,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
 
 @UnstableApi
 public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAdapter.ViewHolder> implements Filterable, StandardViewTypeAdapter {
     private final ClickCallback click;
     private final boolean showCoverArt;
     private final boolean showAlbum;
-    private final AlbumID3 album;
+    private AlbumID3 album;
 
     private List<Child> songsFull;
     private final AsyncListDiffer<Child> differ = new AsyncListDiffer<>(this, new DiffUtil.ItemCallback<Child>() {
@@ -207,24 +205,6 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             holder.item.differentDiskDividerSector.setVisibility(View.GONE);
         }
 
-        if (Preferences.showItemRating()) {
-            boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
-            holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
-
-            holder.item.preferredIcon.setVisibility(isStarred ? View.VISIBLE : View.GONE);
-            holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
-
-            if (song.getUserRating() != null) {
-                holder.item.oneStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 1 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.twoStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 2 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.threeStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 3 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.fourStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 4 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.fiveStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 5 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-            }
-        } else {
-            holder.item.ratingIndicatorImageView.setVisibility(View.GONE);
-        }
-
         bindPlaybackState(holder, song);
     }
 
@@ -352,32 +332,44 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             if (pos == RecyclerView.NO_POSITION) return;
             Child tappedSong = differ.getCurrentList().get(pos);
 
-            Bundle bundle = new Bundle();
-            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(MusicUtil.limitPlayableMedia(differ.getCurrentList(), getBindingAdapterPosition())));
-            bundle.putInt(Constants.ITEM_POSITION, MusicUtil.getPlayableMediaPosition(differ.getCurrentList(), getBindingAdapterPosition()));
+            if (currentPlayingId != null && currentPlayingId.equals(tappedSong.getId())) {
+                togglePlayback();
+                return;
+            }
 
-            if (tappedSong.getId().equals(currentPlayingId)) {
-                Log.i("SongHorizontalAdapter", "Tapping on currently playing song, toggling playback");
-                try{
-                    MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
-                    Log.i("SongHorizontalAdapter", "MediaBrowser retrieved, isPlaying: " + isPlaying);
+            Bundle bundle = new Bundle();
+            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(MusicUtil.limitPlayableMedia(differ.getCurrentList(), pos)));
+            bundle.putInt(Constants.ITEM_POSITION, MusicUtil.getPlayableMediaPosition(differ.getCurrentList(), pos));
+            click.onMediaClick(bundle);
+        }
+
+        // Tocar la canción que suena la pausa o la reanuda. Se espera al navegador sin bloquear
+        // el hilo principal; si ya se ha liberado (futuro cancelado) no se hace nada.
+        private void togglePlayback() {
+            ListenableFuture<MediaBrowser> future = mediaBrowserListenableFuture;
+            if (future == null) return;
+            future.addListener(() -> {
+                try {
+                    MediaBrowser mediaBrowser = future.get();
                     if (isPlaying) {
                         mediaBrowser.pause();
                     } else {
                         mediaBrowser.play();
                     }
-                } catch (ExecutionException | InterruptedException e) {
+                } catch (Exception e) {
                     Log.e("SongHorizontalAdapter", "Error getting MediaBrowser", e);
                 }
-            } else {
-                click.onMediaClick(bundle);
-            }
+            }, ContextCompat.getMainExecutor(itemView.getContext()));
         }
 
         private boolean onLongClick() {
+            // Tras notifyDataSetChanged la fila no tiene posición hasta el siguiente pase.
+            int pos = getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION) return true;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, differ.getCurrentList().get(getBindingAdapterPosition()));
-            bundle.putInt(Constants.ITEM_POSITION, getBindingAdapterPosition());
+            bundle.putParcelable(Constants.TRACK_OBJECT, differ.getCurrentList().get(pos));
+            bundle.putInt(Constants.ITEM_POSITION, pos);
 
             click.onMediaLongClick(bundle);
 
@@ -400,6 +392,13 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         }
 
         differ.submitList(sortedList);
+    }
+
+    /** El álbum da los títulos de disco; se repintan las filas sin cambiar la lista. */
+    public void setAlbum(AlbumID3 album) {
+        if (this.album == album) return;
+        this.album = album;
+        notifyItemRangeChanged(0, getItemCount());
     }
 
     public void setMediaBrowserListenableFuture(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
