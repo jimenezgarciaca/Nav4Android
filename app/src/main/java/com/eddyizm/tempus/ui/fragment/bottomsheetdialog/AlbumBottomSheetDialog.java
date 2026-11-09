@@ -3,7 +3,6 @@ package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 import com.eddyizm.tempus.repository.SimilarRadio;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -20,7 +19,6 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.media3.session.SessionToken;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.eddyizm.tempus.R;
@@ -28,7 +26,6 @@ import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.repository.AlbumRepository;
 import com.eddyizm.tempus.service.MediaManager;
-import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
@@ -63,7 +60,6 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
     private boolean isFirstBatch = true;
 
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private static final String TAG = "AlbumBottomSheetDialog";
 
     @Nullable
@@ -92,22 +88,6 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
         if (album != null) {
             MappingUtil.observeExternalAudioRefresh(getViewLifecycleOwner(), this::updateRemoveAllVisibility);
         }
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (album != null) {
-            initializeMediaBrowser();
-        }
-    }
-
-    @Override
-    public void onStop() {
-        if (mediaBrowserListenableFuture != null) {
-            releaseMediaBrowser();
-        }
-        super.onStop();
     }
 
     private void init(View view) {
@@ -156,7 +136,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
             albumRepository.getAlbumTracks(album.getId()).observe(getViewLifecycleOwner(), songs -> {
                 Collections.shuffle(songs);
 
-                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                MediaManager.startQueue(activityBrowser(), songs, 0);
                 ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
                 dismissBottomSheet();
@@ -165,7 +145,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
         TextView playNext = view.findViewById(R.id.play_next_text_view);
         playNext.setOnClickListener(v -> albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, songs, true);
+            MediaManager.enqueue(activityBrowser(), songs, true);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
             dismissBottomSheet();
@@ -173,7 +153,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
         TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
         addToQueue.setOnClickListener(v -> albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, songs, false);
+            MediaManager.enqueue(activityBrowser(), songs, false);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
             dismissBottomSheet();
@@ -272,12 +252,10 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
         }
     }
 
-    private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = new MediaBrowser.Builder(requireContext(), new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class))).buildAsync();
-    }
-
-    private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+    // Las órdenes van por el navegador de la actividad: el de la hoja se liberaba al cerrarla,
+    // antes de que MediaManager enviara lo que prepara en segundo plano, y no se reproducía nada.
+    private ListenableFuture<MediaBrowser> activityBrowser() {
+        return ((MainActivity) requireActivity()).getMediaBrowserListenableFuture();
     }
 
 }

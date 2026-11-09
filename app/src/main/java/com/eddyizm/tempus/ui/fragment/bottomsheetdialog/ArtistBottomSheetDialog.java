@@ -1,7 +1,6 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
 import com.eddyizm.tempus.repository.SimilarRadio;
-import android.content.ComponentName;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,13 +14,11 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.media3.session.SessionToken;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.repository.ArtistRepository;
 import com.eddyizm.tempus.service.MediaManager;
-import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog;
@@ -41,7 +38,6 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
     private ArtistBottomSheetViewModel artistBottomSheetViewModel;
     private ArtistID3 artist;
 
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     private boolean isFirstBatch = true;
     // Guard to prevent concurrent taps that register multiple observers on the cached LiveData
@@ -65,22 +61,6 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
         init(view);
 
         return view;
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (artist != null) {
-            initializeMediaBrowser();
-        }
-    }
-
-    @Override
-    public void onStop() {
-        if (mediaBrowserListenableFuture != null) {
-            releaseMediaBrowser();
-        }
-        super.onStop();
     }
 
     // TODO Use the viewmodel as a conduit and avoid direct calls
@@ -128,7 +108,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             artistRepository.getRandomSong(artist, 50).observe(getViewLifecycleOwner(), songs -> {
                 MusicUtil.ratingFilter(songs);
                 if (!songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                    MediaManager.startQueue(activityBrowser(), songs, 0);
                     ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
                 }
                 dismissBottomSheet();
@@ -164,7 +144,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
                     try {
                         if (songs == null || songs.isEmpty()) return;
                         MusicUtil.ratingFilter(songs);
-                        MediaManager.enqueue(mediaBrowserListenableFuture, songs, true);
+                        MediaManager.enqueue(activityBrowser(), songs, true);
                         ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
                         dismissBottomSheet();
                     } finally {
@@ -192,7 +172,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
                     try {
                         if (songs == null || songs.isEmpty()) return;
                         MusicUtil.ratingFilter(songs);
-                        MediaManager.enqueue(mediaBrowserListenableFuture, songs, false);
+                        MediaManager.enqueue(activityBrowser(), songs, false);
                         ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
                         dismissBottomSheet();
                     } finally {
@@ -246,12 +226,10 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
         dismiss();
     }
 
-    private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = new MediaBrowser.Builder(requireContext(), new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class))).buildAsync();
-    }
-
-    private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+    // Las órdenes van por el navegador de la actividad: el de la hoja se liberaba al cerrarla,
+    // antes de que MediaManager enviara lo que prepara en segundo plano, y no se reproducía nada.
+    private ListenableFuture<MediaBrowser> activityBrowser() {
+        return ((MainActivity) requireActivity()).getMediaBrowserListenableFuture();
     }
 
 }
