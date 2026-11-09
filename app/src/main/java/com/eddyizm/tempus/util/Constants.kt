@@ -143,6 +143,5 @@ object Constants {
     }
 
     // Android Auto start index extra
-    const val AA_START_INDEX = "aa_start_index"
 
 }

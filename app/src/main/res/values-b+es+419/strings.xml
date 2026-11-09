@@ -451,4 +451,5 @@
     <string name="home_mix_artist_subtitle">%1$s y artistas parecidos</string>
     <string name="home_mix_empty">No hay nada que reproducir</string>
     <string name="la_server_field_server_url">URL del servidor</string>
+    <string name="aa_login_required">Inicia sesión en el teléfono para usar Nav4Android</string>
 </resources>

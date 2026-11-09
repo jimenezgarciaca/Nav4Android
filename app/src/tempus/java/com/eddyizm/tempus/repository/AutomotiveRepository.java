@@ -728,7 +728,7 @@ public class AutomotiveRepository {
                                                     ConstantsAA.NUMBER_OF_TRACKS_IN_SMALL_MIX;
                             mediaItems.add(0, createAlbum(
                                     getString(R.string.aa_instant_mix),
-                                    "By Tempus",
+                                    "Nav4Android",
                                     "Instant Mix",
                                     ConstantsAA.INSTANTMIX_SOURCE + "[" + numberOfTracks + "]" + id,
                                     true,
