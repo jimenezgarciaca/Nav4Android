@@ -26,8 +26,8 @@ import java.util.Objects;
  * recientemente, más escuchados y álbumes al azar. Son cuatro peticiones getAlbumList2; el inicio
  * anterior hacía más de una docena.
  *
- * Cada lista empieza en null ("cargando") y recibe una sola respuesta: la lista, o vacía si la
- * petición falla y no había nada antes. Así la pantalla no pinta secciones vacías.
+ * Cada lista empieza en null ("cargando") y recibe una respuesta por carga: la lista nueva o, si la
+ * petición falla, lo que había (vacía si no había nada). Así la pantalla no pinta secciones vacías.
  */
 public class HomeViewModel extends AndroidViewModel {
     public static final int QUICK_ACCESS_ALBUMS = 7;
@@ -71,6 +71,13 @@ public class HomeViewModel extends AndroidViewModel {
     /** Carga si no se ha cargado aún o si ha cambiado la biblioteca activa. */
     public void loadIfNeeded() {
         if (loaded && Objects.equals(loadedMusicFolderId, Preferences.getActiveMusicFolderId())) return;
+        if (loaded) {
+            // Otra biblioteca: lo de la anterior no debe seguir en pantalla si una petición falla.
+            recentAlbums.setValue(null);
+            newestAlbums.setValue(null);
+            frequentAlbums.setValue(null);
+            randomAlbums.setValue(null);
+        }
         refresh();
     }
 
@@ -87,10 +94,13 @@ public class HomeViewModel extends AndroidViewModel {
     private void fetch(String type, int size, MutableLiveData<List<AlbumID3>> target, int requestGeneration) {
         albumRepository.fetchAlbumList(type, size, albums -> {
             if (requestGeneration != generation) return;
+            // Siempre se emite algo, también si falla (lo que había, o vacío): así la pantalla
+            // sabe que la carga terminó y puede parar el indicador de refresco.
             if (albums != null) {
                 target.setValue(albums);
-            } else if (target.getValue() == null) {
-                target.setValue(Collections.emptyList());
+            } else {
+                List<AlbumID3> previous = target.getValue();
+                target.setValue(previous != null ? previous : Collections.emptyList());
             }
         });
     }

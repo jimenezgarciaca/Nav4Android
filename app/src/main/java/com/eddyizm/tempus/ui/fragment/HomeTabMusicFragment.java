@@ -105,6 +105,7 @@ public class HomeTabMusicFragment extends Fragment implements HomeItem.Listener 
 
         homeViewModel.getRecentAlbums().observe(getViewLifecycleOwner(), albums -> {
             stopRefreshing();
+            reserveQuickAccessHeight(albums == null);
             updateQuickAccess(albums);
             updateMixes();
         });
@@ -167,6 +168,17 @@ public class HomeTabMusicFragment extends Fragment implements HomeItem.Listener 
             bundle.putString(seeAllKey, seeAllKey);
             activity.navController.navigate(R.id.albumListPageFragment, bundle);
         });
+    }
+
+    /**
+     * Mientras llegan los recientes, la cuadrícula ocupa ya sus cuatro filas: si no, aparece con
+     * una (Favoritos) y al llegar los álbumes empuja hacia abajo todo lo demás.
+     */
+    private void reserveQuickAccessHeight(boolean reserve) {
+        if (bind == null) return;
+        int rows = (HomeViewModel.QUICK_ACCESS_ALBUMS + 1 + 1) / 2;
+        int rowHeight = getResources().getDimensionPixelSize(R.dimen.home_quick_access_row_height);
+        bind.quickAccessRecyclerView.setMinimumHeight(reserve ? rows * rowHeight : 0);
     }
 
     private void stopRefreshing() {

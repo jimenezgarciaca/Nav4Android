@@ -1,7 +1,10 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +16,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
+import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
@@ -38,6 +42,8 @@ import com.google.common.util.concurrent.ListenableFuture;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Favoritos: "Reproducir" y "Aleatorio" sobre las canciones favoritas, y acceso a las listas de
@@ -89,46 +95,75 @@ public class FavoritesFragment extends Fragment {
         bind.favoritesDownloadRow.setOnClickListener(v -> bind.favoritesDownloadSwitch.toggle());
         bind.favoritesDownloadSwitch.setOnCheckedChangeListener((button, checked) -> {
             Preferences.setStarredSyncEnabled(checked);
-            if (checked) downloadMissing();
+            if (checked) downloadMissing(starredSongs);
         });
 
-        new SongRepository().getStarredSongs(false, -1).observe(getViewLifecycleOwner(), list -> {
+        // Sin valor inicial vacío: el subtítulo queda en blanco hasta que responde el servidor, en
+        // vez de decir "0 canciones" mientras tanto.
+        new SongRepository().getStarredSongsOrEmpty().observe(getViewLifecycleOwner(), list -> {
             if (bind == null || list == null) return;
             starredSongs = new ArrayList<>(list);
             boolean any = !starredSongs.isEmpty();
             bind.favoritesPlayButton.setEnabled(any);
             bind.favoritesShuffleButton.setEnabled(any);
             bind.favoritesSubtitle.setText(getString(R.string.generic_list_page_count, starredSongs.size()));
-            // Con la descarga activada, se bajan también las favoritas marcadas desde otro sitio.
-            if (any && Preferences.isStarredSyncEnabled()) downloadMissing();
+            // Con la descarga activada se bajan también las marcadas desde otro sitio, una vez por
+            // sesión (al activarla se hace siempre).
+            if (any && Preferences.isStarredSyncEnabled() && !sweptThisSession) {
+                sweptThisSession = true;
+                downloadMissing(starredSongs);
+            }
         });
     }
 
-    /** Descarga las favoritas que aún no están en el dispositivo. */
-    private void downloadMissing() {
-        if (starredSongs.isEmpty() || getContext() == null) return;
-        int started = 0;
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloaderManager manager = DownloadUtil.getDownloadTracker(requireContext());
-            for (Child song : starredSongs) {
-                if (!manager.isDownloaded(song.getId())) {
-                    manager.download(MappingUtil.mapDownload(song), new Download(song));
-                    started++;
+    private static boolean sweptThisSession = false;
+    private static final ExecutorService SWEEP = Executors.newSingleThreadExecutor();
+
+    /**
+     * Descarga las favoritas que aún no están en el dispositivo. La comprobación va fuera del hilo
+     * principal: consulta la base de datos o la carpeta propia canción a canción.
+     */
+    private void downloadMissing(List<Child> songs) {
+        if (songs.isEmpty() || getContext() == null) return;
+        Context app = requireContext().getApplicationContext();
+        List<Child> snapshot = new ArrayList<>(songs);
+        Handler main = new Handler(Looper.getMainLooper());
+
+        SWEEP.execute(() -> {
+            if (Preferences.getDownloadDirectoryUri() == null) {
+                DownloaderManager manager = DownloadUtil.getDownloadTracker(app);
+                List<Child> missing = new ArrayList<>();
+                List<MediaItem> requests = new ArrayList<>();
+                for (Child song : snapshot) {
+                    if (manager.isDownloaded(song.getId())) continue;
+                    missing.add(song);
+                    requests.add(MappingUtil.mapDownload(song));
                 }
-            }
-        } else {
-            for (Child song : starredSongs) {
-                if (ExternalAudioReader.getUri(song) == null) {
-                    ExternalAudioWriter.downloadToUserDirectory(requireContext(), song);
-                    started++;
+                main.post(() -> {
+                    for (int i = 0; i < missing.size(); i++) {
+                        manager.download(requests.get(i), new Download(missing.get(i)));
+                    }
+                    notifyStarted(app, missing.size());
+                });
+            } else {
+                List<Child> missing = new ArrayList<>();
+                for (Child song : snapshot) {
+                    if (ExternalAudioWriter.isPending(song.getId())) continue;
+                    if (ExternalAudioReader.getUri(song) == null) missing.add(song);
                 }
+                main.post(() -> {
+                    for (Child song : missing) ExternalAudioWriter.downloadToUserDirectory(app, song);
+                    notifyStarted(app, missing.size());
+                });
             }
-        }
-        if (started > 0) {
-            Toast.makeText(requireContext(),
-                    getResources().getQuantityString(R.plurals.songs_download_started, started, started),
-                    Toast.LENGTH_SHORT).show();
-        }
+        });
+    }
+
+    private static void notifyStarted(Context context, int count) {
+        if (count <= 0) return;
+        Toast.makeText(context,
+                context.getResources().getQuantityString(R.plurals.songs_download_started, count, count),
+                Toast.LENGTH_SHORT).show();
     }
 
     private void section(ItemLibrarySectionBinding row, @DrawableRes int icon, @StringRes int title,

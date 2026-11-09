@@ -212,24 +212,17 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     }
 
     /**
-     * "Almacenamiento de descargas" solo tiene sentido con tarjeta SD; la carpeta propia aparece si
-     * se eligió esa opción o ya hay una carpeta puesta (entonces sirve para quitarla).
+     * "Almacenamiento de descargas" se ve mientras no haya carpeta propia: es el único camino para
+     * elegirla, también en móviles sin tarjeta SD. La carpeta propia aparece si se eligió esa
+     * opción o ya hay una puesta (entonces sirve para quitarla).
      */
     private void updateStorage() {
         Preference storage = findPreference("download_storage");
         Preference directory = findPreference("set_download_directory");
         String current = Preferences.getDownloadDirectoryUri();
 
-        boolean hasSdCard;
-        try {
-            java.io.File[] dirs = requireContext().getExternalFilesDirs(null);
-            hasSdCard = dirs.length > 1 && dirs[1] != null;
-        } catch (Exception e) {
-            hasSdCard = false;
-        }
-
         if (storage != null) {
-            storage.setVisible(current == null && hasSdCard);
+            storage.setVisible(current == null);
             int pref = Preferences.getDownloadStoragePreference();
             storage.setSummary(pref == 0 ? R.string.download_storage_internal_dialog_negative_button
                     : pref == 1 ? R.string.download_storage_external_dialog_positive_button

@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.util
 
+import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
 import androidx.media3.common.Player
@@ -818,6 +819,46 @@ object Preferences {
 
     private const val NORMALIZE_VOLUME = "normalize_volume"
 
+    private const val SETTINGS_SIMPLIFIED = "settings_simplified_v5"
+
+    /**
+     * Una sola vez al actualizar a los ajustes simplificados (fase 5):
+     * - Calidad: antes la tasa no tenía efecto con formato "raw" (el de por defecto); ahora una
+     *   tasa distinta de 0 recodifica a Opus. Si el formato era "raw", la tasa vuelve a Original
+     *   para no cambiar de golpe lo que se oye o se descarga.
+     * - Tema: lo elegido antes ya no se puede cambiar desde la app; se vuelve al del sistema.
+     * - Caché en la tarjeta SD: ya no se usa; se borra para no dejar espacio ocupado sin forma
+     *   de recuperarlo.
+     */
+    @JvmStatic
+    fun migrateSimplifiedSettings(context: Context) {
+        val prefs = App.getInstance().preferences
+        if (prefs.getBoolean(SETTINGS_SIMPLIFIED, false)) return
+        val edit = prefs.edit()
+        if (prefs.getString(AUDIO_TRANSCODE_FORMAT_WIFI, "raw") == "raw") edit.putString(MAX_BITRATE_WIFI, "0")
+        if (prefs.getString(AUDIO_TRANSCODE_FORMAT_MOBILE, "raw") == "raw") edit.putString(MAX_BITRATE_MOBILE, "0")
+        if (!prefs.getBoolean(AUDIO_TRANSCODE_DOWNLOAD, false)
+            || prefs.getString(AUDIO_TRANSCODE_FORMAT_DOWNLOAD, "raw") == "raw") {
+            edit.putString(MAX_BITRATE_DOWNLOAD, "0")
+        }
+        edit.remove(THEME)
+        val cacheOnSdCard = prefs.getString(STREAMING_CACHE_STORAGE, "0") == "1"
+        edit.putString(STREAMING_CACHE_STORAGE, "0")
+        edit.putBoolean(SETTINGS_SIMPLIFIED, true).apply()
+
+        if (cacheOnSdCard) {
+            val appContext = context.applicationContext
+            Thread {
+                try {
+                    appContext.getExternalFilesDirs(null).getOrNull(1)
+                        ?.let { java.io.File(it, "streaming_cache").deleteRecursively() }
+                } catch (e: Exception) {
+                    Log.w("Preferences", "No se pudo borrar la caché de la tarjeta SD", e)
+                }
+            }.start()
+        }
+    }
+
     @JvmStatic
     fun isNormalizeVolume(): Boolean {
         val prefs = App.getInstance().preferences
@@ -1071,42 +1112,42 @@ object Preferences {
 
     @JvmStatic
     fun isAndroidAutoAlbumViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_ALBUM_VIEW, true)
+        return true
     }
 
     @JvmStatic
     fun isAndroidAutoHomeViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_HOME_VIEW, false)
+        return false
     }
 
     @JvmStatic
     fun isAndroidAutoPlaylistViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_PLAYLIST_VIEW, false)
+        return false
     }
 
     @JvmStatic
     fun isAndroidAutoRadioViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_RADIO_VIEW, false)
+        return false
     }
 
     @JvmStatic
     fun getAndroidAutoFirstTab(): Int {
-        return App.getInstance().preferences.getString(AA_FIRST_TAB, "0")!!.toInt()
+        return 0
     }
 
     @JvmStatic
     fun getAndroidAutoSecondTab(): Int {
-        return App.getInstance().preferences.getString(AA_SECOND_TAB, "1")!!.toInt()
+        return 1
     }
 
     @JvmStatic
     fun getAndroidAutoThirdTab(): Int {
-        return App.getInstance().preferences.getString(AA_THIRD_TAB, "2")!!.toInt()
+        return 2
     }
 	
     @JvmStatic
     fun getAndroidAutoFourthTab(): Int {
-        return App.getInstance().preferences.getString(AA_FOURTH_TAB, "3")!!.toInt()
+        return 3
     }
 
     @JvmStatic
@@ -1131,22 +1172,22 @@ object Preferences {
 
     @JvmStatic
     fun isAndroidAutoShuffleGenreSongsEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_SHUFFLE_GENRE_SONGS, false)
+        return false
     }
 
     @JvmStatic
     fun isAndroidAutoShuffleStarredTracksEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_SHUFFLE_STARRED_TRACKS, false)
+        return false
     }
 
     @JvmStatic
     fun isAndroidAutoShufflePlaylistsEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_SHUFFLE_PLAYLISTS, false)
+        return false
     }
 
     @JvmStatic
     fun isAndroidAutoShuffleDownloadedTracksEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_SHUFFLE_DOWNLOADED_TRACKS, false)
+        return false
     }
 
     @JvmStatic
@@ -1156,7 +1197,7 @@ object Preferences {
 
     @JvmStatic
     fun getAndroidAutoStarredForMadeForYou(): Int {
-        return App.getInstance().preferences.getString(AA_STARRED_FOR_MADE_FOR_YOU, "0")!!.toInt()
+        return 0
     }
 
     @JvmStatic

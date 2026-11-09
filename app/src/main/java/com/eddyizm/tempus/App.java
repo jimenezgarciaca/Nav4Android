@@ -49,13 +49,13 @@ public class App extends Application {
                 .customCrashDataCollector(null) //default: null
                 .apply();
 
-        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
-        String themePref = sharedPreferences.getString(Preferences.THEME, ThemeHelper.DEFAULT_MODE);
-        ThemeHelper.applyTheme(themePref);
+        // Sin ajuste de tema desde la fase 5: siempre el modo claro/oscuro del sistema.
+        ThemeHelper.applyTheme(ThemeHelper.DEFAULT_MODE);
 
         instance = new App();
         context = getApplicationContext();
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
+        Preferences.migrateSimplifiedSettings(context);
 
         ClientCertManager.setupSslSocketFactory(context);
         StartupTrace.mark("App.onCreate fin");

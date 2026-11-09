@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Estilos del inicio al estilo Spotify (fase 5). -->
 <resources>
+    <!-- Alto de una fila de accesos rápidos: 56dp de tarjeta y 4dp de margen arriba y abajo. -->
+    <dimen name="home_quick_access_row_height">64dp</dimen>
+
     <style name="HomeSectionTitle" parent="InterFontFamily">
         <item name="android:textSize">20sp</item>
         <item name="android:fontFamily">@font/inter_bold</item>
