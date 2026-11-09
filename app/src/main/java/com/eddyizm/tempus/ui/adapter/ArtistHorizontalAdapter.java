@@ -140,15 +140,19 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
         }
 
         private void onClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()).strippedForNav());
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position).strippedForNav());
 
             click.onArtistClick(bundle);
         }
 
         public boolean onLongClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return true;
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()).strippedForNav());
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position).strippedForNav());
 
             click.onArtistLongClick(bundle);
 

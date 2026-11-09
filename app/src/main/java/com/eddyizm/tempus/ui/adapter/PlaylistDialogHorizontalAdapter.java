@@ -70,8 +70,10 @@ public class PlaylistDialogHorizontalAdapter extends RecyclerView.Adapter<Playli
         }
 
         public void onClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(position));
 
             click.onPlaylistClick(bundle);
         }
