@@ -92,8 +92,8 @@ public class DownloadStorageDialog extends DialogFragment {
 
         Context context = requireContext().getApplicationContext();
         Preferences.setDownloadStoragePreference(newPreference);
-        // Borrar toca la base de datos y la caché: fuera del hilo principal.
-        new Thread(() -> DownloadUtil.getDownloadTracker(context).removeAll()).start();
+        // No se borra ahora: el gestor de descargas sigue en el almacenamiento viejo hasta reiniciar.
+        // Al arrancar, DownloadUtil vacía el viejo y aplica el nuevo; mientras, no se descarga.
         Toast.makeText(context, R.string.download_storage_dialog_sub_summary, Toast.LENGTH_LONG).show();
         onChanged.run();
     }

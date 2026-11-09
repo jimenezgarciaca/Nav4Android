@@ -73,6 +73,8 @@ public final class DownloadUtil {
     private static File streamingCacheDirectory;
     private static File downloadDirectory;
     private static int downloadStorage = STORAGE_INTERNAL;
+    // Se pidió la tarjeta SD pero no estaba al arrancar el proceso.
+    private static boolean sdCardMissing = false;
     private static Cache downloadCache;
     private static SimpleCache streamingCache;
     private static DownloadManager downloadManager;
@@ -226,6 +228,7 @@ public final class DownloadUtil {
      * vieja a la papelera (rápido, en el hilo que llame) y la borra en segundo plano.
      */
     private static boolean takeStorageChange(Context context) {
+        if (sdCardMissing) return false;
         SharedPreferences preferences = App.getInstance().getPreferences();
         int applied = preferences.getInt(APPLIED_STORAGE_KEY, downloadStorage);
         if (!preferences.contains(APPLIED_STORAGE_KEY) || applied != downloadStorage) {
@@ -284,6 +287,17 @@ public final class DownloadUtil {
         return streamingCacheDirectory;
     }
 
+    /**
+     * True si el almacenamiento pedido no es el que usa este proceso (cambio pendiente de reiniciar,
+     * o tarjeta SD ausente). Mientras tanto no se descarga: lo descargado iría a un sitio que al
+     * reiniciar se vacía o se deja de usar.
+     */
+    public static synchronized boolean isStorageChangePending(Context context) {
+        ensureDownloadManagerInitialized(context);
+        int requested = Preferences.getDownloadStoragePreference() == 1 ? STORAGE_SD_CARD : STORAGE_INTERNAL;
+        return requested != downloadStorage;
+    }
+
     /** La tarjeta SD, o null si el móvil no tiene o no está montada. */
     @Nullable
     public static File getSdCardDirectory(Context context) {
@@ -299,7 +313,9 @@ public final class DownloadUtil {
                     downloadDirectory = sdCard;
                     downloadStorage = STORAGE_SD_CARD;
                 } else {
-                    Preferences.setDownloadStoragePreference(0);
+                    // La tarjeta puede tardar en montarse: esta sesión usa interno, pero no se
+                    // guarda ni cuenta como cambio (si no, se borrarían las descargas de la SD).
+                    sdCardMissing = true;
                 }
             }
 

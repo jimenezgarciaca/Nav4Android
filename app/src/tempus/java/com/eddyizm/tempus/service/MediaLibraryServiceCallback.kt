@@ -81,9 +81,9 @@ class MediaLibrarySessionCallback(
         Log.d(TAG, "onGetChildren parentId = $parentId")
 
         // Sin servidor o sin credenciales, cada pestaña fallaría contra la dirección de relleno:
-        // en lugar de las pestañas se avisa de que hay que iniciar sesión. Solo en la raíz, que
-        // Android Auto pide antes que nada (comprobarlo descifra la contraseña).
-        if (parentId == ConstantsAA.ROOT_ID && !hasSession()) return Futures.immediateFuture(loginRequired())
+        // se avisa de que hay que iniciar sesión, en la raíz y en cualquier otro nodo (Android Auto
+        // puede pedir un nodo guardado sin pasar por la raíz).
+        if (!hasSession()) return Futures.immediateFuture(loginRequired())
 
         return Futures.transform(
             MediaBrowserTree.getChildren(parentId),
@@ -93,9 +93,10 @@ class MediaLibrarySessionCallback(
     }
 
     // Mismo criterio que MainActivity para saber si hay sesión iniciada.
+    // Token y sal primero: leer la contraseña la descifra.
     private fun hasSession(): Boolean =
         !Preferences.getServer().isNullOrBlank() &&
-            (Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null))
+            ((Preferences.getToken() != null && Preferences.getSalt() != null) || Preferences.getPassword() != null)
 
     // Error de sesión: Android Auto muestra el mensaje y un botón que abre la aplicación.
     private fun loginRequired(): LibraryResult<ImmutableList<MediaItem>> {
@@ -424,6 +425,9 @@ class MediaLibrarySessionCallback(
         query: String
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         Log.d(TAG, "Voice search: '$query'")
+        if (!hasSession()) {
+            return Futures.immediateFailedFuture(IllegalStateException("Sin sesión iniciada"))
+        }
         if (query.isBlank()) {
             // "Pon música": la cola guardada y, si no hay, canciones al azar.
             return Futures.catchingAsync(
@@ -477,6 +481,7 @@ class MediaLibrarySessionCallback(
         pageSize: Int,
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        if (!hasSession()) return Futures.immediateFuture(loginRequired())
         return MediaBrowserTree.search(query)
     }
 }

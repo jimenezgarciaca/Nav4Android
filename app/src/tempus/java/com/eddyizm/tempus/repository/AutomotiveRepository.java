@@ -140,7 +140,13 @@ public class AutomotiveRepository {
 
     // Las peticiones de Android Auto, con su tope de tiempo.
     private static Call<ApiResponse> withTimeout(Call<ApiResponse> call) {
-        call.timeout().timeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        // timeout() construye la petición en el acto: sin sesión (u = null) Retrofit lanza aquí,
+        // en el hilo de Media3, y se caería la app. Así el fallo llega por onFailure al encolar.
+        try {
+            call.timeout().timeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Sin tope de tiempo para la petición: " + e.getMessage());
+        }
         return call;
     }
 

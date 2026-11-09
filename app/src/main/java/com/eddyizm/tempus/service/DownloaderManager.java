@@ -106,6 +106,10 @@ public class DownloaderManager {
             return true;
         }
         if (isRequested(id)) return true;
+        if (DownloadUtil.isStorageChangePending(context)) {
+            notifyRestartNeeded();
+            return false;
+        }
 
         Uri uri = mediaItem.localConfiguration != null ? mediaItem.localConfiguration.uri : mediaItem.requestMetadata.mediaUri;
         if (uri == null) {
@@ -128,6 +132,18 @@ public class DownloaderManager {
             return false;
         }
         return true;
+    }
+
+    private static long lastRestartNotice = 0L;
+
+    /** Un solo aviso por tanda: el almacenamiento de descargas cambia al reiniciar la app. */
+    private void notifyRestartNeeded() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastRestartNotice < 3000L) return;
+        lastRestartNotice = now;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                android.widget.Toast.makeText(context, com.eddyizm.tempus.R.string.download_storage_dialog_sub_summary,
+                        android.widget.Toast.LENGTH_LONG).show());
     }
 
     public int download(List<MediaItem> mediaItems, List<com.eddyizm.tempus.model.Download> downloads) {
