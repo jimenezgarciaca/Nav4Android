@@ -72,7 +72,7 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
                 playlistChooserViewModel.getSongsToAdd()
         );
 
-        PlaylistEditorDialog editorDialog = new PlaylistEditorDialog(null);
+        PlaylistEditorDialog editorDialog = new PlaylistEditorDialog();
         editorDialog.setArguments(bundle);
         editorDialog.show(
                 requireActivity().getSupportFragmentManager(),

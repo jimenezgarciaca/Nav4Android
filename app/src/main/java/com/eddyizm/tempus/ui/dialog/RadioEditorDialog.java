@@ -28,7 +28,6 @@ import com.eddyizm.tempus.databinding.DialogRadioEditorBinding;
 import com.eddyizm.tempus.databinding.ItemRadioSearchResultBinding;
 import com.eddyizm.tempus.databinding.PopupRadioSearchBinding;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
-import com.eddyizm.tempus.interfaces.RadioCallback;
 import com.eddyizm.tempus.radiobrowser.RadioBrowserClient;
 import com.eddyizm.tempus.radiobrowser.RadioBrowserCountry;
 import com.eddyizm.tempus.radiobrowser.RadioBrowserStation;
@@ -45,7 +44,10 @@ import java.util.Objects;
 public class RadioEditorDialog extends DialogFragment {
     private DialogRadioEditorBinding bind;
     private RadioEditorViewModel radioEditorViewModel;
-    private final RadioCallback radioCallback;
+
+    // Cada alta, cambio o borrado se anuncia con este resultado del FragmentManager para que la
+    // lista de emisoras se refresque; un oyente guardado en el diálogo se perdería al girar.
+    public static final String RESULT_KEY = "radio_editor_dialog_result";
 
     private String radioName;
     private String radioStreamURL;
@@ -58,10 +60,7 @@ public class RadioEditorDialog extends DialogFragment {
     private SearchResultsAdapter searchAdapter;
     private ArrayAdapter<String> countryListAdapter;
     private boolean suppressCountryFilter;
-
-    public RadioEditorDialog(RadioCallback radioCallback) {
-        this.radioCallback = radioCallback;
-    }
+    private boolean deleting;
 
     @NonNull
     @Override
@@ -85,9 +84,8 @@ public class RadioEditorDialog extends DialogFragment {
                 // The real click handler is set in onStart() so it does not auto-dismiss the
                 // dialog: on a server failure we keep it open so the user can switch to Local.
                 .setPositiveButton(R.string.radio_editor_dialog_positive_button, (dialog, id) -> {})
-                .setNeutralButton(R.string.radio_editor_dialog_neutral_button, (dialog, id) -> {
-                    radioEditorViewModel.deleteRadio();
-                })
+                // Como "Guardar", "Eliminar" se gestiona en onStart para esperar a la respuesta.
+                .setNeutralButton(R.string.radio_editor_dialog_neutral_button, (dialog, id) -> {})
                 .setNegativeButton(R.string.radio_editor_dialog_negative_button, (dialog, id) -> {
                     dialog.cancel();
                 })
@@ -355,10 +353,13 @@ public class RadioEditorDialog extends DialogFragment {
     private void setupObservers() {
         radioEditorViewModel.getIsSuccess().observe(this, isSuccess -> {
             if (isSuccess != null && isSuccess) {
-                Toast.makeText(requireContext(),
-                    radioEditorViewModel.getRadioToEdit() == null ?
-                            App.getContext().getString(R.string.radio_editor_dialog_added) : App.getContext().getString(R.string.radio_editor_dialog_updated),
-                    Toast.LENGTH_SHORT).show();
+                // Tras borrar basta con que la emisora desaparezca de la lista.
+                if (!deleting) {
+                    Toast.makeText(requireContext(),
+                        radioEditorViewModel.getRadioToEdit() == null ?
+                                App.getContext().getString(R.string.radio_editor_dialog_added) : App.getContext().getString(R.string.radio_editor_dialog_updated),
+                        Toast.LENGTH_SHORT).show();
+                }
                 dismissDialog();
             }
         });
@@ -384,11 +385,21 @@ public class RadioEditorDialog extends DialogFragment {
             if (positiveButton != null) {
                 positiveButton.setOnClickListener(v -> performSave());
             }
+            android.widget.Button neutralButton = alertDialog.getButton(android.app.Dialog.BUTTON_NEUTRAL);
+            if (neutralButton != null) {
+                // Solo se puede borrar una emisora que ya existe.
+                neutralButton.setVisibility(radioEditorViewModel.isEditing() ? View.VISIBLE : View.GONE);
+                neutralButton.setOnClickListener(v -> {
+                    deleting = true;
+                    radioEditorViewModel.deleteRadio();
+                });
+            }
         }
     }
 
     private void performSave() {
         if (!validateInput()) return;
+        deleting = false;
 
         if (radioEditorViewModel.getRadioToEdit() == null) {
             radioEditorViewModel.createRadio(radioName, radioStreamURL,
@@ -424,14 +435,6 @@ public class RadioEditorDialog extends DialogFragment {
                 bind.internetRadioStationCoverArtUrlLayout.setVisibility(View.VISIBLE);
                 bind.internetRadioStationCoverArtUrlTextView.setText(toEdit.getCoverArt());
             }
-
-            if (getDialog() != null) {
-                androidx.appcompat.app.AlertDialog alertDialog = (androidx.appcompat.app.AlertDialog) getDialog();
-                android.widget.Button neutralButton = alertDialog.getButton(android.app.Dialog.BUTTON_NEUTRAL);
-                if (neutralButton != null) {
-                    neutralButton.setVisibility(View.VISIBLE);
-                }
-            }
         }
     }
 
@@ -453,10 +456,8 @@ public class RadioEditorDialog extends DialogFragment {
     }
 
     private void dismissDialog() {
-        if (radioCallback != null) {
-            radioCallback.onDismiss();
-        }
-        Objects.requireNonNull(getDialog()).dismiss();
+        getParentFragmentManager().setFragmentResult(RESULT_KEY, new Bundle());
+        dismiss();
     }
 
     private static class SearchResultsAdapter extends RecyclerView.Adapter<SearchResultsAdapter.ViewHolder> {

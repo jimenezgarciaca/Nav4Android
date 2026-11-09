@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.media3.common.MediaMetadata;
 
@@ -20,17 +21,41 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Objects;
 
 public class TrackInfoDialog extends DialogFragment {
+    private static final String ARG_TITLE = "track_info_title";
+    private static final String ARG_ARTIST = "track_info_artist";
+    private static final String ARG_EXTRAS = "track_info_extras";
+
     private DialogTrackInfoBinding bind;
 
-    private final MediaMetadata mediaMetadata;
+    private MediaMetadata mediaMetadata;
     private AssetLinkUtil.AssetLink songLink;
     private AssetLinkUtil.AssetLink albumLink;
     private AssetLinkUtil.AssetLink artistLink;
     private AssetLinkUtil.AssetLink genreLink;
     private AssetLinkUtil.AssetLink yearLink;
 
-    public TrackInfoDialog(MediaMetadata mediaMetadata) {
-        this.mediaMetadata = mediaMetadata;
+    // Los datos van en los argumentos: Android recrea el diálogo al girar la pantalla con el
+    // constructor sin argumentos.
+    public static TrackInfoDialog newInstance(MediaMetadata mediaMetadata) {
+        Bundle args = new Bundle();
+        args.putCharSequence(ARG_TITLE, mediaMetadata.title);
+        args.putCharSequence(ARG_ARTIST, mediaMetadata.artist);
+        if (mediaMetadata.extras != null) args.putBundle(ARG_EXTRAS, new Bundle(mediaMetadata.extras));
+
+        TrackInfoDialog dialog = new TrackInfoDialog();
+        dialog.setArguments(args);
+        return dialog;
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Bundle args = getArguments() != null ? getArguments() : new Bundle();
+        mediaMetadata = new MediaMetadata.Builder()
+                .setTitle(args.getCharSequence(ARG_TITLE))
+                .setArtist(args.getCharSequence(ARG_ARTIST))
+                .setExtras(args.getBundle(ARG_EXTRAS))
+                .build();
     }
 
     @NonNull

@@ -2,7 +2,6 @@ package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
 import android.os.Bundle;
-import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,19 +17,17 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.eddyizm.tempus.databinding.FragmentHomeTabRadioBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
-import com.eddyizm.tempus.interfaces.RadioCallback;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.InternetRadioStationAdapter;
 import com.eddyizm.tempus.ui.dialog.RadioEditorDialog;
 import com.eddyizm.tempus.util.Constants;
-import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.RadioViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
 @UnstableApi
-public class HomeTabRadioFragment extends Fragment implements ClickCallback, RadioCallback {
+public class HomeTabRadioFragment extends Fragment implements ClickCallback {
     private static final String TAG = "HomeTabRadioFragment";
 
     private FragmentHomeTabRadioBinding bind;
@@ -82,7 +79,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
 
     private void init() {
         bind.internetRadioStationPreTextView.setOnClickListener(v -> {
-            RadioEditorDialog dialog = new RadioEditorDialog(this);
+            RadioEditorDialog dialog = new RadioEditorDialog();
             dialog.show(activity.getSupportFragmentManager(), null);
         });
 
@@ -91,8 +88,10 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
             return true;
         });
 
-        // Radio es una sección fija de la barra inferior: ya no se puede ocultar.
-        bind.hideSectionButton.setVisibility(View.GONE);
+        // El editor avisa de cada alta, cambio o borrado ya confirmado, también si se ha
+        // recreado al girar; el aviso solo llega con esta vista viva.
+        activity.getSupportFragmentManager().setFragmentResultListener(RadioEditorDialog.RESULT_KEY, getViewLifecycleOwner(),
+                (key, result) -> radioViewModel.refreshInternetRadioStations(getViewLifecycleOwner()));
     }
 
     private void initRadioStationView() {
@@ -132,21 +131,8 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
 
     @Override
     public void onInternetRadioStationLongClick(Bundle bundle) {
-        RadioEditorDialog dialog = new RadioEditorDialog(new RadioCallback() {
-            @Override
-            public void onDismiss() {
-                radioViewModel.getInternetRadioStations(getViewLifecycleOwner());
-            }
-        });
+        RadioEditorDialog dialog = new RadioEditorDialog();
         dialog.setArguments(bundle);
         dialog.show(activity.getSupportFragmentManager(), null);
-    }
-
-    @Override
-    public void onDismiss() {
-        new Handler().postDelayed(() -> {
-            if (radioViewModel != null)
-                radioViewModel.refreshInternetRadioStations(getViewLifecycleOwner());
-        }, 1000);
     }
 }

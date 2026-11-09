@@ -4,10 +4,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.content.ServiceConnection;
 import android.os.Bundle;
-import android.os.IBinder;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
@@ -18,7 +15,6 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.RatingBar;
 import android.widget.TextView;
 import android.widget.ToggleButton;
 import android.widget.Toast;
@@ -30,7 +26,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaMetadata;
-import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
@@ -38,8 +33,6 @@ import androidx.media3.common.util.RepeatModeUtil;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
-import androidx.navigation.NavController;
-import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.transition.ChangeBounds;
 import androidx.transition.Slide;
@@ -66,7 +59,6 @@ import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlayerBottomSheetViewModel;
-import com.eddyizm.tempus.viewmodel.RatingViewModel;
 import com.eddyizm.tempus.util.FavoriteRegistry;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -87,8 +79,6 @@ public class PlayerControllerFragment extends Fragment {
     private ViewPager2 playerMediaCoverViewPager;
     private ToggleButton buttonFavorite;
     private ImageButton playerOverflowButton;
-    private RatingViewModel ratingViewModel;
-    private RatingBar songRatingBar;
     private TextView playerMediaTitleLabel;
     private TextView playerArtistNameLabel;
     private Button playbackSpeedButton;
@@ -98,7 +88,6 @@ public class PlayerControllerFragment extends Fragment {
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
     private ImageButton playerTrackInfo;
-    private LinearLayout ratingContainer;
     private LinearLayout sleepTimerContainer;
     private ImageButton sleepTimerButton;
     private android.widget.TextView sleepTimerLabel;
@@ -111,9 +100,6 @@ public class PlayerControllerFragment extends Fragment {
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
-    private MediaService.LocalBinder mediaServiceBinder;
-    private boolean isServiceBound = false;
-
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
@@ -122,7 +108,6 @@ public class PlayerControllerFragment extends Fragment {
         View view = bind.getRoot();
 
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
-        ratingViewModel = new ViewModelProvider(requireActivity()).get(RatingViewModel.class);
 
         init();
         initOverflowButton();
@@ -131,6 +116,8 @@ public class PlayerControllerFragment extends Fragment {
         initMediaListenable();
         initMediaLabelButton();
         initArtistLabelButton();
+        initPlaybackSpeedButton();
+        initSleepTimerButton();
 
         // Sync UI immediately in case a timer survived a rotation.
         updateSleepTimerUI();
@@ -143,6 +130,7 @@ public class PlayerControllerFragment extends Fragment {
         super.onStart();
         initializeBrowser();
         bindMediaController();
+        connectSleepTimerTick();
     }
 
     @Override
@@ -183,8 +171,6 @@ public class PlayerControllerFragment extends Fragment {
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
-        songRatingBar = bind.getRoot().findViewById(R.id.song_rating_bar);
-        ratingContainer = bind.getRoot().findViewById(R.id.rating_container);
         assetLinkChipGroup = bind.getRoot().findViewById(R.id.asset_link_chip_group);
         playerSongLinkChip = bind.getRoot().findViewById(R.id.asset_link_song_chip);
         playerAlbumLinkChip = bind.getRoot().findViewById(R.id.asset_link_album_chip);
@@ -192,7 +178,6 @@ public class PlayerControllerFragment extends Fragment {
         sleepTimerContainer = bind.getRoot().findViewById(R.id.player_sleep_timer_container);
         sleepTimerButton = bind.getRoot().findViewById(R.id.player_sleep_timer_button);
         sleepTimerLabel = bind.getRoot().findViewById(R.id.player_sleep_timer_label);
-        checkAndSetRatingContainerVisibility();
     }
 
     private void initOverflowButton() {
@@ -273,8 +258,6 @@ public class PlayerControllerFragment extends Fragment {
                 mediaBrowser.setShuffleModeEnabled(Preferences.isShuffleModeEnabled());
                 mediaBrowser.setRepeatMode(Preferences.getRepeatMode());
                 setMediaControllerListener(mediaBrowser);
-                initSleepTimerButton(mediaBrowser);
-                initPlaybackSpeedButton(mediaBrowser);
                 initTransportExtras(mediaBrowser);
                 refreshPlaybackDestination();
             } catch (Exception e) {
@@ -440,7 +423,7 @@ public class PlayerControllerFragment extends Fragment {
         }
 
         playerTrackInfo.setOnClickListener(view -> {
-            TrackInfoDialog dialog = new TrackInfoDialog(mediaMetadata);
+            TrackInfoDialog dialog = TrackInfoDialog.newInstance(mediaMetadata);
             dialog.show(activity.getSupportFragmentManager(), null);
         });
 
@@ -646,22 +629,9 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setMediaControllerUI(MediaBrowser mediaBrowser) {
         if (bind == null) return;
-        initPlaybackSpeedButton(mediaBrowser);
 
         if (mediaBrowser.getMediaMetadata().extras != null) {
             switch (mediaBrowser.getMediaMetadata().extras.getString("type", Constants.MEDIA_TYPE_MUSIC)) {
-                case Constants.MEDIA_TYPE_PODCAST:
-                    bind.nowPlayingMediaControllerView.setShowShuffleButton(false);
-                    bind.nowPlayingMediaControllerView.setShowRewindButton(true);
-                    bind.nowPlayingMediaControllerView.setShowPreviousButton(false);
-                    bind.nowPlayingMediaControllerView.setShowNextButton(false);
-                    bind.nowPlayingMediaControllerView.setShowFastForwardButton(true);
-                    bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
-                    bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.VISIBLE);
-                    bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
-                    setPlaybackParameters(mediaBrowser);
-                    break;
                 case Constants.MEDIA_TYPE_RADIO:
                     setSeekButtonsVisible(false);
                     bind.nowPlayingMediaControllerView.setShowShuffleButton(false);
@@ -698,48 +668,21 @@ public class PlayerControllerFragment extends Fragment {
     // Sleep timer
     // -------------------------------------------------------------------------
 
-    /**
-     * Wire up the sleep timer button click listener and connect the
-     * {@link SleepTimerManager} tick callback so that:
-     * - the countdown label refreshes every second, and
-     * - the player pauses automatically when the timer expires.
-     */
-    private void initSleepTimerButton(MediaBrowser mediaBrowser) {
-        sleepTimerButton.setOnClickListener(v -> {
-            SleepTimerDialog dialog = new SleepTimerDialog();
-            dialog.setSleepTimerListener(new SleepTimerDialog.SleepTimerListener() {
-                @Override
-                public void onTimerSet(int minutes) {
-                    SleepTimerManager.getInstance().startTimer(minutes);
-                    connectSleepTimerTick(mediaBrowser);
-                }
-
-                @Override
-                public void onTimerCancelled() {
-                    SleepTimerManager.getInstance().cancelTimer();
-                    updateSleepTimerUI();
-                }
-
-                @Override
-                public void onEndOfTrackSet() {
-                    SleepTimerManager.getInstance().startEndOfTrack();
-                    connectSleepTimerTick(mediaBrowser);
-                }
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-        });
-
-        connectSleepTimerTick(mediaBrowser);
+    private void initSleepTimerButton() {
+        // El diálogo arranca o cancela el temporizador por su cuenta; aquí solo se refresca la
+        // etiqueta con cada tic (connectSleepTimerTick).
+        sleepTimerButton.setOnClickListener(v -> new SleepTimerDialog().show(requireActivity().getSupportFragmentManager(), null));
     }
 
     /**
-     * (Re-)registers the UI tick listener with {@link SleepTimerManager}.
-     * Called on first bind and whenever the fragment reconnects after rotation.
-     * Fade-out and pause are now handled by BaseMediaService via its own
+     * (Re-)registers the UI tick listener with {@link SleepTimerManager} on every start (it is
+     * cleared on stop). Fade-out and pause are handled by BaseMediaService via its own
      * ServiceActionListener — this callback only refreshes the UI label.
      */
-    private void connectSleepTimerTick(MediaBrowser mediaBrowser) {
+    private void connectSleepTimerTick() {
         SleepTimerManager.getInstance().setTickListener(expired -> updateSleepTimerUI());
+        // El temporizador pudo cambiar mientras la pantalla estaba parada, sin oyente.
+        updateSleepTimerUI();
     }
 
     /**
@@ -812,7 +755,6 @@ public class PlayerControllerFragment extends Fragment {
         playerBottomSheetViewModel.getLiveMedia().observe(getViewLifecycleOwner(), media -> {
             if (media != null) {
                 buttonFavorite.setEnabled(true);
-                ratingViewModel.setSong(media);
                 buttonFavorite.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, media.getId(), media.getStarred() != null));
                 buttonFavorite.setOnClickListener(v -> playerBottomSheetViewModel.setFavorite(requireContext(), media));
                 buttonFavorite.setOnLongClickListener(v -> {
@@ -824,24 +766,6 @@ public class PlayerControllerFragment extends Fragment {
                     dialog.show(requireActivity().getSupportFragmentManager(), null);
 
                     return true;
-                });
-
-                Integer currentRating = media.getUserRating();
-
-                if (currentRating != null) {
-                    songRatingBar.setRating(currentRating);
-                } else {
-                    songRatingBar.setRating(0);
-                }
-
-                songRatingBar.setOnRatingBarChangeListener(new RatingBar.OnRatingBarChangeListener() {
-                    @Override
-                    public void onRatingChanged(RatingBar ratingBar, float rating, boolean fromUser) {
-                        if (fromUser) {
-                            ratingViewModel.rate((int) rating);
-                            media.setUserRating((int) rating);
-                        }
-                    }
                 });
             }
         });
@@ -889,14 +813,11 @@ public class PlayerControllerFragment extends Fragment {
         });
     }
 
-    private void initPlaybackSpeedButton(MediaBrowser mediaBrowser) {
-        playbackSpeedButton.setOnClickListener(view -> {
-            PlaybackSpeedDialog dialog = new PlaybackSpeedDialog();
-            dialog.setPlaybackSpeedListener(speed -> {
-                applyPlaybackSpeed(speed);
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-        });
+    private void initPlaybackSpeedButton() {
+        playbackSpeedButton.setOnClickListener(view -> new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null));
+        // El diálogo entrega cada velocidad como resultado, también si se ha recreado al girar.
+        requireActivity().getSupportFragmentManager().setFragmentResultListener(PlaybackSpeedDialog.RESULT_KEY, getViewLifecycleOwner(),
+                (key, result) -> applyPlaybackSpeed(result.getFloat(PlaybackSpeedDialog.RESULT_SPEED, Preferences.getPlaybackSpeed())));
 
         skipSilenceToggleButton.setOnClickListener(view -> {
             Preferences.setSkipSilenceMode(!skipSilenceToggleButton.isChecked());
@@ -918,17 +839,6 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaCoverViewPager.setCurrentItem(0, false);
     }
 
-    private void checkAndSetRatingContainerVisibility() {
-        if (ratingContainer == null)
-            return;
-
-        if (Preferences.showItemStarRating()) {
-            ratingContainer.setVisibility(View.VISIBLE);
-        } else {
-            ratingContainer.setVisibility(View.GONE);
-        }
-    }
-
     private void setPlaybackParameters(MediaBrowser mediaBrowser) {
         Button playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         float currentSpeed = Preferences.getPlaybackSpeed();
@@ -939,11 +849,6 @@ public class PlayerControllerFragment extends Fragment {
 
         // TODO Skippare il silenzio
         skipSilenceToggleButton.setChecked(skipSilence);
-    }
-
-    private void resetPlaybackParameters(MediaBrowser mediaBrowser) {
-        mediaBrowser.setPlaybackParameters(getPlaybackParameters(1.0f));
-        // TODO Resettare lo skip del silenzio
     }
 
     private void applyPlaybackSpeed(float speed) {
@@ -973,41 +878,5 @@ public class PlayerControllerFragment extends Fragment {
         return Preferences.isPlaybackSpeedManualPitchEnabled()
                 ? Preferences.getPlaybackSpeedManualPitch()
                 : speed;
-    }
-
-    private final ServiceConnection serviceConnection = new ServiceConnection() {
-        @Override
-        public void onServiceConnected(ComponentName name, IBinder service) {
-            mediaServiceBinder = (MediaService.LocalBinder) service;
-            isServiceBound = true;
-        }
-
-        @Override
-        public void onServiceDisconnected(ComponentName name) {
-            mediaServiceBinder = null;
-            isServiceBound = false;
-        }
-    };
-
-    private void bindMediaService() {
-        Intent intent = new Intent(requireActivity(), MediaService.class);
-        intent.setAction(MediaService.ACTION_BIND_EQUALIZER);
-        requireActivity().bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
-        isServiceBound = true;
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        bindMediaService();
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (isServiceBound) {
-            requireActivity().unbindService(serviceConnection);
-            isServiceBound = false;
-        }
     }
 }

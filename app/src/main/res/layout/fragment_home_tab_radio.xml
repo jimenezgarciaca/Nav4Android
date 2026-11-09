@@ -94,14 +94,5 @@
             android:layout_width="64dp"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/hide_section_button"
-            style="@style/LabelMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
-            android:text="@string/radio_station_info_empty_button" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

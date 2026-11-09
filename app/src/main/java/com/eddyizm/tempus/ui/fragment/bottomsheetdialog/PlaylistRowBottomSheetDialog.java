@@ -123,7 +123,7 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
         });
 
         view.findViewById(R.id.edit_playlist_details_row).setOnClickListener(v -> {
-            PlaylistEditorDialog dialog = new PlaylistEditorDialog(null);
+            PlaylistEditorDialog dialog = new PlaylistEditorDialog();
             dialog.setArguments(playlistBundle());
             dialog.show(requireActivity().getSupportFragmentManager(), null);
             dismiss();
