@@ -3,7 +3,7 @@ package com.eddyizm.tempus.util
 import android.content.Context
 import android.security.KeyChain
 import android.util.Log
-import androidx.core.net.toUri
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.internal.platform.Platform
 import java.net.Socket
 import java.security.KeyManagementException
@@ -13,6 +13,7 @@ import java.security.PrivateKey
 import java.security.cert.X509Certificate
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509KeyManager
 
@@ -34,21 +35,39 @@ object ClientCertManager {
         }
     }
 
+    /**
+     * Si [socket] va al servidor de la sesión. Se compara con el host con el que se abrió la
+     * conexión TLS y sin distinguir mayúsculas: inetAddress.hostName podía hacer una consulta DNS
+     * inversa y devolver otro nombre.
+     */
+    private fun isPeer(serverHost: String, socket: Socket?): Boolean {
+        val peerHost = runCatching { (socket as? SSLSocket)?.handshakeSession?.peerHost }.getOrNull()
+        if (peerHost != null) return serverHost.equals(peerHost.trim('[', ']'), ignoreCase = true)
+        // Sin sesión de handshake: una IP se compara sin DNS; un nombre, con el que se resolvió.
+        val address = socket?.inetAddress ?: return false
+        return serverHost.equals(address.hostAddress, ignoreCase = true) ||
+                serverHost.equals(address.hostName, ignoreCase = true)
+    }
+
     private fun createSslSocketFactory(context: Context): SSLSocketFactory? {
         return try {
             val clientKeyManager = object : X509KeyManager {
                 override fun getClientAliases(keyType: String?, issuers: Array<Principal>?) = null
 
+                // Un fallo aquí no debe tumbar el handshake: sin certificado, el servidor decide.
                 override fun chooseClientAlias(
                     keyType: Array<String>?,
                     issuers: Array<Principal>?,
                     socket: Socket?
-                ): String? {
-                    val clientCert = Preferences.getClientCert() ?: return null
-                    val server = Preferences.getServer() ?: return null
-                    return if (server.toUri().host == socket?.inetAddress?.hostName) {
+                ): String? = try {
+                    val clientCert = Preferences.getClientCert()?.takeIf { it.isNotBlank() }
+                    val serverHost = Preferences.getServer()?.trim()?.toHttpUrlOrNull()?.host
+                    if (clientCert != null && serverHost != null && isPeer(serverHost, socket)) {
                         clientCert
                     } else null
+                } catch (e: Exception) {
+                    Log.w(TAG, "No se pudo elegir el certificado de cliente", e)
+                    null
                 }
 
                 override fun getServerAliases(keyType: String?, issuers: Array<Principal>?) = null
@@ -59,24 +78,25 @@ object ClientCertManager {
                     socket: Socket?
                 ) = null
 
-                override fun getCertificateChain(alias: String?): Array<X509Certificate>? {
+                // KeyChain lanza si se revocó el permiso o se borró el certificado.
+                override fun getCertificateChain(alias: String?): Array<X509Certificate>? = try {
                     val clientCert = Preferences.getClientCert()
-                    return if (alias == clientCert && clientCert != null) {
-                        KeyChain.getCertificateChain(
-                            context,
-                            clientCert
-                        )
+                    if (alias == clientCert && clientCert != null) {
+                        KeyChain.getCertificateChain(context, clientCert)
                     } else null
+                } catch (e: Exception) {
+                    Log.w(TAG, "No se pudo leer el certificado de cliente", e)
+                    null
                 }
 
-                override fun getPrivateKey(alias: String?): PrivateKey? {
+                override fun getPrivateKey(alias: String?): PrivateKey? = try {
                     val clientCert = Preferences.getClientCert()
-                    return if (alias == clientCert && clientCert != null) {
-                        KeyChain.getPrivateKey(
-                            context,
-                            clientCert
-                        )
+                    if (alias == clientCert && clientCert != null) {
+                        KeyChain.getPrivateKey(context, clientCert)
                     } else null
+                } catch (e: Exception) {
+                    Log.w(TAG, "No se pudo leer la clave del certificado de cliente", e)
+                    null
                 }
             }
 
