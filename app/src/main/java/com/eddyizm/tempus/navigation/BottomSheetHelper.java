@@ -23,16 +23,6 @@ public class BottomSheetHelper {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable pendingStateRunnable;
 
-    public void setState(int state) {
-        if (state == BottomSheetBehavior.STATE_EXPANDED) {
-            expand();
-            return;
-        } else if (state == BottomSheetBehavior.STATE_COLLAPSED || state == BottomSheetBehavior.STATE_HIDDEN) {
-            isTargetExpanded = false;
-        }
-        bottomSheetBehavior.setState(state);
-    }
-
     public void expand() {
         isTargetExpanded = true;
         if (pendingStateRunnable != null) {
@@ -124,10 +114,6 @@ public class BottomSheetHelper {
 
     public void setDraggable(Boolean isDraggable) {
         bottomSheetBehavior.setDraggable((isDraggable));
-    }
-
-    public int getState() {
-        return bottomSheetBehavior.getState();
     }
 
     public void animate(float slideOffset) {

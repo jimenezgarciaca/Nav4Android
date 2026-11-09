@@ -21,10 +21,6 @@ public class BottomSheetController {
         return helper.isExpanded();
     }
 
-    public void hide() {
-        helper.setState(BottomSheetBehavior.STATE_HIDDEN);
-    }
-
     public void setStateInPeek(boolean isVisible) {
         helper.setStateInPeek(isVisible);
     }
@@ -51,10 +47,6 @@ public class BottomSheetController {
 
     public void setDraggable(Boolean isDraggable) {
         helper.setDraggable(isDraggable);
-    }
-
-    public int getState() {
-        return helper.getState();
     }
 
     public void animate(float slideOffset) {

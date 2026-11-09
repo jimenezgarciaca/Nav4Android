@@ -149,7 +149,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
         favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artistPageViewModel.getArtist().getId(), artistPageViewModel.getArtist().getStarred() != null));
-        favoriteToggle.setOnClickListener(v -> artistPageViewModel.setFavorite(requireContext()));
+        favoriteToggle.setOnClickListener(v -> artistPageViewModel.setFavorite());
 
         Button bioToggle = view.findViewById(R.id.button_toggle_bio);
         bioToggle.setOnClickListener(v ->

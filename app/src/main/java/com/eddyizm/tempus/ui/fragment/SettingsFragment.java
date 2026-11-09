@@ -20,7 +20,6 @@ import androidx.fragment.app.Fragment;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentSettingsBinding;
 import com.eddyizm.tempus.ui.activity.MainActivity;
-import com.eddyizm.tempus.util.Preferences;
 
 public class SettingsFragment extends Fragment {
 
@@ -81,9 +80,8 @@ public class SettingsFragment extends Fragment {
     public void onStop() {
         super.onStop();
         activity.setBottomSheetVisibility(true);
+        // El cajón solo se usa en horizontal.
         if (isLandscape) {
-            activity.setNavigationDrawerLock(false);
-        } else if (Preferences.getEnableDrawerOnPortrait()) {
             activity.setNavigationDrawerLock(false);
         }
     }

@@ -78,7 +78,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
         favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artistBottomSheetViewModel.getArtist().getId(), artistBottomSheetViewModel.getArtist().getStarred() != null));
         favoriteToggle.setOnClickListener(v -> {
-            artistBottomSheetViewModel.setFavorite(requireContext());
+            artistBottomSheetViewModel.setFavorite();
         });
 
         TextView playRadio = view.findViewById(R.id.play_radio_text_view);
