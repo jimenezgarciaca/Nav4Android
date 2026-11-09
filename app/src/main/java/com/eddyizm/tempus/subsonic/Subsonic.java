@@ -5,8 +5,6 @@ import com.eddyizm.tempus.subsonic.api.bookmarks.BookmarksClient;
 import com.eddyizm.tempus.subsonic.api.browsing.BrowsingClient;
 import com.eddyizm.tempus.subsonic.api.internetradio.InternetRadioClient;
 import com.eddyizm.tempus.subsonic.api.mediaannotation.MediaAnnotationClient;
-import com.eddyizm.tempus.subsonic.api.medialibraryscanning.MediaLibraryScanningClient;
-import com.eddyizm.tempus.subsonic.api.mediaretrieval.MediaRetrievalClient;
 import com.eddyizm.tempus.subsonic.api.playlist.PlaylistClient;
 import com.eddyizm.tempus.subsonic.api.searching.SearchingClient;
 import com.eddyizm.tempus.subsonic.api.system.SystemClient;
@@ -31,12 +29,10 @@ public class Subsonic {
 
     private SystemClient systemClient;
     private BrowsingClient browsingClient;
-    private MediaRetrievalClient mediaRetrievalClient;
     private PlaylistClient playlistClient;
     private SearchingClient searchingClient;
     private AlbumSongListClient albumSongListClient;
     private MediaAnnotationClient mediaAnnotationClient;
-    private MediaLibraryScanningClient mediaLibraryScanningClient;
     private BookmarksClient bookmarksClient;
     private InternetRadioClient internetRadioClient;
 
@@ -68,13 +64,6 @@ public class Subsonic {
         return browsingClient;
     }
 
-    public MediaRetrievalClient getMediaRetrievalClient() {
-        if (mediaRetrievalClient == null) {
-            mediaRetrievalClient = new MediaRetrievalClient(this);
-        }
-        return mediaRetrievalClient;
-    }
-
     public PlaylistClient getPlaylistClient() {
         if (playlistClient == null) {
             playlistClient = new PlaylistClient(this);
@@ -103,14 +92,6 @@ public class Subsonic {
         return mediaAnnotationClient;
     }
 
-
-    public MediaLibraryScanningClient getMediaLibraryScanningClient() {
-        if (mediaLibraryScanningClient == null) {
-            mediaLibraryScanningClient = new MediaLibraryScanningClient(this);
-        }
-        return mediaLibraryScanningClient;
-    }
-
     public BookmarksClient getBookmarksClient() {
         if (bookmarksClient == null) {
             bookmarksClient = new BookmarksClient(this);
@@ -124,8 +105,6 @@ public class Subsonic {
         }
         return internetRadioClient;
     }
-
-
 
     public String getUrl() {
         String url = preferences.getServerUrl() + "/rest/";

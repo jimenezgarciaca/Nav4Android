@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
@@ -26,8 +25,6 @@ import com.eddyizm.tempus.util.Util;
 import com.google.android.material.elevation.SurfaceColors;
 
 public class CustomGlideRequest {
-    private static final String TAG = "CustomGlideRequest";
-
     public static final int CORNER_RADIUS = Preferences.isCornerRoundingEnabled() ? Preferences.getRoundedCornerSize() : 1;
 
     public static final DiskCacheStrategy DEFAULT_DISK_CACHE_STRATEGY = DiskCacheStrategy.ALL;
@@ -36,8 +33,6 @@ public class CustomGlideRequest {
         Unknown,
         Album,
         Artist,
-        Folder,
-        Directory,
         Playlist,
         Radio,
         Song,
@@ -60,10 +55,6 @@ public class CustomGlideRequest {
                 return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_album);
             case Artist:
                 return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_artist);
-            case Folder:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_folder);
-            case Directory:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_directory);
             case Playlist:
                 return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_playlist);
             case Radio:

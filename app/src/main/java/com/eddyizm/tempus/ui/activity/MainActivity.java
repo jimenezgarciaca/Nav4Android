@@ -2,7 +2,6 @@ package com.eddyizm.tempus.ui.activity;
 
 import static com.eddyizm.tempus.navigation.ManualEdgeToEdgeKt.setUpEdgeToEdge;
 
-import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ShortcutInfo;
@@ -10,7 +9,6 @@ import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +16,6 @@ import android.os.Parcel;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
-import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -27,7 +24,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
@@ -46,17 +42,14 @@ import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
 import com.eddyizm.tempus.databinding.ActivityMainBinding;
-import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.navigation.NavigationController;
 import com.eddyizm.tempus.navigation.NavigationHelper;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.ui.activity.base.BaseActivity;
 import com.eddyizm.tempus.navigation.BottomSheetController;
 import com.eddyizm.tempus.navigation.BottomSheetHelper;
-import com.eddyizm.tempus.ui.dialog.ConnectionAlertDialog;
 import com.eddyizm.tempus.ui.dialog.ServerUnreachableDialog;
 import com.eddyizm.tempus.ui.fragment.PlayerBottomSheetFragment;
-import com.eddyizm.tempus.ui.fragment.SettingsFragment;
 import com.eddyizm.tempus.ui.login.LoginActivity;
 import com.eddyizm.tempus.util.AssetLinkNavigator;
 import com.eddyizm.tempus.util.AssetLinkUtil;
@@ -67,9 +60,7 @@ import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.util.ConnectionUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.MainViewModel;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.navigation.NavigationView;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Collections;
@@ -83,12 +74,6 @@ public class MainActivity extends BaseActivity {
     public ActivityMainBinding bind;
     private MainViewModel mainViewModel;
 
-    private FragmentManager fragmentManager;
-    private NavHostFragment navHostFragment;
-    private BottomNavigationView bottomNavigationView;
-    private FrameLayout bottomNavigationViewFrame;
-    private DrawerLayout drawerLayout;
-    private NavigationView navigationView;
     public NavController navController;
     private NavigationController navigationController;
     private BottomSheetController bottomSheetController;
@@ -101,15 +86,6 @@ public class MainActivity extends BaseActivity {
     private Intent pendingDownloadPlaybackIntent;
     private boolean pendingOpenNowPlaying = false;
     private boolean pingInFlight = false;
-
-    public ActivityMainBinding getBinding() {
-        return bind;
-    }
-
-    @Override
-    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        return super.dispatchKeyEvent(event);
-    }
 
     // #688: Deep navigation accumulates fragment + back-stack state in the saved
     // instance Bundle. When the activity is stopped (app sent to background) the
@@ -168,7 +144,6 @@ public class MainActivity extends BaseActivity {
         isLandscape = (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
 
         init();
-        checkConnectionType();
 
         DownloadRepair.repairIfNeeded(this);
         AlbumArtistBackfill.backfillIfNeeded();
@@ -369,10 +344,6 @@ public class MainActivity extends BaseActivity {
         });
     }
 
-    public BottomSheetController getBottomSheetController() {
-        return bottomSheetController;
-    }
-
     public void setBottomSheetInPeek(Boolean isVisible) {
         bottomSheetController.setStateInPeek(isVisible);
     }
@@ -476,14 +447,6 @@ public class MainActivity extends BaseActivity {
 
     public void toggleBottomNavigationBarVisibilityOnOrientationChange() {
         float displayDensity = getResources().getDisplayMetrics().density;
-        // Ignore orientation change, bottom navbar always hidden
-        if (Preferences.getHideBottomNavbarOnPortrait()) {
-            navigationController.setNavbarVisibility(false);
-            bottomSheetController.setPeekHeight(56, displayDensity);
-            navigationController.setSystemBarsVisibility(this, !isLandscape);
-            return;
-        }
-
         if (!isLandscape) {
             // Show app navbar + show system bars
             bottomSheetController.setPeekHeight(136, displayDensity);
@@ -499,10 +462,6 @@ public class MainActivity extends BaseActivity {
 
     public void setNavigationDrawerLock(boolean locked) {
         navigationController.setDrawerLock(locked);
-    }
-
-    public boolean isNavigationDrawerLocked() {
-        return navigationController.isNavigationDrawerLocked();
     }
 
     public void toggleNavigationDrawerLockOnOrientationChange() {
@@ -627,10 +586,6 @@ public class MainActivity extends BaseActivity {
         MediaManager.reset(getMediaBrowserListenableFuture());
     }
 
-    private void hideMusicSession() {
-        MediaManager.hide(getMediaBrowserListenableFuture());
-    }
-
     private void resetViewModel() {
         this.getViewModelStore().clear();
     }
@@ -688,18 +643,6 @@ public class MainActivity extends BaseActivity {
                     Preferences.setOpenSubsonic(true);
                 }
             });
-        }
-    }
-
-    private void checkConnectionType() {
-        if (Preferences.isWifiOnly()) {
-            ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
-
-            if (networkInfo != null && networkInfo.getType() != ConnectivityManager.TYPE_WIFI) {
-                ConnectionAlertDialog dialog = new ConnectionAlertDialog();
-                dialog.show(getSupportFragmentManager(), null);
-            }
         }
     }
 
@@ -849,8 +792,6 @@ public class MainActivity extends BaseActivity {
         String triggerArg = getIntent().getStringExtra("LOGIN_ACTIVITY_INTENT");
         if ("open_legacy_login_fragment".equals(triggerArg)) {
             goToLogin();
-        } else if ("open_legacy_settings_fragment".equals(triggerArg)) {
-            goToHome();
         }
 
         new Thread(() -> {
