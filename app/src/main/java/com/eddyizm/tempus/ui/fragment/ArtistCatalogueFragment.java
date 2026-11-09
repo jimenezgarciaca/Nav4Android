@@ -39,6 +39,7 @@ import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.TileSizeManager;
 import com.eddyizm.tempus.viewmodel.ArtistCatalogueViewModel;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
+import com.eddyizm.tempus.util.UIUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -178,12 +179,12 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         if (query == null || query.trim().isEmpty()) {
             artistAdapter.setItems(allArtists);
         } else {
-            String searchQuery = query.toLowerCase().trim();
+            String searchQuery = UIUtil.normalizeForSearch(query).trim();
             List<ArtistID3> filteredArtists = new ArrayList<>();
             
             for (ArtistID3 artist : allArtists) {
                 if (artist.getName() != null && 
-                    artist.getName().toLowerCase().contains(searchQuery)) {
+                    UIUtil.normalizeForSearch(artist.getName()).contains(searchQuery)) {
                     filteredArtists.add(artist);
                 }
             }

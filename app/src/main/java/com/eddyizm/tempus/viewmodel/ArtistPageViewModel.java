@@ -88,7 +88,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
         List<String> releaseTypes = album.getReleaseTypes();
 
         if (releaseTypes != null && !releaseTypes.isEmpty() && releaseTypes.get(0) != null) {
-            String releaseType = releaseTypes.get(0).trim().toLowerCase();
+            String releaseType = releaseTypes.get(0).trim().toLowerCase(java.util.Locale.ROOT);
             if (!releaseType.isEmpty()) {
                 return releaseType;
             }

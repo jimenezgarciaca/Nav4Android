@@ -13,6 +13,7 @@ import com.eddyizm.tempus.databinding.ItemLibraryCatalogueGenreBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.Genre;
 import com.eddyizm.tempus.util.Constants;
+import com.eddyizm.tempus.util.UIUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,10 +31,10 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(genresFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = UIUtil.normalizeForSearch(constraint.toString()).trim();
 
                 for (Genre item : genresFull) {
-                    if (item.getGenre().toLowerCase().contains(filterPattern)) {
+                    if (UIUtil.normalizeForSearch(item.getGenre()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

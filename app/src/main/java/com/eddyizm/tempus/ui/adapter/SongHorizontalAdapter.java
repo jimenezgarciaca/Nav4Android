@@ -31,6 +31,7 @@ import com.eddyizm.tempus.util.ExternalAudioReader;
 import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.Preferences;
+import com.eddyizm.tempus.util.UIUtil;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -75,11 +76,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(songsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = UIUtil.normalizeForSearch(constraint.toString()).trim();
                 currentFilter = filterPattern;
 
                 for (Child item : songsFull) {
-                    if (item.getTitle().toLowerCase().contains(filterPattern)) {
+                    if (UIUtil.normalizeForSearch(item.getTitle()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

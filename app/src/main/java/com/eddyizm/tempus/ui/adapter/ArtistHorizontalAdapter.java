@@ -17,6 +17,7 @@ import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.UIUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,11 +39,11 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(artistsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = UIUtil.normalizeForSearch(constraint.toString()).trim();
                 currentFilter = filterPattern;
 
                 for (ArtistID3 item : artistsFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
+                    if (UIUtil.normalizeForSearch(item.getName()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

@@ -16,6 +16,7 @@ import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.UIUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,10 +38,10 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(albumsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = UIUtil.normalizeForSearch(constraint.toString()).trim();
 
                 for (AlbumID3 item : albumsFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
+                    if (UIUtil.normalizeForSearch(item.getName()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }
@@ -56,7 +57,7 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
         protected void publishResults(CharSequence constraint, FilterResults results) {
             // En el hilo principal y también con texto vacío: si no, borrar el filtro dejaba
             // el anterior guardado y la siguiente carga volvía a filtrar por él.
-            currentFilter = constraint == null ? "" : constraint.toString().toLowerCase().trim();
+            currentFilter = constraint == null ? "" : UIUtil.normalizeForSearch(constraint.toString()).trim();
             albums = (List<AlbumID3>) results.values;
             notifyDataSetChanged();
         }
