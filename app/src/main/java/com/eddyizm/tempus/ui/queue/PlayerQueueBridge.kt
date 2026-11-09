@@ -314,7 +314,9 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     val validModels = mutableListOf<Download>()
                     for (song in songs) {
                         try {
-                            val item = MappingUtil.mapMediaItem(song)
+                            // mapDownload y no mapMediaItem: este último da la URL de streaming
+                            // (transcodificada), no la de descarga.
+                            val item = MappingUtil.mapDownload(song)
                             if (item != null) {
                                 validItems.add(item)
                                 validModels.add(Download(song).apply {

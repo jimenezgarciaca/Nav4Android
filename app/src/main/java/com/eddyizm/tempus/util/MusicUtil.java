@@ -104,11 +104,14 @@ public class MusicUtil {
 
         Download download = new DownloadRepository().getDownload(id);
 
-        if (download == null || download.getDownloadUri().isEmpty()) {
+        // Solo se reutiliza una dirección http(s) guardada: una content:// (carpeta propia) o una
+        // vacía no sirve para volver a descargar con el gestor de descargas.
+        String saved = download != null ? download.getDownloadUri() : null;
+        if (saved == null || !(saved.startsWith("http://") || saved.startsWith("https://"))) {
             uri.append(App.getSubsonicClientInstance(false).buildUrl("download"));
             uri.append("&id=").append(encodeId(id));
         } else {
-            uri.append(download.getDownloadUri());
+            uri.append(saved);
         }
 
         Log.d(TAG, "getDownloadUri: " + StringUtil.redactCredentials(uri));

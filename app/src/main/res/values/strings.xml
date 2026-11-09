@@ -591,4 +591,5 @@
     <string name="home_mix_artist_title">%1$s Radio</string>
     <string name="home_mix_artist_subtitle">%1$s and similar artists</string>
     <string name="home_mix_empty">Nothing to play</string>
+    <string name="la_server_field_server_url">Server URL</string>
 </resources>

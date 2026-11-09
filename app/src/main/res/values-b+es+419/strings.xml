@@ -450,4 +450,5 @@
     <string name="home_mix_artist_title">Radio de %1$s</string>
     <string name="home_mix_artist_subtitle">%1$s y artistas parecidos</string>
     <string name="home_mix_empty">No hay nada que reproducir</string>
+    <string name="la_server_field_server_url">URL del servidor</string>
 </resources>

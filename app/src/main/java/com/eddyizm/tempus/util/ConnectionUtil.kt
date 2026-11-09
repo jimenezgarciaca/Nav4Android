@@ -1,9 +1,6 @@
 package com.eddyizm.tempus.util
 
 import android.os.SystemClock
-import androidx.annotation.OptIn
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSpec
 import java.util.concurrent.atomic.AtomicInteger
 
 object ConnectionUtil {
@@ -51,10 +48,4 @@ object ConnectionUtil {
         return SystemClock.elapsedRealtime() < pingDeferredUntil || (pingsInFlight.get() > 0 &&
                 SystemClock.elapsedRealtime() - lastPingIssuedAt < pingWaitMs())
     }
-
-    // Ya no cambia nada: solo queda porque DownloadUtil la pasa como resolvedor de streams. Cuando
-    // DownloadUtil deje de envolver la fábrica con ResolvingDataSource se puede borrar.
-    @JvmStatic
-    @OptIn(UnstableApi::class)
-    fun moveStreamToAddressInUse(dataSpec: DataSpec): DataSpec = dataSpec
 }
