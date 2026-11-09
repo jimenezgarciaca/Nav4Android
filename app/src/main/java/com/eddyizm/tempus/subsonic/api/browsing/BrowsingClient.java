@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.browsing;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.util.Preferences;
@@ -17,7 +16,7 @@ public class BrowsingClient {
 
     public BrowsingClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.browsingService = new RetrofitClient(subsonic).getRetrofit().create(BrowsingService.class);
+        this.browsingService = subsonic.getRetrofit().create(BrowsingService.class);
     }
 
     public Call<ApiResponse> getMusicFolders() {

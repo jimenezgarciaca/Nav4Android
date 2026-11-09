@@ -15,6 +15,8 @@ import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.request.FutureTarget;
+import com.bumptech.glide.signature.ObjectKey;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.BuildConfig;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
@@ -30,10 +32,12 @@ import java.io.OutputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class AlbumArtContentProvider extends ContentProvider {
     public static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".albumart.provider";
     public static final String ALBUM_ART = "albumArt";
+    private static final int LOAD_TIMEOUT_S = 30;
     private ExecutorService executor;
 
     private static final UriMatcher uriMatcher = new UriMatcher(UriMatcher.NO_MATCH);
@@ -58,6 +62,7 @@ public class AlbumArtContentProvider extends ContentProvider {
         String albumId = uri.getLastPathSegment();
         Uri artworkUri = null;
         File localFile = null;
+        String signature = null;
 
         // El proveedor está exportado (lo leen Android Auto y la interfaz del sistema), así que el
         // identificador no es de fiar: getLastPathSegment decodifica %2F, y sin estas comprobaciones
@@ -91,10 +96,14 @@ public class AlbumArtContentProvider extends ContentProvider {
             }
         } else {
             artworkUri = Uri.parse(CustomGlideRequest.createUrl(albumId, Preferences.getImageSize()));
+            // La misma firma que les pone la interfaz (CustomGlideRequest.createRequestOptions):
+            // así las dos comparten la entrada de la caché en vez de guardar cada carátula dos veces.
+            signature = albumId;
         }
 
         final File localFileFinal = localFile;
         final Uri artworkUriFinal = artworkUri;
+        final String signatureFinal = signature;
 
         try {
             // use pipe to communicate between background thread and caller of openFile()
@@ -115,10 +124,21 @@ public class AlbumArtContentProvider extends ContentProvider {
                                 .asFile()
                                 .load(artworkUriFinal)
                                 .diskCacheStrategy(DiskCacheStrategy.DATA);
+                        if (signatureFinal != null) {
+                            fileRequest = fileRequest.signature(new ObjectKey(signatureFinal));
+                        }
                         if (Preferences.isDataSavingMode()) {
                             fileRequest = fileRequest.onlyRetrieveFromCache(true);
                         }
-                        file = fileRequest.submit().get();
+                        // Con límite: sin él, una descarga atascada dejaba ocupado para siempre
+                        // uno de los pocos hilos del proveedor.
+                        FutureTarget<File> future = fileRequest.submit();
+                        try {
+                            file = future.get(LOAD_TIMEOUT_S, TimeUnit.SECONDS);
+                        } catch (TimeoutException e) {
+                            future.cancel(true);
+                            throw e;
+                        }
                     }
 
                     // copy artwork down pipe returned by ContentProvider

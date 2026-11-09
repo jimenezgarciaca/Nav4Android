@@ -11,15 +11,23 @@ import com.eddyizm.tempus.subsonic.api.playlist.PlaylistClient;
 import com.eddyizm.tempus.subsonic.api.searching.SearchingClient;
 import com.eddyizm.tempus.subsonic.api.system.SystemClient;
 import com.eddyizm.tempus.subsonic.base.Version;
+import com.eddyizm.tempus.util.Util;
 
 import java.util.HashMap;
 import java.util.Map;
 
+import retrofit2.Retrofit;
+
 public class Subsonic {
     private static final Version API_MAX_VERSION = Version.of("1.15.0");
 
+    // Orden de los parámetros de autenticación en las direcciones construidas a mano.
+    private static final String[] URL_PARAMS = {"u", "p", "s", "t", "v", "c"};
+
     private final Version apiVersion = API_MAX_VERSION;
     private final SubsonicPreferences preferences;
+
+    private Retrofit retrofit;
 
     private SystemClient systemClient;
     private BrowsingClient browsingClient;
@@ -38,6 +46,12 @@ public class Subsonic {
 
     public Version getApiVersion() {
         return apiVersion;
+    }
+
+    // Un Retrofit por cliente de Subsonic, compartido por todos sus clientes de API.
+    public synchronized Retrofit getRetrofit() {
+        if (retrofit == null) retrofit = RetrofitClient.create(getUrl());
+        return retrofit;
     }
 
     public SystemClient getSystemClient() {
@@ -116,6 +130,25 @@ public class Subsonic {
     public String getUrl() {
         String url = preferences.getServerUrl() + "/rest/";
         return url.replace("//rest", "/rest");
+    }
+
+    /**
+     * Dirección de un método con la autenticación en la consulta, para lo que no pasa por Retrofit
+     * (carátulas, streaming, descargas). Cada valor va codificado: una contraseña con & # + % o
+     * espacios (baja seguridad) rompía la dirección. Quien la amplía debe codificar también sus
+     * valores.
+     */
+    public StringBuilder buildUrl(String method) {
+        Map<String, String> params = getParams();
+        StringBuilder url = new StringBuilder(getUrl()).append(method);
+        char separator = '?';
+        for (String name : URL_PARAMS) {
+            String value = params.get(name);
+            if (value == null) continue;
+            url.append(separator).append(name).append('=').append(Util.encode(value));
+            separator = '&';
+        }
+        return url;
     }
 
     public Map<String, String> getParams() {

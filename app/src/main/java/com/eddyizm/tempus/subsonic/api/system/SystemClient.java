@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.system;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.util.Preferences;
@@ -19,7 +18,7 @@ public class SystemClient {
 
     public SystemClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.systemService = new RetrofitClient(subsonic).getRetrofit().create(SystemService.class);
+        this.systemService = subsonic.getRetrofit().create(SystemService.class);
     }
 
     public Call<ApiResponse> ping() {

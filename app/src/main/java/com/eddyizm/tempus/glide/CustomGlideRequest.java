@@ -25,8 +25,6 @@ import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.Util;
 import com.google.android.material.elevation.SurfaceColors;
 
-import java.util.Map;
-
 public class CustomGlideRequest {
     private static final String TAG = "CustomGlideRequest";
 
@@ -78,31 +76,15 @@ public class CustomGlideRequest {
         }
     }
 
+    // El id también va codificado: con un & podía añadir parámetros a la petición (el proveedor de
+    // carátulas está exportado y recibe ids de otras aplicaciones).
     public static String createUrl(String item, int size) {
-        // TODO Removed log statement but we should considering caching cover art using a hash
-        Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
+        StringBuilder uri = App.getSubsonicClientInstance(false).buildUrl("getCoverArt");
 
-        StringBuilder uri = new StringBuilder();
-
-        uri.append(App.getSubsonicClientInstance(false).getUrl());
-        uri.append("getCoverArt");
-
-        if (params.containsKey("u") && params.get("u") != null)
-            uri.append("?u=").append(Util.encode(params.get("u")));
-        if (params.containsKey("p") && params.get("p") != null)
-            uri.append("&p=").append(params.get("p"));
-        if (params.containsKey("s") && params.get("s") != null)
-            uri.append("&s=").append(params.get("s"));
-        if (params.containsKey("t") && params.get("t") != null)
-            uri.append("&t=").append(params.get("t"));
-        if (params.containsKey("v") && params.get("v") != null)
-            uri.append("&v=").append(params.get("v"));
-        if (params.containsKey("c") && params.get("c") != null)
-            uri.append("&c=").append(params.get("c"));
         if (size != -1)
             uri.append("&size=").append(size);
 
-        uri.append("&id=").append(item);
+        uri.append("&id=").append(item != null ? Util.encode(item) : "");
 
         return uri.toString();
     }

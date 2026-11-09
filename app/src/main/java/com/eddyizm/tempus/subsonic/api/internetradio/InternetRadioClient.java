@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.internetradio;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 
@@ -16,7 +15,7 @@ public class InternetRadioClient {
 
     public InternetRadioClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.internetRadioService = new RetrofitClient(subsonic).getRetrofit().create(InternetRadioService.class);
+        this.internetRadioService = subsonic.getRetrofit().create(InternetRadioService.class);
     }
 
     public Call<ApiResponse> getInternetRadioStations() {

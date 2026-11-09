@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.mediaretrieval;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 
@@ -16,7 +15,7 @@ public class MediaRetrievalClient {
 
     public MediaRetrievalClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.mediaRetrievalService = new RetrofitClient(subsonic).getRetrofit().create(MediaRetrievalService.class);
+        this.mediaRetrievalService = subsonic.getRetrofit().create(MediaRetrievalService.class);
     }
 
     public Call<ApiResponse> stream(String id, Integer maxBitRate, String format) {

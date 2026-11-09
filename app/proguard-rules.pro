@@ -26,3 +26,11 @@
 
 -keep class **.reflect.TypeToken { *; }
 -keep class * extends **.reflect.TypeToken
+
+# En release se quitan los registros de depuración e información: algunos llevan direcciones del
+# servidor con credenciales, y el resto no hace falta fuera de las compilaciones de depuración.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

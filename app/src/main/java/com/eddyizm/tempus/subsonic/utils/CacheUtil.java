@@ -13,22 +13,13 @@ import okhttp3.Interceptor;
 import okhttp3.Request;
 
 public class CacheUtil {
-    private int maxAge; // 60 seconds
-    private int maxStale; // 60 * 60 * 24 * 30 = 30 days (60 seconds * 60 minutes * 24 hours * 30 days)
+    private int maxStale; // en segundos
 
-    public CacheUtil(int maxAge, int maxStale) {
-        this.maxAge = maxAge;
+    public CacheUtil(int maxStale) {
         this.maxStale = maxStale;
     }
 
-    public Interceptor onlineInterceptor = chain -> {
-        okhttp3.Response response = chain.proceed(chain.request());
-        return response.newBuilder()
-                .header("Cache-Control", "public, max-age=" + maxAge)
-                .removeHeader("Pragma")
-                .build();
-    };
-
+    // Sin red se responde con lo guardado aunque esté caducado, para seguir viendo la biblioteca.
     public Interceptor offlineInterceptor = chain -> {
         Request request = chain.request();
         if (!isConnected()) {

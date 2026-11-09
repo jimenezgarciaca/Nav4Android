@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.albumsonglist;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.util.Preferences;
@@ -17,7 +16,7 @@ public class AlbumSongListClient {
 
     public AlbumSongListClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.albumSongListService = new RetrofitClient(subsonic).getRetrofit().create(AlbumSongListService.class);
+        this.albumSongListService = subsonic.getRetrofit().create(AlbumSongListService.class);
     }
 
     public Call<ApiResponse> getAlbumList(String type, int size, int offset) {

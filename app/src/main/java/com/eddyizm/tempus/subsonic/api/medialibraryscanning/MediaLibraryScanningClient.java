@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.medialibraryscanning;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 
@@ -16,7 +15,7 @@ public class MediaLibraryScanningClient {
 
     public MediaLibraryScanningClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.mediaLibraryScanningService = new RetrofitClient(subsonic).getRetrofit().create(MediaLibraryScanningService.class);
+        this.mediaLibraryScanningService = subsonic.getRetrofit().create(MediaLibraryScanningService.class);
     }
 
     public Call<ApiResponse> startScan() {

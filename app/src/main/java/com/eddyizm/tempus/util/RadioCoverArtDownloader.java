@@ -8,6 +8,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.signature.ObjectKey;
 import com.eddyizm.tempus.App;
+import com.eddyizm.tempus.subsonic.utils.StringUtil;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -84,7 +85,7 @@ public class RadioCoverArtDownloader {
 
             int responseCode = connection.getResponseCode();
             if (responseCode != HttpURLConnection.HTTP_OK) {
-                Log.w(TAG, "HTTP " + responseCode + " downloading cover from " + urlString);
+                Log.w(TAG, "HTTP " + responseCode + " downloading cover from " + StringUtil.redactCredentials(urlString));
                 return false;
             }
 
@@ -98,7 +99,7 @@ public class RadioCoverArtDownloader {
             }
             return true;
         } catch (Exception e) {
-            Log.e(TAG, "Failed to download cover from " + urlString, e);
+            Log.e(TAG, "Failed to download cover from " + StringUtil.redactCredentials(urlString), e);
             return false;
         } finally {
             if (connection != null) {
@@ -130,7 +131,8 @@ public class RadioCoverArtDownloader {
             }
             return false;
         } catch (Exception e) {
-            Log.e(TAG, "Failed to download cover via Glide from " + urlString, e);
+            // La dirección lleva las credenciales del servidor: se tachan antes de registrarla.
+            Log.e(TAG, "Failed to download cover via Glide from " + StringUtil.redactCredentials(urlString), e);
             return false;
         }
     }

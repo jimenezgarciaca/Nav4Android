@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.bookmarks;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 
@@ -18,7 +17,7 @@ public class BookmarksClient {
 
     public BookmarksClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.bookmarksService = new RetrofitClient(subsonic).getRetrofit().create(BookmarksService.class);
+        this.bookmarksService = subsonic.getRetrofit().create(BookmarksService.class);
     }
 
     public Call<ApiResponse> getPlayQueue() {
