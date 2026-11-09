@@ -366,8 +366,10 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                 });
 
                 bind.albumPageShuffleButton.setOnClickListener(v -> {
-                    Collections.shuffle(songs);
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                    // Se baraja una copia: la lista del viewmodel es la que suena con "Reproducir".
+                    List<Child> shuffled = new ArrayList<>(songs);
+                    Collections.shuffle(shuffled);
+                    MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0);
                     activity.setBottomSheetInPeek(true);
                 });
             }
@@ -419,18 +421,20 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             });
         }
 
-        albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (bind != null && album != null) {
-                songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, false, false, album);
-                bind.songRecyclerView.setAdapter(songHorizontalAdapter);
-                setMediaBrowserListenableFuture();
-                reapplyPlayback();
+        // Un solo adaptador y un solo observador de canciones. El álbum se vuelve a publicar al
+        // llegar el completo (con los títulos de disco) y con cada favorito: solo se le pasa al
+        // adaptador, sin recrearlo, para no perder el desplazamiento.
+        songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, false, false, albumPageViewModel.getAlbum().getValue());
+        bind.songRecyclerView.setAdapter(songHorizontalAdapter);
+        setMediaBrowserListenableFuture();
+        reapplyPlayback();
 
-                albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-                    songHorizontalAdapter.setItems(songs);
-                    reapplyPlayback();
-                });
-            }
+        albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
+            if (album != null) songHorizontalAdapter.setAlbum(album);
+        });
+        albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
+            songHorizontalAdapter.setItems(songs);
+            reapplyPlayback();
         });
     }
 

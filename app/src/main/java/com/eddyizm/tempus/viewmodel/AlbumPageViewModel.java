@@ -49,7 +49,9 @@ public class AlbumPageViewModel extends AndroidViewModel {
 
     public void setAlbum(LifecycleOwner owner, AlbumID3 album) {
         this.albumId = album.getId();
-        this.album.postValue(album);
+        // setValue y no postValue: el viewmodel es de la actividad y, con postValue, la página
+        // nueva pintaba primero el álbum anterior.
+        this.album.setValue(album);
         this.artistId = album.getArtistId();
         this.albumSongLiveList = albumRepository.getAlbumTracks(albumId);
 

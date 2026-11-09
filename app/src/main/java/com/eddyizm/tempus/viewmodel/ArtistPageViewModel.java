@@ -142,6 +142,10 @@ public class ArtistPageViewModel extends AndroidViewModel {
 
     public void setArtist(ArtistID3 artist) {
         this.artist = artist;
+        // El viewmodel es de la actividad: se vacían los álbumes del artista anterior para no
+        // mostrarlos mientras carga este, ni quedarse con ellos si la carga falla.
+        mapOfAlbums.setValue(null);
+        appearsOn.setValue(null);
     }
 
     public void setFavorite(Context context) {

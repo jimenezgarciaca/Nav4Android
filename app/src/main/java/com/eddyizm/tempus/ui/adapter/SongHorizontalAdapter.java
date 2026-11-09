@@ -47,7 +47,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private final ClickCallback click;
     private final boolean showCoverArt;
     private final boolean showAlbum;
-    private final AlbumID3 album;
+    private AlbumID3 album;
 
     private List<Child> songsFull;
     private final AsyncListDiffer<Child> differ = new AsyncListDiffer<>(this, new DiffUtil.ItemCallback<Child>() {
@@ -400,6 +400,13 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         }
 
         differ.submitList(sortedList);
+    }
+
+    /** El álbum da los títulos de disco; se repintan las filas sin cambiar la lista. */
+    public void setAlbum(AlbumID3 album) {
+        if (this.album == album) return;
+        this.album = album;
+        notifyItemRangeChanged(0, getItemCount());
     }
 
     public void setMediaBrowserListenableFuture(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
