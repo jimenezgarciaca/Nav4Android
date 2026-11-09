@@ -4,11 +4,9 @@ import androidx.lifecycle.LiveData;
 
 import com.eddyizm.tempus.database.AppDatabase;
 import com.eddyizm.tempus.database.dao.DownloadDao;
-import com.eddyizm.tempus.database.dao.FavoriteDao;
 import com.eddyizm.tempus.model.Download;
-import com.eddyizm.tempus.model.Favorite;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -163,24 +161,28 @@ public class DownloadRepository {
         }
     }
 
-    public void insertAll(List<Download> downloads) {
-        InsertAllThreadSafe insertAll = new InsertAllThreadSafe(downloadDao, downloads);
-        DOWNLOAD_WRITE_EXECUTOR.execute(insertAll);
+    /** Como insert, pero sin pisar una fila ya completa. */
+    public void insertKeepingCompleted(Download download) {
+        DOWNLOAD_WRITE_EXECUTOR.execute(() -> downloadDao.insertKeepingCompleted(download));
     }
 
-    private static class InsertAllThreadSafe implements Runnable {
-        private final DownloadDao downloadDao;
-        private final List<Download> downloads;
+    /** Solo si no hay fila con ese id. */
+    public void insertIfAbsent(Download download) {
+        DOWNLOAD_WRITE_EXECUTOR.execute(() -> downloadDao.insertAllKeepingExisting(Collections.singletonList(download)));
+    }
 
-        public InsertAllThreadSafe(DownloadDao downloadDao, List<Download> downloads) {
-            this.downloadDao = downloadDao;
-            this.downloads = downloads;
-        }
+    public void setPlaylistIfMissing(String id, String playlistId, String playlistName) {
+        DOWNLOAD_WRITE_EXECUTOR.execute(() -> downloadDao.setPlaylistIfMissing(id, playlistId, playlistName));
+    }
 
-        @Override
-        public void run() {
-            downloadDao.insertAll(downloads);
-        }
+    /** Borra las filas del gestor de descargas y deja las de la carpeta propia. */
+    public void deleteInternal() {
+        DOWNLOAD_WRITE_EXECUTOR.execute(() -> downloadDao.deleteInternal());
+    }
+
+    /** Como delete, pero respeta la fila si es de la carpeta propia. */
+    public void deleteInternalById(String id) {
+        DOWNLOAD_WRITE_EXECUTOR.execute(() -> downloadDao.deleteInternalById(id));
     }
 
     public void deleteAll() {

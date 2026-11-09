@@ -27,23 +27,16 @@ class DynamicMediaSourceFactory(
         val mediaType = mediaItem.mediaMetadata.extras?.getString("type", "")
         val isRadio = mediaType == Constants.MEDIA_TYPE_RADIO || mediaItem.mediaId.startsWith("ir-")
 
-        val streamingCacheSize = Preferences.getStreamingCacheSize()
-        val bypassCache = isRadio
+        val scheme = mediaItem.localConfiguration?.uri?.scheme?.lowercase()
+        val isLocalFile = scheme == "content" || scheme == "file"
 
-        val useUpstream = when {
-            streamingCacheSize.toInt() == 0 -> true
-            streamingCacheSize > 0 && bypassCache -> true
-            streamingCacheSize > 0 && !bypassCache -> false
-            else -> true
-        }
-
-        val dataSourceFactory: DataSource.Factory = if (bypassCache) {
+        val dataSourceFactory: DataSource.Factory = when {
             // For radio streams, use a DataSourceFactory with ICY metadata support
-            DownloadUtil.getUpstreamDataSourceFactoryForRadio(context)
-        } else if (useUpstream) {
-            DownloadUtil.getUpstreamDataSourceFactory(context)
-        } else {
-            DownloadUtil.getCacheDataSourceFactory(context)
+            isRadio -> DownloadUtil.getUpstreamDataSourceFactoryForRadio(context)
+            // Los ficheros de la carpeta propia ya están en el móvil: copiarlos a la caché de
+            // streaming solo gastaba espacio y echaba de ella lo que sí viene de la red.
+            isLocalFile -> DownloadUtil.getUpstreamDataSourceFactory(context)
+            else -> DownloadUtil.getCacheDataSourceFactory(context)
         }
 
         return when {

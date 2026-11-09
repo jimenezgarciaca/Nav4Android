@@ -1,8 +1,11 @@
 package com.eddyizm.tempus.ui.dialog;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
@@ -16,12 +19,22 @@ import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+/**
+ * Elige dónde guardar las descargas. El cambio se aplica en el siguiente arranque (ver
+ * DownloadUtil): el gestor de descargas de Media3 vive lo que el proceso.
+ */
 @OptIn(markerClass = UnstableApi.class)
 public class DownloadStorageDialog extends DialogFragment {
-    private final DialogClickCallback dialogClickCallback;
+    // Al recrearse (p. ej. al girar) no hay quien lo reciba: entonces el diálogo se cierra.
+    private DialogClickCallback dialogClickCallback;
 
-    public DownloadStorageDialog(DialogClickCallback dialogClickCallback) {
-        this.dialogClickCallback = dialogClickCallback;
+    public DownloadStorageDialog() {
+    }
+
+    public static DownloadStorageDialog newInstance(DialogClickCallback dialogClickCallback) {
+        DownloadStorageDialog dialog = new DownloadStorageDialog();
+        dialog.dialogClickCallback = dialogClickCallback;
+        return dialog;
     }
 
     @NonNull
@@ -29,7 +42,7 @@ public class DownloadStorageDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         DialogDownloadStorageBinding bind = DialogDownloadStorageBinding.inflate(getLayoutInflater());
 
-        return new MaterialAlertDialogBuilder(getActivity())
+        return new MaterialAlertDialogBuilder(requireContext())
                 .setView(bind.getRoot())
                 .setTitle(R.string.download_storage_dialog_title)
                 .setPositiveButton(R.string.download_storage_external_dialog_positive_button, null)
@@ -41,6 +54,10 @@ public class DownloadStorageDialog extends DialogFragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (dialogClickCallback == null) {
+            dismiss();
+            return;
+        }
         setButtonAction();
     }
 
@@ -49,46 +66,35 @@ public class DownloadStorageDialog extends DialogFragment {
 
         if (dialog != null) {
             Button positiveButton = dialog.getButton(Dialog.BUTTON_POSITIVE);
+            // Sin tarjeta SD "Externo" borraba todo y al reiniciar volvía a interno.
+            positiveButton.setVisibility(DownloadUtil.getSdCardDirectory(requireContext()) != null ? View.VISIBLE : View.GONE);
             positiveButton.setOnClickListener(v -> {
-                int currentPreference = Preferences.getDownloadStoragePreference();
-                int newPreference = 1;
-
-                if (currentPreference != newPreference) {
-                    Preferences.setDownloadStoragePreference(newPreference);
-                    DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    dialogClickCallback.onPositiveClick();
-                }
-
+                choose(1, dialogClickCallback::onPositiveClick);
                 dialog.dismiss();
             });
 
             Button negativeButton = dialog.getButton(Dialog.BUTTON_NEGATIVE);
             negativeButton.setOnClickListener(v -> {
-                int currentPreference = Preferences.getDownloadStoragePreference();
-                int newPreference = 0;
-
-                if (currentPreference != newPreference) {
-                    Preferences.setDownloadStoragePreference(newPreference);
-                    DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    dialogClickCallback.onNegativeClick();
-                }
-
+                choose(0, dialogClickCallback::onNegativeClick);
                 dialog.dismiss();
             });
 
             Button neutralButton = dialog.getButton(Dialog.BUTTON_NEUTRAL);
             neutralButton.setOnClickListener(v -> {
-                int currentPreference = Preferences.getDownloadStoragePreference();
-                int newPreference = 2;
-
-                if (currentPreference != newPreference) {
-                    Preferences.setDownloadStoragePreference(newPreference);
-                    DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    dialogClickCallback.onNeutralClick();
-                }
-
+                choose(2, dialogClickCallback::onNeutralClick);
                 dialog.dismiss();
             });
         }
+    }
+
+    private void choose(int newPreference, Runnable onChanged) {
+        if (Preferences.getDownloadStoragePreference() == newPreference) return;
+
+        Context context = requireContext().getApplicationContext();
+        Preferences.setDownloadStoragePreference(newPreference);
+        // Borrar toca la base de datos y la caché: fuera del hilo principal.
+        new Thread(() -> DownloadUtil.getDownloadTracker(context).removeAll()).start();
+        Toast.makeText(context, R.string.download_storage_dialog_sub_summary, Toast.LENGTH_LONG).show();
+        onChanged.run();
     }
 }

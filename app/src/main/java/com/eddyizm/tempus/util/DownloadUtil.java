@@ -1,11 +1,14 @@
 package com.eddyizm.tempus.util;
 
-import android.app.Notification;
 import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
-import androidx.core.app.NotificationCompat;
+import androidx.annotation.Nullable;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.database.DatabaseProvider;
 import androidx.media3.database.StandaloneDatabaseProvider;
@@ -20,13 +23,12 @@ import androidx.media3.datasource.cache.CacheDataSource;
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
 import androidx.media3.datasource.cache.NoOpCacheEvictor;
 import androidx.media3.datasource.cache.SimpleCache;
-import androidx.media3.exoplayer.DefaultRenderersFactory;
-import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.offline.DownloadManager;
-import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
 import androidx.media3.exoplayer.scheduler.Requirements;
 
+import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.model.Download;
+import com.eddyizm.tempus.repository.DownloadRepository;
 import com.eddyizm.tempus.service.DownloaderManager;
 import com.eddyizm.tempus.subsonic.models.Child;
 
@@ -41,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
@@ -48,36 +51,35 @@ import okhttp3.OkHttpClient;
 
 @UnstableApi
 public final class DownloadUtil {
+    private static final String TAG = "DownloadUtil";
 
     public static final String DOWNLOAD_NOTIFICATION_CHANNEL_ID = "download_channel";
-    public static final String DOWNLOAD_NOTIFICATION_SUCCESSFUL_GROUP = "com.eddyizm.tempus.SuccessfulDownload";
-    public static final String DOWNLOAD_NOTIFICATION_FAILED_GROUP = "com.eddyizm.tempus.FailedDownload";
 
     private static final String STREAMING_CACHE_CONTENT_DIRECTORY = "streaming_cache";
     private static final String DOWNLOAD_CONTENT_DIRECTORY = "downloads";
 
-    private static DataSource.Factory dataSourceFactory;
+    // Almacenamiento (0 interno, 1 tarjeta SD) con el que se abrió la caché de descargas. El servicio
+    // de Media3 guarda su gestor de descargas para toda la vida del proceso, así que un cambio de
+    // ajuste solo se aplica en el siguiente arranque; entonces se vacía el sitio viejo.
+    private static final String APPLIED_STORAGE_KEY = "download_storage_applied";
+    private static final int STORAGE_INTERNAL = 0;
+    private static final int STORAGE_SD_CARD = 1;
+    private static final String TRASH_PREFIX = DOWNLOAD_CONTENT_DIRECTORY + "_old_";
+
+    private static final ExecutorService STORAGE_EXECUTOR = Executors.newSingleThreadExecutor();
+
     private static DataSource.Factory httpDataSourceFactory;
     private static DatabaseProvider databaseProvider;
     private static File streamingCacheDirectory;
     private static File downloadDirectory;
+    private static int downloadStorage = STORAGE_INTERNAL;
     private static Cache downloadCache;
     private static SimpleCache streamingCache;
     private static DownloadManager downloadManager;
     private static DownloaderManager downloaderManager;
-    private static DownloadNotificationHelper downloadNotificationHelper;
 
     public static boolean useExtensionRenderers() {
         return true;
-    }
-
-    public static RenderersFactory buildRenderersFactory(Context context, boolean preferExtensionRenderer) {
-        @DefaultRenderersFactory.ExtensionRendererMode int extensionRendererMode =
-                useExtensionRenderers()
-                        ? (preferExtensionRenderer ? DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-                        : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF;
-
-        return new DefaultRenderersFactory(context.getApplicationContext()).setExtensionRendererMode(extensionRendererMode);
     }
 
     public static synchronized DataSource.Factory getHttpDataSourceFactory() {
@@ -90,11 +92,10 @@ public final class DownloadUtil {
                     .setAllowCrossProtocolRedirects(true);
             // Requests to the signed-in server that need its custom headers go through OkHttp,
             // which re-checks the host on every redirect; see CustomHeadersDataSource.
-            DataSource.Factory headersFactory = new CustomHeadersDataSource.Factory(
+            httpDataSourceFactory = new CustomHeadersDataSource.Factory(
                     serverHttpFactory,
                     new OkHttpDataSource.Factory(buildCustomHeadersHttpClient()),
                     url -> !ServerHeaders.getHeadersForActiveServer(url).isEmpty());
-            httpDataSourceFactory = new ResolvingDataSource.Factory(headersFactory, ConnectionUtil::moveStreamToAddressInUse);
         }
 
         return httpDataSourceFactory;
@@ -120,12 +121,12 @@ public final class DownloadUtil {
         CookieManager cookieManager = new CookieManager();
         cookieManager.setCookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
         CookieHandler.setDefault(cookieManager);
-        
+
         // Create a factory with ICY metadata support for radio streams
         Map<String, String> defaultRequestProperties = new HashMap<>();
         defaultRequestProperties.put("Icy-MetaData", "1");
         defaultRequestProperties.put("User-Agent", "Nav4Android/1.0");
-        
+
         return new DefaultHttpDataSource
                 .Factory()
                 .setAllowCrossProtocolRedirects(true)
@@ -134,8 +135,7 @@ public final class DownloadUtil {
 
     public static synchronized DataSource.Factory getUpstreamDataSourceFactory(Context context) {
         DefaultDataSource.Factory upstreamFactory = new DefaultDataSource.Factory(context, getHttpDataSourceFactory());
-        dataSourceFactory = buildReadOnlyCacheDataSource(upstreamFactory, getDownloadCache(context));
-        return dataSourceFactory;
+        return buildReadOnlyCacheDataSource(upstreamFactory, getDownloadCache(context));
     }
 
     public static synchronized DataSource.Factory getUpstreamDataSourceFactoryForRadio(Context context) {
@@ -157,33 +157,7 @@ public final class DownloadUtil {
                     return builder.build();
                 }
         );
-        dataSourceFactory = buildReadOnlyCacheDataSource(resolvingFactory, getDownloadCache(context));
-        return dataSourceFactory;
-    }
-
-    /**
-     * Writes into the same streaming cache (and with the same keys) the player reads
-     * from, but bypasses the download-cache/resolving wrappers of
-     * {@link #getCacheDataSourceFactory(Context)}: CacheWriter needs a plain
-     * CacheDataSource.
-     */
-    public static synchronized CacheDataSource.Factory getStreamingCacheWriterFactory(Context context) {
-        return new CacheDataSource.Factory()
-                .setCache(getStreamingCache(context))
-                .setCacheKeyFactory(new StreamingCacheKeyFactory())
-                .setUpstreamDataSourceFactory(new DefaultDataSource.Factory(context, getHttpDataSourceFactory()));
-    }
-
-    public static synchronized Cache getStreamingCacheForPreload(Context context) {
-        return getStreamingCache(context);
-    }
-
-    public static synchronized DownloadNotificationHelper getDownloadNotificationHelper(Context context) {
-        if (downloadNotificationHelper == null) {
-            downloadNotificationHelper = new DownloadNotificationHelper(context, DOWNLOAD_NOTIFICATION_CHANNEL_ID);
-        }
-
-        return downloadNotificationHelper;
+        return buildReadOnlyCacheDataSource(resolvingFactory, getDownloadCache(context));
     }
 
     public static synchronized DownloadManager getDownloadManager(Context context) {
@@ -221,6 +195,10 @@ public final class DownloadUtil {
 
     private static synchronized void ensureDownloadManagerInitialized(Context context) {
         if (downloadManager == null) {
+            // Antes de abrir la caché: así se sabe en qué almacenamiento queda.
+            getDownloadDirectory(context);
+            boolean storageChanged = takeStorageChange(context);
+
             downloadManager = new DownloadManager(
                     context,
                     getDatabaseProvider(context),
@@ -233,8 +211,56 @@ public final class DownloadUtil {
                 downloadManager.setRequirements(new Requirements(Requirements.NETWORK_UNMETERED));
             }
 
-            downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
+            if (storageChanged) {
+                // Lo que el índice tenía está en el almacenamiento viejo, que se vacía aparte.
+                downloadManager.removeAllDownloads();
+                new DownloadRepository().deleteInternal();
+            }
+
+            downloaderManager = new DownloaderManager(context, downloadManager, !storageChanged);
         }
+    }
+
+    /**
+     * True si este arranque abre la caché en otro almacenamiento que el anterior. Mueve la carpeta
+     * vieja a la papelera (rápido, en el hilo que llame) y la borra en segundo plano.
+     */
+    private static boolean takeStorageChange(Context context) {
+        SharedPreferences preferences = App.getInstance().getPreferences();
+        int applied = preferences.getInt(APPLIED_STORAGE_KEY, downloadStorage);
+        if (!preferences.contains(APPLIED_STORAGE_KEY) || applied != downloadStorage) {
+            preferences.edit().putInt(APPLIED_STORAGE_KEY, downloadStorage).apply();
+        }
+        boolean changed = applied != downloadStorage;
+
+        File[] external = context.getExternalFilesDirs(null);
+        List<File> roots = new ArrayList<>();
+        if (external.length > 0 && external[0] != null) roots.add(external[0]);
+        if (external.length > 1 && external[1] != null) roots.add(external[1]);
+        roots.add(context.getFilesDir());
+
+        DatabaseProvider provider = getDatabaseProvider(context);
+        for (File root : roots) {
+            if (changed && !root.equals(downloadDirectory)) {
+                File old = new File(root, DOWNLOAD_CONTENT_DIRECTORY);
+                if (old.exists()) {
+                    old.renameTo(new File(root, TRASH_PREFIX + System.currentTimeMillis()));
+                }
+            }
+            // También lo que dejara a medias un arranque anterior que no llegó a terminar el borrado.
+            File[] leftovers = root.listFiles((dir, name) -> name.startsWith(TRASH_PREFIX));
+            if (leftovers == null) continue;
+            for (File trash : leftovers) {
+                STORAGE_EXECUTOR.execute(() -> {
+                    try {
+                        SimpleCache.delete(trash, provider);
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "Could not delete the old download storage", e);
+                    }
+                });
+            }
+        }
+        return changed;
     }
 
     private static synchronized DatabaseProvider getDatabaseProvider(Context context) {
@@ -247,46 +273,44 @@ public final class DownloadUtil {
 
     private static synchronized File getStreamingCacheDirectory(Context context) {
         if (streamingCacheDirectory == null) {
-            if (Preferences.getStreamingCacheStoragePreference() == 0) {
-                streamingCacheDirectory = context.getExternalFilesDirs(null)[0];
-                // workaround for crdroid degoogled android 16 sometimes unable to write to the
-                // default external files dir, fall back to internal dir if we can't write
-                if (streamingCacheDirectory == null || !streamingCacheDirectory.canWrite()) {
-                    streamingCacheDirectory = context.getFilesDir();
-                }
-            } else {
-                try {
-                    streamingCacheDirectory = context.getExternalFilesDirs(null)[1];
-                } catch (Exception exception) {
-                    streamingCacheDirectory = context.getExternalFilesDirs(null)[0];
-                    Preferences.setStreamingCacheStoragePreference(0);
-                }
-
+            streamingCacheDirectory = context.getExternalFilesDirs(null)[0];
+            // workaround for crdroid degoogled android 16 sometimes unable to write to the
+            // default external files dir, fall back to internal dir if we can't write
+            if (streamingCacheDirectory == null || !streamingCacheDirectory.canWrite()) {
+                streamingCacheDirectory = context.getFilesDir();
             }
         }
 
         return streamingCacheDirectory;
     }
 
+    /** La tarjeta SD, o null si el móvil no tiene o no está montada. */
+    @Nullable
+    public static File getSdCardDirectory(Context context) {
+        File[] external = context.getExternalFilesDirs(null);
+        return external.length > 1 ? external[1] : null;
+    }
+
     private static synchronized File getDownloadDirectory(Context context) {
         if (downloadDirectory == null) {
-            int pref = Preferences.getDownloadStoragePreference();
-            if (pref == 0) {
+            if (Preferences.getDownloadStoragePreference() == 1) {
+                File sdCard = getSdCardDirectory(context);
+                if (sdCard != null) {
+                    downloadDirectory = sdCard;
+                    downloadStorage = STORAGE_SD_CARD;
+                } else {
+                    Preferences.setDownloadStoragePreference(0);
+                }
+            }
+
+            if (downloadDirectory == null) {
                 downloadDirectory = context.getExternalFilesDirs(null)[0];
                 // workaround for crdroid degoogled android 16 sometimes unable to write to the
                 // default external files dir, fall back to internal dir if we can't write
                 if (downloadDirectory == null || !downloadDirectory.canWrite()) {
                     downloadDirectory = context.getFilesDir();
                 }
-            } else if (pref == 1) {
-                try {
-                    downloadDirectory = context.getExternalFilesDirs(null)[1];
-                } catch (Exception exception) {
-                    downloadDirectory = context.getExternalFilesDirs(null)[0];
-                    Preferences.setDownloadStoragePreference(0);
-                }
-            } else {
-                downloadDirectory = context.getExternalFilesDirs(null)[0];
+                downloadStorage = STORAGE_INTERNAL;
             }
         }
 
@@ -301,36 +325,42 @@ public final class DownloadUtil {
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     }
 
-    public static synchronized void eraseDownloadFolder(Context context) {
-        File directory = getDownloadDirectory(context);
-
-        ArrayList<File> files = listFiles(directory, new ArrayList<>());
-
-        for (File file : files) {
-            file.delete();
-        }
-    }
-
-    private static synchronized ArrayList<File> listFiles(File directory, ArrayList<File> files) {
-        if (directory.isDirectory()) {
-            File[] list = directory.listFiles();
-
-            if (list != null) {
-                for (File file : list) {
-                    if (file.isFile() && file.getName().toLowerCase().endsWith(".exo")) {
-                        files.add(file);
-                    } else if (file.isDirectory()) {
-                        listFiles(file, files);
-                    }
-                }
+    /**
+     * Quita de la caché de descargas lo que quede sin entrada en el índice. Solo esa caché: la de
+     * streaming sigue en uso. Fuera del hilo principal y sin el candado de la clase.
+     */
+    public static void clearDownloadCacheAsync(Context context) {
+        Cache cache = getDownloadCache(context.getApplicationContext());
+        STORAGE_EXECUTOR.execute(() -> {
+            for (String key : new ArrayList<>(cache.getKeys())) {
+                cache.removeResource(key);
             }
-        }
-
-        return files;
+        });
     }
 
-    public static synchronized long getStreamingCacheSize(Context context) {
-        return getStreamingCache(context).getCacheSpace();
+    /**
+     * Usa una carpeta propia para las descargas. Las internas que hubiera se quedan y se pueden
+     * quitar desde Descargas o con "Eliminar todo". Única ruta para Ajustes y para Descargas.
+     */
+    public static void useDownloadDirectory(Context context, Uri uri) {
+        try {
+            context.getContentResolver().takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException e) {
+            // Sin permiso persistente vale hasta reiniciar el móvil; mejor eso que nada.
+            Log.w(TAG, "Could not persist access to the download folder", e);
+        }
+        // 2 solo desde interno: con la tarjeta SD se queda en 1 para no cambiar de sitio las descargas internas.
+        if (Preferences.getDownloadStoragePreference() != 1) Preferences.setDownloadStoragePreference(2);
+        Preferences.setDownloadDirectoryUri(uri.toString());
+        ExternalAudioReader.refreshCache();
+    }
+
+    /** Deja la carpeta propia; las descargas internas siguen donde estaban. */
+    public static void clearDownloadDirectory() {
+        Preferences.setDownloadDirectoryUri(null);
+        if (Preferences.getDownloadStoragePreference() == 2) Preferences.setDownloadStoragePreference(0);
+        ExternalAudioReader.refreshCache();
     }
 
     /**
@@ -360,8 +390,8 @@ public final class DownloadUtil {
             );
             onQueued.accept(sent == 0 && !missing.isEmpty() ? -1 : sent);
         } else {
-            // The folder index only builds off main. While a rebuild runs it is empty and every track reads as
-            // missing, and the writer's own size check is what keeps a file already there from being written again.
+            // The folder index only builds off main. Until its first build every track reads as missing,
+            // and the writer's own size check is what keeps a file already there from being written again.
             new Thread(() -> {
                 ExternalAudioReader.ensureCache();
                 List<Child> missing = byId.values().stream()
@@ -371,14 +401,5 @@ public final class DownloadUtil {
                 main.post(() -> onQueued.accept(missing.size()));
             }).start();
         }
-    }
-
-    public static Notification buildGroupSummaryNotification(Context context, String channelId, String groupId, int icon, String title) {
-        return new NotificationCompat.Builder(context, channelId)
-                .setContentTitle(title)
-                .setSmallIcon(icon)
-                .setGroup(groupId)
-                .setGroupSummary(true)
-                .build();
     }
 }

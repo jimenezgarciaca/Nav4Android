@@ -28,6 +28,9 @@ public final class DownloadProgressState {
     public static final int EXTERNAL_PROGRESS_NOTIFICATION_ID = 1012;
     public static final int EXTERNAL_COMPLETE_NOTIFICATION_ID = 1013;
 
+    // Más que la espera máxima de una canción sin avance (15 s de conexión + 60 s de lectura).
+    private static final long PROGRESS_TIMEOUT_MS = 3 * 60 * 1000;
+
     private static volatile DownloadProgressState instance;
 
     private final Object lock = new Object();
@@ -37,7 +40,6 @@ public final class DownloadProgressState {
     @GuardedBy("lock") private int failedCount = 0;
     @GuardedBy("lock") private int skippedCount = 0;
 
-    @GuardedBy("lock") private long batchStartTimeMs = 0;
     @GuardedBy("lock") private long lastBytesTotal = 0;
     @GuardedBy("lock") private long lastSampleMs = 0;
     @GuardedBy("lock") private float currentSpeedBytesPerSec = 0f;
@@ -64,9 +66,6 @@ public final class DownloadProgressState {
     public void onEnqueue(Context context) {
         synchronized (lock) {
             enqueuedCount++;
-            if (batchStartTimeMs == 0) {
-                batchStartTimeMs = SystemClock.elapsedRealtime();
-            }
             postProgressNotification(context.getApplicationContext());
         }
     }
@@ -142,7 +141,6 @@ public final class DownloadProgressState {
     private void postProgressNotification(Context context) {
         int doneCount = completedCount + failedCount + skippedCount;
         int total = enqueuedCount;
-        int inFlight = total - doneCount;
 
         String contentTitle = currentTrackTitle != null
                 ? context.getString(R.string.notification_downloading_title, currentTrackTitle)
@@ -167,10 +165,24 @@ public final class DownloadProgressState {
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setOnlyAlertOnce(true)
+                // Sin servicio en primer plano el proceso puede morir a mitad: así el aviso no queda fijo.
+                .setTimeoutAfter(PROGRESS_TIMEOUT_MS)
                 .build();
 
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.notify(EXTERNAL_PROGRESS_NOTIFICATION_ID, notification);
+    }
+
+    /**
+     * Quita un aviso de progreso que dejó un proceso anterior (muerto a mitad de las descargas a la
+     * carpeta propia). No toca el de una tanda en curso en este proceso.
+     */
+    public void clearStaleNotification(Context context) {
+        synchronized (lock) {
+            if (enqueuedCount > 0) return;
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.cancel(EXTERNAL_PROGRESS_NOTIFICATION_ID);
+        }
     }
 
     @GuardedBy("lock")
@@ -222,7 +234,6 @@ public final class DownloadProgressState {
         completedCount = 0;
         failedCount = 0;
         skippedCount = 0;
-        batchStartTimeMs = 0;
         lastBytesTotal = 0;
         lastSampleMs = SystemClock.elapsedRealtime();
         currentSpeedBytesPerSec = 0f;

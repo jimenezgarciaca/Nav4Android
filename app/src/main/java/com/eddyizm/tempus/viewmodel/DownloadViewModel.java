@@ -60,12 +60,15 @@ public class DownloadViewModel extends AndroidViewModel {
 
     public void pushViewStack(DownloadStack level) {
         ArrayList<DownloadStack> stack = viewStack.getValue();
+        if (stack == null) stack = new ArrayList<>();
         stack.add(level);
         viewStack.setValue(stack);
     }
 
+    /** El primer nivel no se quita: sin él la pantalla no sabría qué mostrar. */
     public void popViewStack() {
         ArrayList<DownloadStack> stack = viewStack.getValue();
+        if (stack == null || stack.size() <= 1) return;
         stack.remove(stack.size() - 1);
         viewStack.setValue(stack);
     }

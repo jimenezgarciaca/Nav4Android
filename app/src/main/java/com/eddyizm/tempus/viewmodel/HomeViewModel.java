@@ -8,16 +8,12 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.eddyizm.tempus.interfaces.StarCallback;
-import com.eddyizm.tempus.model.Favorite;
 import com.eddyizm.tempus.repository.AlbumRepository;
-import com.eddyizm.tempus.repository.FavoriteRepository;
+import com.eddyizm.tempus.repository.OfflineFavoriteSync;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.util.Preferences;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
@@ -34,7 +30,6 @@ public class HomeViewModel extends AndroidViewModel {
     public static final int SECTION_SIZE = 20;
 
     private final AlbumRepository albumRepository = new AlbumRepository();
-    private final FavoriteRepository favoriteRepository = new FavoriteRepository();
 
     private final MutableLiveData<List<AlbumID3>> recentAlbums = new MutableLiveData<>(null);
     private final MutableLiveData<List<AlbumID3>> newestAlbums = new MutableLiveData<>(null);
@@ -49,7 +44,7 @@ public class HomeViewModel extends AndroidViewModel {
 
     public HomeViewModel(@NonNull Application application) {
         super(application);
-        setOfflineFavorite();
+        OfflineFavoriteSync.start(application);
     }
 
     public LiveData<List<AlbumID3>> getRecentAlbums() {
@@ -103,94 +98,5 @@ public class HomeViewModel extends AndroidViewModel {
                 target.setValue(previous != null ? previous : Collections.emptyList());
             }
         });
-    }
-
-    public void setOfflineFavorite() {
-        ArrayList<Favorite> favorites = getFavorites();
-        ArrayList<Favorite> favoritesToSave = getFavoritesToSave(favorites);
-        ArrayList<Favorite> favoritesToDelete = getFavoritesToDelete(favorites, favoritesToSave);
-
-        manageFavoriteToSave(favoritesToSave);
-        manageFavoriteToDelete(favoritesToDelete);
-    }
-
-    private ArrayList<Favorite> getFavorites() {
-        return new ArrayList<>(favoriteRepository.getFavorites());
-    }
-
-    private ArrayList<Favorite> getFavoritesToSave(ArrayList<Favorite> favorites) {
-        HashMap<String, Favorite> filteredMap = new HashMap<>();
-
-        for (Favorite favorite : favorites) {
-            String key = favorite.toString();
-
-            if (!filteredMap.containsKey(key) || favorite.getTimestamp() > filteredMap.get(key).getTimestamp()) {
-                filteredMap.put(key, favorite);
-            }
-        }
-
-        return new ArrayList<>(filteredMap.values());
-    }
-
-    private ArrayList<Favorite> getFavoritesToDelete(ArrayList<Favorite> favorites, ArrayList<Favorite> favoritesToSave) {
-        ArrayList<Favorite> favoritesToDelete = new ArrayList<>();
-
-        for (Favorite favorite : favorites) {
-            if (!favoritesToSave.contains(favorite)) {
-                favoritesToDelete.add(favorite);
-            }
-        }
-
-        return favoritesToDelete;
-    }
-
-    private void manageFavoriteToSave(ArrayList<Favorite> favoritesToSave) {
-        for (Favorite favorite : favoritesToSave) {
-            if (favorite.getToStar()) {
-                favoriteToStar(favorite);
-            } else {
-                favoriteToUnstar(favorite);
-            }
-        }
-    }
-
-    private void manageFavoriteToDelete(ArrayList<Favorite> favoritesToDelete) {
-        for (Favorite favorite : favoritesToDelete) {
-            favoriteRepository.delete(favorite);
-        }
-    }
-
-    private StarCallback dropWhenAnswered(Favorite favorite) {
-        return new StarCallback() {
-            @Override
-            public void onSuccess() {
-                favoriteRepository.delete(favorite);
-            }
-
-            @Override
-            public void onRefused() {
-                favoriteRepository.delete(favorite);
-            }
-        };
-    }
-
-    private void favoriteToStar(Favorite favorite) {
-        if (favorite.getSongId() != null) {
-            favoriteRepository.star(favorite.getSongId(), null, null, dropWhenAnswered(favorite));
-        } else if (favorite.getAlbumId() != null) {
-            favoriteRepository.star(null, favorite.getAlbumId(), null, dropWhenAnswered(favorite));
-        } else if (favorite.getArtistId() != null) {
-            favoriteRepository.star(null, null, favorite.getArtistId(), dropWhenAnswered(favorite));
-        }
-    }
-
-    private void favoriteToUnstar(Favorite favorite) {
-        if (favorite.getSongId() != null) {
-            favoriteRepository.unstar(favorite.getSongId(), null, null, dropWhenAnswered(favorite));
-        } else if (favorite.getAlbumId() != null) {
-            favoriteRepository.unstar(null, favorite.getAlbumId(), null, dropWhenAnswered(favorite));
-        } else if (favorite.getArtistId() != null) {
-            favoriteRepository.unstar(null, null, favorite.getArtistId(), dropWhenAnswered(favorite));
-        }
     }
 }

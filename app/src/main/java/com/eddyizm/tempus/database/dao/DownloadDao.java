@@ -5,6 +5,7 @@ import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
+import androidx.room.Transaction;
 
 import com.eddyizm.tempus.model.Download;
 
@@ -27,6 +28,10 @@ public interface DownloadDao {
     @Query("SELECT COUNT(*) FROM download WHERE download_state = 1")
     int countDownloaded();
 
+    // Otra canción con el mismo fichero: dos canciones con el mismo "artista - título (álbum)".
+    @Query("SELECT COUNT(*) FROM download WHERE download_uri = :uri AND id <> :id")
+    int countOthersWithUri(String uri, String id);
+
     @Query("SELECT DISTINCT album_id FROM download WHERE NULLIF(album_artist, '') IS NULL AND NULLIF(album_id, '') IS NOT NULL AND download_state = 1")
     List<String> getAlbumIdsWithoutAlbumArtist();
 
@@ -41,11 +46,21 @@ public interface DownloadDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Download download);
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    void insertAll(List<Download> downloads);
-
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     void insertAllKeepingExisting(List<Download> downloads);
+
+    @Query("SELECT COUNT(*) FROM download WHERE id = :id AND download_state = 1")
+    int countCompleted(String id);
+
+    // Una fila completa no se pisa: volver a pedir una descarga la dejaba en estado 0, fuera de
+    // Descargas y sin su lista.
+    @Transaction
+    default void insertKeepingCompleted(Download download) {
+        if (countCompleted(download.getId()) == 0) insert(download);
+    }
+
+    @Query("UPDATE download SET playlist_id = :playlistId, playlist_name = :playlistName WHERE id = :id AND playlist_id IS NULL")
+    void setPlaylistIfMissing(String id, String playlistId, String playlistName);
 
     @Query("UPDATE download SET download_state = 1 WHERE id = :id")
     void update(String id);
@@ -61,4 +76,11 @@ public interface DownloadDao {
 
     @Query("DELETE FROM download")
     void deleteAll();
+
+    // Las filas de la carpeta propia apuntan a content://; el resto son del gestor de descargas.
+    @Query("DELETE FROM download WHERE download_uri IS NULL OR download_uri NOT LIKE 'content:%'")
+    void deleteInternal();
+
+    @Query("DELETE FROM download WHERE id = :id AND (download_uri IS NULL OR download_uri NOT LIKE 'content:%')")
+    void deleteInternalById(String id);
 }

@@ -11,10 +11,8 @@ import org.json.JSONObject;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Set;
 
 public final class ExternalDownloadMetadataStore {
 
@@ -93,31 +91,5 @@ public final class ExternalDownloadMetadataStore {
             }
         }
         return sizes;
-    }
-
-    public static synchronized void retainOnly(Set<String> keysToKeep) {
-        if (keysToKeep == null || keysToKeep.isEmpty()) {
-            clear();
-            return;
-        }
-        JSONObject object = readAll();
-        if (object.length() == 0) {
-            return;
-        }
-        Set<String> keys = new HashSet<>();
-        Iterator<String> iterator = object.keys();
-        while (iterator.hasNext()) {
-            keys.add(iterator.next());
-        }
-        boolean changed = false;
-        for (String key : keys) {
-            if (!keysToKeep.contains(key)) {
-                object.remove(key);
-                changed = true;
-            }
-        }
-        if (changed) {
-            writeAll(object);
-        }
     }
 }

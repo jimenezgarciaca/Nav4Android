@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.media3.common.MediaItem;
 
+import com.eddyizm.tempus.database.AppDatabase;
 import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.repository.DownloadRepository;
 import com.eddyizm.tempus.service.DownloadProgressState;
@@ -24,8 +25,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
-import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -54,29 +53,48 @@ public class ExternalAudioWriter {
     private ExternalAudioWriter() {
     }
 
-    private static String sanitizeFileName(String name) {
-        String sanitized = name.replaceAll("[\\/:*?\\\"<>|]", "_");
-        sanitized = sanitized.replaceAll("\\s+", " ").trim();
-        return sanitized;
-    }
-
-    private static String normalizeForComparison(String name) {
-        String s = sanitizeFileName(name);
-        s = Normalizer.normalize(s, Normalizer.Form.NFKD);
-        s = s.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
-        return s.toLowerCase(Locale.ROOT);
-    }
-
     private static DocumentFile findFile(DocumentFile dir, String fileName) {
-        String normalized = normalizeForComparison(fileName);
+        String normalized = ExternalAudioReader.normalizeForComparison(fileName);
         for (DocumentFile file : dir.listFiles()) {
             if (file.isDirectory()) continue;
             String existing = file.getName();
-            if (existing != null && normalizeForComparison(existing).equals(normalized)) {
+            if (existing != null && ExternalAudioReader.normalizeForComparison(existing).equals(normalized)) {
                 return file;
             }
         }
         return null;
+    }
+
+    /** El fichero de esta carpeta al que apunta la fila de la canción, si sigue existiendo. */
+    private static DocumentFile findOwnFile(Context context, String songId, String treeUri) {
+        Download row = AppDatabase.getInstance().downloadDao().getOne(songId);
+        String uri = row != null ? row.getDownloadUri() : null;
+        if (uri == null || !uri.startsWith("content:")) return null;
+        Uri fileUri = Uri.parse(uri);
+        if (!ExternalAudioReader.inFolder(fileUri, treeUri)) return null;
+        DocumentFile file = DocumentFile.fromSingleUri(context, fileUri);
+        return file != null && file.exists() ? file : null;
+    }
+
+    private static String metadataKeyOf(DocumentFile file) {
+        String name = file.getName();
+        return name != null ? ExternalAudioReader.normalizeForComparison(name.replaceFirst("\\.[^\\.]+$", "")) : null;
+    }
+
+    /** El fichero ya escrito vale si su tamaño coincide con el del servidor o, sin él, con el apuntado. */
+    private static boolean matches(DocumentFile file, String metadataKey, long remoteLength) {
+        long localLength = file.length();
+        if (remoteLength > 0) return localLength == remoteLength;
+        Long recordedSize = ExternalDownloadMetadataStore.getSize(metadataKey);
+        return recordedSize != null && localLength == recordedSize;
+    }
+
+    private static void keepExisting(Context context, DocumentFile file, String metadataKey, Child child, String playlistId, String playlistName) {
+        ExternalDownloadMetadataStore.recordSize(metadataKey, file.length());
+        recordDownload(child, file.getUri(), playlistId, playlistName);
+        ExternalAudioReader.refreshCacheAsync();
+        // Already exists — count as a quiet skip so progress resolves correctly
+        DownloadProgressState.getInstance().onSkipped(context);
     }
 
     public static void downloadToUserDirectory(Context context, Child child) {
@@ -121,21 +139,15 @@ public class ExternalAudioWriter {
             return;
         }
 
-        String artist = child.getArtist() != null ? child.getArtist() : "";
-        String title = child.getTitle() != null ? child.getTitle() : fallbackName;
-        String album = child.getAlbum() != null ? child.getAlbum() : "";
-        String baseName = artist.isEmpty() ? title : artist + " - " + title;
-        if (!album.isEmpty()) baseName += " (" + album + ")";
-        if (baseName.isEmpty()) {
-            baseName = fallbackName != null ? fallbackName : "download";
-        }
-        String metadataKey = normalizeForComparison(baseName);
+        // Mismo nombre que lee ExternalAudioReader.
+        String baseName = ExternalAudioReader.baseName(child);
+        if (ExternalAudioReader.sanitizeFileName(baseName).isEmpty()) baseName = "download";
+        String metadataKey = null;
 
         Uri mediaUri = mediaItem != null && mediaItem.requestMetadata != null
                 ? mediaItem.requestMetadata.mediaUri
                 : null;
         if (mediaUri == null) {
-            ExternalDownloadMetadataStore.remove(metadataKey);
             DownloadProgressState.getInstance().onFailed(context);
             return;
         }
@@ -162,7 +174,6 @@ public class ExternalAudioWriter {
 
                 int responseCode = connection.getResponseCode();
                 if (responseCode >= HttpURLConnection.HTTP_BAD_REQUEST) {
-                    ExternalDownloadMetadataStore.remove(metadataKey);
                     DownloadProgressState.getInstance().onFailed(context);
                     return;
                 }
@@ -188,7 +199,6 @@ public class ExternalAudioWriter {
                     mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
                 }
             } else {
-                ExternalDownloadMetadataStore.remove(metadataKey);
                 DownloadProgressState.getInstance().onFailed(context);
                 return;
             }
@@ -221,37 +231,42 @@ public class ExternalAudioWriter {
                 }
             }
 
-            String sanitized = sanitizeFileName(baseName);
-            if (sanitized.isEmpty()) sanitized = sanitizeFileName(fallbackName);
-            if (sanitized.isEmpty()) sanitized = "download";
-            String fileName = sanitized + "." + extension;
-
-            DocumentFile existingFile = findFile(directory, fileName);
-            Long recordedSize = ExternalDownloadMetadataStore.getSize(metadataKey);
-            if (existingFile != null && existingFile.exists()) {
-                long localLength = existingFile.length();
-                boolean matches = false;
-                if (remoteLength > 0 && localLength == remoteLength) {
-                    matches = true;
-                } else if (remoteLength <= 0 && recordedSize != null && localLength == recordedSize) {
-                    matches = true;
-                }
-                if (matches) {
-                    ExternalDownloadMetadataStore.recordSize(metadataKey, localLength);
-                    recordDownload(child, existingFile.getUri(), playlistId, playlistName);
-                    ExternalAudioReader.refreshCacheAsync();
-                    // Already exists — count as a quiet skip so progress resolves correctly
-                    DownloadProgressState.getInstance().onSkipped(context);
+            // Primero el fichero de la fila de esta canción: puede llevar otro nombre o extensión.
+            DocumentFile ownFile = findOwnFile(context, child.getId(), uriString);
+            // Si otra fila apunta al mismo fichero (choque de versiones anteriores), no se sabe de
+            // quién es: ni se da por bueno ni se borra, y esta canción va con su id.
+            if (ownFile != null && !ExternalAudioReader.ownedByAnother(ownFile.getUri(), child.getId())) {
+                String ownKey = metadataKeyOf(ownFile);
+                if (matches(ownFile, ownKey, remoteLength)) {
+                    keepExisting(context, ownFile, ownKey, child, playlistId, playlistName);
                     return;
-                } else {
-                    existingFile.delete();
-                    ExternalDownloadMetadataStore.remove(metadataKey);
                 }
+                ownFile.delete();
+                ExternalDownloadMetadataStore.remove(ownKey);
+            }
+
+            String fileBase = baseName;
+            DocumentFile existingFile = findFile(directory, ExternalAudioReader.sanitizeFileName(fileBase) + "." + extension);
+            // Otra canción con el mismo "artista - título (álbum)" ya tiene ese fichero: borrarlo la
+            // dejaba sin descarga. Esta lleva su id en el nombre; los ficheros sin choque no cambian.
+            if (existingFile != null && ExternalAudioReader.ownedByAnother(existingFile.getUri(), child.getId())) {
+                fileBase = ExternalAudioReader.withId(baseName, child.getId());
+                existingFile = findFile(directory, ExternalAudioReader.sanitizeFileName(fileBase) + "." + extension);
+            }
+            metadataKey = ExternalAudioReader.normalizeForComparison(fileBase);
+            String fileName = ExternalAudioReader.sanitizeFileName(fileBase) + "." + extension;
+
+            if (existingFile != null && existingFile.exists()) {
+                if (matches(existingFile, metadataKey, remoteLength)) {
+                    keepExisting(context, existingFile, metadataKey, child, playlistId, playlistName);
+                    return;
+                }
+                existingFile.delete();
+                ExternalDownloadMetadataStore.remove(metadataKey);
             }
 
             targetFile = directory.createFile(mimeType, fileName);
             if (targetFile == null) {
-                ExternalDownloadMetadataStore.remove(metadataKey);
                 DownloadProgressState.getInstance().onFailed(context);
                 return;
             }
@@ -301,10 +316,11 @@ public class ExternalAudioWriter {
                 ExternalAudioReader.refreshCacheAsync();
             }
         } catch (Exception e) {
+            // Solo se olvida el tamaño del fichero que se estaba escribiendo: el de otro sigue valiendo.
             if (targetFile != null) {
                 targetFile.delete();
+                ExternalDownloadMetadataStore.remove(metadataKey);
             }
-            ExternalDownloadMetadataStore.remove(metadataKey);
             DownloadProgressState.getInstance().onFailed(context);
         } finally {
             if (connection != null) {
@@ -366,8 +382,17 @@ public class ExternalAudioWriter {
             download.setDownloadUri(fileUri.toString());
         }
 
+        // Volver a descargarla desde un álbum no le quita la lista con la que se bajó.
+        if (playlistId == null) {
+            Download existing = AppDatabase.getInstance().downloadDao().getOne(child.getId());
+            if (existing != null) {
+                download.setPlaylistId(existing.getPlaylistId());
+                download.setPlaylistName(existing.getPlaylistName());
+            }
+        }
+
         new DownloadRepository().insert(download);
-    }   
+    }
 
     private static InputStream openInputStream(Context context,
                                                Uri mediaUri,

@@ -55,12 +55,9 @@ public class DeleteDownloadStorageDialog extends DialogFragment {
         if (dialog != null) {
             Button positiveButton = dialog.getButton(Dialog.BUTTON_POSITIVE);
             positiveButton.setOnClickListener(v -> {
-                Context context = requireContext();
+                Context context = requireContext().getApplicationContext();
                 new Thread(() -> {
-                    if (Preferences.getDownloadDirectoryUri() == null) {
-                        DownloadUtil.getDownloadTracker(context).removeAll();
-                    }
-
+                    // Primero los ficheros de la carpeta propia: se buscan por sus filas, que removeAll borra.
                     String uriString = Preferences.getDownloadDirectoryUri();
                     if (uriString != null) {
                         DocumentFile directory = DocumentFile.fromTreeUri(context, Uri.parse(uriString));
@@ -77,13 +74,15 @@ public class DeleteDownloadStorageDialog extends DialogFragment {
                                 String fileUri = file.getUri().toString();
                                 if (trackedFilesMap.containsKey(fileUri)) {
                                     file.delete();
-                                    new DownloadRepository().delete(trackedFilesMap.get(fileUri).getId());
                                 }
                             }
                         }
-                        ExternalAudioReader.refreshCache();
                         ExternalDownloadMetadataStore.clear();
                     }
+
+                    // También en modo carpeta: las descargas internas de antes de elegirla seguían ahí.
+                    DownloadUtil.getDownloadTracker(context).removeAll();
+                    if (uriString != null) ExternalAudioReader.refreshCache();
                 }).start();
                 dialog.dismiss();
             });

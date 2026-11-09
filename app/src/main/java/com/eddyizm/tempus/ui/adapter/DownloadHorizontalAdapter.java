@@ -404,7 +404,10 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
                     if (cachedCover != null) {
                         playlistCoverCache.put(playlistId, cachedCover);
                         if (holder.itemView.getContext() instanceof android.app.Activity) {
-                            ((android.app.Activity) holder.itemView.getContext()).runOnUiThread(() -> notifyItemChanged(position));
+                            // La lista puede haber cambiado mientras se buscaba la portada.
+                            ((android.app.Activity) holder.itemView.getContext()).runOnUiThread(() -> {
+                                if (position < getItemCount()) notifyItemChanged(position);
+                            });
                         }
                     }
                 }).start();
@@ -440,7 +443,16 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
             item.downloadedItemMoreButton.setOnClickListener(v -> onLongClick());
         }
 
+        /** La fila tocada, o null si la lista acaba de cambiar (notifyDataSetChanged deja NO_POSITION). */
+        private Child tappedItem() {
+            int position = getBindingAdapterPosition();
+            return position != RecyclerView.NO_POSITION && position < grouped.size() ? grouped.get(position) : null;
+        }
+
         public void onClick() {
+            Child item = tappedItem();
+            if (item == null) return;
+
             Bundle bundle = new Bundle();
 
             switch (view) {
@@ -450,24 +462,24 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
                     click.onMediaClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_ALBUM:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_ALBUM, grouped.get(getBindingAdapterPosition()).getAlbumId());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_ALBUM, item.getAlbumId());
                     click.onAlbumClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_ARTIST:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_ARTIST, grouped.get(getBindingAdapterPosition()).getArtistId());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_ARTIST, item.getArtistId());
                     click.onArtistClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_GENRE:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_GENRE, grouped.get(getBindingAdapterPosition()).getGenre());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_GENRE, item.getGenre());
                     click.onGenreClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_YEAR:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_YEAR, grouped.get(getBindingAdapterPosition()).getYear().toString());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_YEAR, item.getYear().toString());
                     click.onYearClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_PLAYLIST:
-                    if (grouped.get(getBindingAdapterPosition()) instanceof Download) {
-                        bundle.putString(Constants.DOWNLOAD_TYPE_PLAYLIST, ((Download) grouped.get(getBindingAdapterPosition())).getPlaylistId());
+                    if (item instanceof Download) {
+                        bundle.putString(Constants.DOWNLOAD_TYPE_PLAYLIST, ((Download) item).getPlaylistId());
                         click.onPlaylistClick(bundle);
                     }
                     break;
@@ -475,29 +487,32 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         }
 
         private boolean onLongClick() {
+            Child item = tappedItem();
+            if (item == null) return false;
+
             ArrayList<Child> filteredSongs = new ArrayList<>();
 
             Bundle bundle = new Bundle();
 
             switch (view) {
                 case Constants.DOWNLOAD_TYPE_TRACK:
-                    filteredSongs.add(grouped.get(getBindingAdapterPosition()));
+                    filteredSongs.add(item);
                     break;
                 case Constants.DOWNLOAD_TYPE_ALBUM:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ALBUM, grouped.get(getBindingAdapterPosition()).getAlbumId(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ALBUM, item.getAlbumId(), songs));
                     break;
                 case Constants.DOWNLOAD_TYPE_ARTIST:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ARTIST, grouped.get(getBindingAdapterPosition()).getArtistId(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ARTIST, item.getArtistId(), songs));
                     break;
                 case Constants.DOWNLOAD_TYPE_GENRE:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_GENRE, grouped.get(getBindingAdapterPosition()).getGenre(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_GENRE, item.getGenre(), songs));
                     break;
                 case Constants.DOWNLOAD_TYPE_YEAR:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_YEAR, grouped.get(getBindingAdapterPosition()).getYear().toString(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_YEAR, item.getYear().toString(), songs));
                     break;
                 case Constants.DOWNLOAD_TYPE_PLAYLIST:
-                    if (grouped.get(getBindingAdapterPosition()) instanceof Download) {
-                        filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_PLAYLIST, ((Download) grouped.get(getBindingAdapterPosition())).getPlaylistId(), songs));
+                    if (item instanceof Download) {
+                        filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_PLAYLIST, ((Download) item).getPlaylistId(), songs));
                     }
                     break;
             }
