@@ -5,25 +5,34 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.preference.PreferenceManager;
 
 import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.model.Server;
+import com.eddyizm.tempus.repository.PlaylistRepository;
+import com.eddyizm.tempus.repository.RadioRepository;
+import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.SubsonicPreferences;
 import com.eddyizm.tempus.ui.crash.CrashActivity;
 import com.eddyizm.tempus.util.ClientCertManager;
+import com.eddyizm.tempus.util.CredentialCipher;
+import com.eddyizm.tempus.util.FavoriteRegistry;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.StartupTrace;
+
+import java.util.Collections;
+import java.util.Objects;
 
 import cat.ereza.customactivityoncrash.config.CaocConfig;
 
 public class App extends Application {
     private static App instance;
     private static Context context;
-    private static Subsonic subsonic;
+    private static volatile Subsonic subsonic;
     private static SharedPreferences preferences;
 
     @OptIn(markerClass = UnstableApi.class)
@@ -77,35 +86,74 @@ public class App extends Application {
         return context;
     }
 
+    // Lo piden a la vez la interfaz, el servicio de reproducción y los hilos de Glide: con volatile y
+    // el bloqueo ninguno se queda con un cliente a medio construir ni con el de la sesión anterior.
     public static Subsonic getSubsonicClientInstance(boolean override) {
-        if (subsonic == null || override) {
-            subsonic = getSubsonicClient();
+        Subsonic client = subsonic;
+        if (client != null && !override) return client;
+        synchronized (App.class) {
+            if (subsonic == null || override) subsonic = getSubsonicClient();
+            return subsonic;
         }
-        return subsonic;
     }
 
     // For a server the app is not signed in to, so it can be reached before anything about it is
     // written to the preferences.
     public static Subsonic getSubsonicClientInstance(Server server) {
-        return buildSubsonicClient(
-                server.getAddress(),
-                server.getUsername(),
-                com.eddyizm.tempus.util.CredentialCipher.decrypt(server.getPassword()),
-                null,
-                null,
-                server.isLowSecurity()
-        );
+        SubsonicPreferences preferences = new SubsonicPreferences();
+        preferences.setServerUrl(server.getAddress());
+        preferences.setUsername(server.getUsername());
+        preferences.setAuthentication(CredentialCipher.decrypt(server.getPassword()), null, null,
+                server.isLowSecurity());
+        return new Subsonic(preferences);
     }
 
-    private static Subsonic buildSubsonicClient(String serverAddress, String username,
-                                                String password, String token, String salt,
-                                                boolean isLowSecurity) {
-        SubsonicPreferences preferences = new SubsonicPreferences();
-        preferences.setServerUrl(serverAddress);
-        preferences.setUsername(username);
-        preferences.setAuthentication(password, token, salt, isLowSecurity);
+    /**
+     * Única forma de iniciar sesión. Borra el token y la sal guardados (si no, ganaban a la
+     * contraseña nueva y el token del servidor A se mandaba al B) y lo que se sabía del servidor
+     * anterior antes de reconstruir el cliente.
+     */
+    public static void signIn(@NonNull Server server) {
+        if (!Objects.equals(server.getServerId(), Preferences.getServerId())) clearAccountCaches();
+        writeSession(server.getServerId(), server.getAddress(), server.getUsername(),
+                CredentialCipher.decrypt(server.getPassword()), server.isLowSecurity(),
+                emptyToNull(server.getClientCert()), emptyToNull(server.getCustomHeaders()));
+    }
 
-        return new Subsonic(preferences);
+    /** Cierra la sesión: sin servidor ni credenciales, y el cliente reconstruido sin ellos. */
+    public static void signOut() {
+        clearAccountCaches();
+        writeSession(null, null, null, null, false, null, null);
+        RetrofitClient.evictCache();
+    }
+
+    private static void writeSession(String serverId, String server, String user, String password,
+                                     boolean isLowSecurity, String clientCert, String customHeaders) {
+        Preferences.setServerId(serverId);
+        Preferences.setServer(server);
+        Preferences.setUser(user);
+        Preferences.setPassword(password);
+        Preferences.setToken(null);
+        Preferences.setSalt(null);
+        Preferences.setLowSecurity(isLowSecurity);
+        Preferences.setClientCert(clientCert);
+        Preferences.setCustomHeaders(customHeaders);
+        // Se vuelven a averiguar con el ping y la petición de extensiones del inicio de sesión.
+        Preferences.setOpenSubsonic(false);
+        Preferences.setOpenSubsonicExtensions(Collections.emptyList());
+        getSubsonicClientInstance(true);
+    }
+
+    // Datos de la cuenta anterior que no deben verse con otra.
+    private static void clearAccountCaches() {
+        FavoriteRegistry.clear();
+        PlaylistRepository.resetKeptSync();
+        RadioRepository.clearServerStations();
+    }
+
+    @Nullable
+    private static String emptyToNull(@Nullable String value) {
+        return value == null || value.trim().isEmpty() ? null : value;
     }
 
     public SharedPreferences getPreferences() {
@@ -114,10 +162,6 @@ public class App extends Application {
         }
 
         return preferences;
-    }
-
-    public static void refreshSubsonicClient() {
-        subsonic = getSubsonicClient();
     }
 
     private static Subsonic getSubsonicClient() {

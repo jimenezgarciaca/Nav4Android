@@ -32,7 +32,6 @@ import com.eddyizm.tempus.model.Server;
 import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.repository.SystemRepository;
 import com.eddyizm.tempus.ui.activity.MainActivity;
-import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.LoginViewModel;
 
 @UnstableApi
@@ -150,13 +149,14 @@ public class LoginFragment extends Fragment implements ClickCallback {
     @Override
     public void onServerClick(Bundle bundle) {
         Server server = bundle.getParcelable("server_object");
-        saveServerPreference(server.getServerId(), server.getAddress(), server.getUsername(), com.eddyizm.tempus.util.CredentialCipher.decrypt(server.getPassword()), server.isLowSecurity(), server.getClientCert(), server.getCustomHeaders());
+        if (server == null) return;
+        App.signIn(server);
 
         SystemRepository systemRepository = new SystemRepository();
         systemRepository.checkUserCredential(new SystemCallback() {
             @Override
             public void onError(Exception exception) {
-                resetServerPreference();
+                App.signOut();
 
                 Context context = getContext();
                 if (context != null && isAdded()) {
@@ -170,31 +170,5 @@ public class LoginFragment extends Fragment implements ClickCallback {
                 activity.goFromLogin();
             }
         });
-    }
-
-    private void saveServerPreference(String serverId, String server, String user, String password, boolean isLowSecurity, String clientCert, String customHeaders) {
-        Preferences.setServerId(serverId);
-        Preferences.setServer(server);
-        Preferences.setUser(user);
-        Preferences.setPassword(password);
-        Preferences.setLowSecurity(isLowSecurity);
-        Preferences.setClientCert(clientCert);
-        Preferences.setCustomHeaders(customHeaders);
-
-        App.getSubsonicClientInstance(true);
-    }
-
-    private void resetServerPreference() {
-        Preferences.setServerId(null);
-        Preferences.setServer(null);
-        Preferences.setUser(null);
-        Preferences.setPassword(null);
-        Preferences.setToken(null);
-        Preferences.setSalt(null);
-        Preferences.setLowSecurity(false);
-        Preferences.setClientCert(null);
-        Preferences.setCustomHeaders(null);
-
-        App.getSubsonicClientInstance(true);
     }
 }

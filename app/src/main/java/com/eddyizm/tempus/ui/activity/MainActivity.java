@@ -37,11 +37,12 @@ import androidx.media3.common.MimeTypes;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.NavController;
+import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 import androidx.navigation.NavDestination;
 import androidx.navigation.fragment.NavHostFragment;
 
-import com.eddyizm.tempus.BuildConfig;
+import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
 import com.eddyizm.tempus.databinding.ActivityMainBinding;
@@ -66,7 +67,6 @@ import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.util.ConnectionUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.MainViewModel;
-import com.eddyizm.tempus.util.FavoriteRegistry;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.navigation.NavigationView;
@@ -100,6 +100,7 @@ public class MainActivity extends BaseActivity {
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
     private Intent pendingDownloadPlaybackIntent;
     private boolean pendingOpenNowPlaying = false;
+    private boolean pingInFlight = false;
 
     public ActivityMainBinding getBinding() {
         return bind;
@@ -168,7 +169,6 @@ public class MainActivity extends BaseActivity {
 
         init();
         checkConnectionType();
-        getOpenSubsonicExtensions();
 
         DownloadRepair.repairIfNeeded(this);
         AlbumArtistBackfill.backfillIfNeeded();
@@ -554,15 +554,15 @@ public class MainActivity extends BaseActivity {
         setBottomSheetVisibility(false);
 
         NavController nc = navigationController.getNavController();
-        int id = nc.getCurrentDestination().getId();
+        NavDestination current = nc.getCurrentDestination();
+        if (current != null && current.getId() == R.id.loginFragment) return;
 
-        if (id == R.id.landingFragment) {
-           nc.navigate(R.id.action_landingFragment_to_loginFragment);
-        } else if (id == R.id.settingsFragment) {
-            nc.navigate(R.id.action_settingsFragment_to_loginFragment);
-        } else if (id == R.id.homeFragment) {
-            nc.navigate(R.id.action_homeFragment_to_loginFragment);
-        }
+        // Se puede llegar desde cualquier pantalla (Biblioteca, Buscar, Radio, detalles...): se vacía
+        // todo el grafo para no dejar al usuario sin login ni pantallas de la sesión cerrada detrás.
+        NavOptions options = new NavOptions.Builder()
+                .setPopUpTo(nc.getGraph().getId(), true)
+                .build();
+        nc.navigate(R.id.loginFragment, null, options);
     }
 
     private void goToHome() {
@@ -579,6 +579,7 @@ public class MainActivity extends BaseActivity {
     }
 
     public void goFromLogin() {
+        getOpenSubsonicExtensions();
         setBottomSheetInPeek(mainViewModel.isQueueLoaded());
         new PlaylistRepository().syncKeptPlaylists(getApplicationContext());
         goToHome();
@@ -611,20 +612,10 @@ public class MainActivity extends BaseActivity {
     }
 
     private void resetUserSession() {
-        FavoriteRegistry.clear();
+        // Credenciales, servidor, OpenSubsonic, cachés de la cuenta y cliente Subsonic.
+        App.signOut();
 
-        PlaylistRepository.resetKeptSync();
-        Preferences.setServerId(null);
-        Preferences.setSalt(null);
-        Preferences.setToken(null);
-        Preferences.setPassword(null);
-        Preferences.setServer(null);
-        Preferences.setUser(null);
-        Preferences.setClientCert(null);
-        Preferences.setCustomHeaders(null);
-
-        // TODO Enter all settings to be reset
-        Preferences.setOpenSubsonic(false);
+        // Ajustes que dependen de la cuenta.
         Preferences.setPlaybackSpeed(1.0f);
         Preferences.setSkipSilenceMode(false);
         Preferences.setDataSavingMode(false);
@@ -660,21 +651,31 @@ public class MainActivity extends BaseActivity {
             ConnectionUtil.deferPing();
             return;
         }
+        // onStart y onResume llegan seguidos: con un ping en curso no se lanza otro, que antes
+        // apilaba dos diálogos.
+        if (pingInFlight) return;
+        pingInFlight = true;
 
         ConnectionUtil.markPingIssued();
         ConnectionUtil.endPingDeferral();
 
         mainViewModel.ping().observe(this, subsonicResponse -> {
+            pingInFlight = false;
             ConnectionUtil.markPingAnswered();
             if (subsonicResponse == null) {
-                if (Preferences.showServerUnreachableDialog()) {
-                    ServerUnreachableDialog dialog = new ServerUnreachableDialog();
-                    dialog.show(getSupportFragmentManager(), null);
-                }
+                showServerUnreachableDialog();
             } else {
-                Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
+                Preferences.setOpenSubsonic(Boolean.TRUE.equals(subsonicResponse.getOpenSubsonic()));
             }
         });
+    }
+
+    private void showServerUnreachableDialog() {
+        if (!Preferences.showServerUnreachableDialog()) return;
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        if (fragmentManager.isStateSaved()
+                || fragmentManager.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return;
+        new ServerUnreachableDialog().show(fragmentManager, ServerUnreachableDialog.TAG);
     }
 
     private void getOpenSubsonicExtensions() {
@@ -682,6 +683,9 @@ public class MainActivity extends BaseActivity {
             mainViewModel.getOpenSubsonicExtensions().observe(this, openSubsonicExtensions -> {
                 if (openSubsonicExtensions != null) {
                     Preferences.setOpenSubsonicExtensions(openSubsonicExtensions);
+                    // Solo un servidor OpenSubsonic las da. Al iniciar sesión no hay ping hasta el
+                    // próximo onStart y, sin esto, las extensiones no se usarían hasta entonces.
+                    Preferences.setOpenSubsonic(true);
                 }
             });
         }

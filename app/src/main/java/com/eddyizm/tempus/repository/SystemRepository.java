@@ -33,11 +33,13 @@ public class SystemRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
-                        if (response.body() != null) {
-                            if (response.body().getSubsonicResponse().getStatus().equals(ResponseStatus.FAILED)) {
-                                com.eddyizm.tempus.subsonic.models.Error apiError = response.body().getSubsonicResponse().getError();
+                        SubsonicResponse body = response.body() != null ? response.body().getSubsonicResponse() : null;
+                        if (body != null) {
+                            // Comparado desde la constante: una respuesta sin status reventaba aquí.
+                            if (ResponseStatus.FAILED.equals(body.getStatus())) {
+                                com.eddyizm.tempus.subsonic.models.Error apiError = body.getError();
                                 callback.onError(new Exception(apiError != null ? apiError.getCode() + " - " + apiError.getMessage() : "Unknown server error"));
-                            } else if (response.body().getSubsonicResponse().getStatus().equals(ResponseStatus.OK)) {
+                            } else if (ResponseStatus.OK.equals(body.getStatus())) {
                                 String password = response.raw().request().url().queryParameter("p");
                                 String token = response.raw().request().url().queryParameter("t");
                                 String salt = response.raw().request().url().queryParameter("s");
@@ -77,8 +79,12 @@ public class SystemRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            pingResult.postValue(response.body().getSubsonicResponse());
+                        // Un 200 con status "failed" (credenciales malas, por ejemplo) no es un
+                        // servidor utilizable.
+                        SubsonicResponse body = response.isSuccessful() && response.body() != null
+                                ? response.body().getSubsonicResponse() : null;
+                        if (body != null && ResponseStatus.OK.equals(body.getStatus())) {
+                            pingResult.postValue(body);
                         } else {
                             pingResult.postValue(null);
                         }

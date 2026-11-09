@@ -19,6 +19,8 @@ import java.util.Objects;
 
 @OptIn(markerClass = UnstableApi.class)
 public class ServerUnreachableDialog extends DialogFragment {
+    // Etiqueta con la que se muestra, para no abrir otro si ya hay uno.
+    public static final String TAG = "ServerUnreachableDialog";
 
     @NonNull
     @Override
@@ -29,7 +31,7 @@ public class ServerUnreachableDialog extends DialogFragment {
                 .setTitle(R.string.server_unreachable_dialog_title)
                 .setPositiveButton(R.string.server_unreachable_dialog_positive_button, null)
                 .setNeutralButton(R.string.server_unreachable_dialog_neutral_button, null)
-                .setNegativeButton(R.string.server_unreachable_dialog_negative_button, (dialog, id) -> dialog.cancel())
+                .setNegativeButton(R.string.server_unreachable_dialog_negative_button, null)
                 .create();
 
         popup.setCanceledOnTouchOutside(false);
@@ -56,6 +58,12 @@ public class ServerUnreachableDialog extends DialogFragment {
         });
 
         alertDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            Preferences.setServerUnreachableDatetime();
+            alertDialog.dismiss();
+        });
+
+        // Cancelar también guarda la hora: si no, el aviso volvía en el siguiente ping.
+        alertDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
             Preferences.setServerUnreachableDatetime();
             alertDialog.dismiss();
         });
