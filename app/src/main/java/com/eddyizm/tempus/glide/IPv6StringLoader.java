@@ -12,6 +12,7 @@ import com.bumptech.glide.load.model.ModelLoader;
 import com.bumptech.glide.load.model.ModelLoaderFactory;
 import com.bumptech.glide.load.model.MultiModelLoaderFactory;
 import com.bumptech.glide.signature.ObjectKey;
+import com.eddyizm.tempus.subsonic.utils.StringUtil;
 import com.eddyizm.tempus.util.ClientCertManager;
 import com.eddyizm.tempus.util.ServerHeaders;
 
@@ -27,6 +28,9 @@ import okhttp3.ResponseBody;
 
 public class IPv6StringLoader implements ModelLoader<String, InputStream> {
     private static final int DEFAULT_TIMEOUT_MS = 2500;
+    // Límite de la petición entera: los de conexión y lectura no acotan una descarga lenta, y el
+    // proveedor de carátulas de Android Auto espera a que termine.
+    private static final int CALL_TIMEOUT_S = 20;
     private final OkHttpClient client;
 
     private IPv6StringLoader(OkHttpClient client) {
@@ -43,7 +47,16 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (!handles(model)) {
             return null;
         }
-        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(client, model));
+        return new LoadData<>(new ObjectKey(cacheKey(model)), new IPv6StreamFetcher(client, model));
+    }
+
+    /**
+     * Las direcciones de la API de Subsonic llevan u, p, t y s, y el token y la sal cambian en cada
+     * inicio de sesión: con la dirección completa como clave, la caché de carátulas dejaba de servir
+     * al volver a entrar. Las demás direcciones (carátulas externas de radio) se usan tal cual.
+     */
+    static String cacheKey(String model) {
+        return model.contains("/rest/") ? StringUtil.withoutCredentials(model) : model;
     }
 
     private static class IPv6StreamFetcher implements DataFetcher<InputStream> {
@@ -109,6 +122,7 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         OkHttpClient.Builder builder = new OkHttpClient.Builder()
                 .connectTimeout(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 .readTimeout(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .callTimeout(CALL_TIMEOUT_S, TimeUnit.SECONDS)
                 .addNetworkInterceptor(ServerHeaders.createInterceptor());
         if (ClientCertManager.INSTANCE.getSslSocketFactory() != null) {
             builder.sslSocketFactory(ClientCertManager.INSTANCE.getSslSocketFactory(),

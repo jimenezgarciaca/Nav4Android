@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.searching;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.util.Preferences;
@@ -17,7 +16,7 @@ public class SearchingClient {
 
     public SearchingClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.searchingService = new RetrofitClient(subsonic).getRetrofit().create(SearchingService.class);
+        this.searchingService = subsonic.getRetrofit().create(SearchingService.class);
     }
 
     public Call<ApiResponse> search2(String query, int songCount, int albumCount, int artistCount) {

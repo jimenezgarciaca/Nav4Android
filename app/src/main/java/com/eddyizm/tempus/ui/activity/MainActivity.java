@@ -2,7 +2,6 @@ package com.eddyizm.tempus.ui.activity;
 
 import static com.eddyizm.tempus.navigation.ManualEdgeToEdgeKt.setUpEdgeToEdge;
 
-import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ShortcutInfo;
@@ -10,7 +9,6 @@ import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +16,6 @@ import android.os.Parcel;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
-import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -27,10 +24,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
@@ -38,26 +33,23 @@ import androidx.media3.common.MimeTypes;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.NavController;
+import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 import androidx.navigation.NavDestination;
 import androidx.navigation.fragment.NavHostFragment;
 
-import com.eddyizm.tempus.BuildConfig;
+import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
 import com.eddyizm.tempus.databinding.ActivityMainBinding;
-import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.navigation.NavigationController;
 import com.eddyizm.tempus.navigation.NavigationHelper;
 import com.eddyizm.tempus.service.MediaManager;
-import com.eddyizm.tempus.subsonic.models.SubsonicResponse;
 import com.eddyizm.tempus.ui.activity.base.BaseActivity;
 import com.eddyizm.tempus.navigation.BottomSheetController;
 import com.eddyizm.tempus.navigation.BottomSheetHelper;
-import com.eddyizm.tempus.ui.dialog.ConnectionAlertDialog;
 import com.eddyizm.tempus.ui.dialog.ServerUnreachableDialog;
 import com.eddyizm.tempus.ui.fragment.PlayerBottomSheetFragment;
-import com.eddyizm.tempus.ui.fragment.SettingsFragment;
 import com.eddyizm.tempus.ui.login.LoginActivity;
 import com.eddyizm.tempus.util.AssetLinkNavigator;
 import com.eddyizm.tempus.util.AssetLinkUtil;
@@ -68,10 +60,7 @@ import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.util.ConnectionUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.MainViewModel;
-import com.eddyizm.tempus.util.FavoriteRegistry;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.navigation.NavigationView;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Collections;
@@ -82,17 +71,9 @@ import java.util.concurrent.ExecutionException;
 public class MainActivity extends BaseActivity {
     private static final String TAG = "MainActivityLogs";
 
-    private LiveData<SubsonicResponse> outstandingProbe = null;
-
     public ActivityMainBinding bind;
     private MainViewModel mainViewModel;
 
-    private FragmentManager fragmentManager;
-    private NavHostFragment navHostFragment;
-    private BottomNavigationView bottomNavigationView;
-    private FrameLayout bottomNavigationViewFrame;
-    private DrawerLayout drawerLayout;
-    private NavigationView navigationView;
     public NavController navController;
     private NavigationController navigationController;
     private BottomSheetController bottomSheetController;
@@ -104,15 +85,7 @@ public class MainActivity extends BaseActivity {
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
     private Intent pendingDownloadPlaybackIntent;
     private boolean pendingOpenNowPlaying = false;
-
-    public ActivityMainBinding getBinding() {
-        return bind;
-    }
-
-    @Override
-    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        return super.dispatchKeyEvent(event);
-    }
+    private boolean pingInFlight = false;
 
     // #688: Deep navigation accumulates fragment + back-stack state in the saved
     // instance Bundle. When the activity is stopped (app sent to background) the
@@ -171,8 +144,6 @@ public class MainActivity extends BaseActivity {
         isLandscape = (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
 
         init();
-        checkConnectionType();
-        getOpenSubsonicExtensions();
 
         DownloadRepair.repairIfNeeded(this);
         AlbumArtistBackfill.backfillIfNeeded();
@@ -195,12 +166,6 @@ public class MainActivity extends BaseActivity {
         super.onResume();
         pingServer();
         toggleNavigationDrawerLockOnOrientationChange();
-    }
-
-    @Override
-    protected void onStop() {
-        outstandingProbe = null;
-        super.onStop();
     }
 
     @Override
@@ -379,10 +344,6 @@ public class MainActivity extends BaseActivity {
         });
     }
 
-    public BottomSheetController getBottomSheetController() {
-        return bottomSheetController;
-    }
-
     public void setBottomSheetInPeek(Boolean isVisible) {
         bottomSheetController.setStateInPeek(isVisible);
     }
@@ -486,14 +447,6 @@ public class MainActivity extends BaseActivity {
 
     public void toggleBottomNavigationBarVisibilityOnOrientationChange() {
         float displayDensity = getResources().getDisplayMetrics().density;
-        // Ignore orientation change, bottom navbar always hidden
-        if (Preferences.getHideBottomNavbarOnPortrait()) {
-            navigationController.setNavbarVisibility(false);
-            bottomSheetController.setPeekHeight(56, displayDensity);
-            navigationController.setSystemBarsVisibility(this, !isLandscape);
-            return;
-        }
-
         if (!isLandscape) {
             // Show app navbar + show system bars
             bottomSheetController.setPeekHeight(136, displayDensity);
@@ -509,10 +462,6 @@ public class MainActivity extends BaseActivity {
 
     public void setNavigationDrawerLock(boolean locked) {
         navigationController.setDrawerLock(locked);
-    }
-
-    public boolean isNavigationDrawerLocked() {
-        return navigationController.isNavigationDrawerLocked();
     }
 
     public void toggleNavigationDrawerLockOnOrientationChange() {
@@ -564,15 +513,15 @@ public class MainActivity extends BaseActivity {
         setBottomSheetVisibility(false);
 
         NavController nc = navigationController.getNavController();
-        int id = nc.getCurrentDestination().getId();
+        NavDestination current = nc.getCurrentDestination();
+        if (current != null && current.getId() == R.id.loginFragment) return;
 
-        if (id == R.id.landingFragment) {
-           nc.navigate(R.id.action_landingFragment_to_loginFragment);
-        } else if (id == R.id.settingsFragment) {
-            nc.navigate(R.id.action_settingsFragment_to_loginFragment);
-        } else if (id == R.id.homeFragment) {
-            nc.navigate(R.id.action_homeFragment_to_loginFragment);
-        }
+        // Se puede llegar desde cualquier pantalla (Biblioteca, Buscar, Radio, detalles...): se vacía
+        // todo el grafo para no dejar al usuario sin login ni pantallas de la sesión cerrada detrás.
+        NavOptions options = new NavOptions.Builder()
+                .setPopUpTo(nc.getGraph().getId(), true)
+                .build();
+        nc.navigate(R.id.loginFragment, null, options);
     }
 
     private void goToHome() {
@@ -589,6 +538,7 @@ public class MainActivity extends BaseActivity {
     }
 
     public void goFromLogin() {
+        getOpenSubsonicExtensions();
         setBottomSheetInPeek(mainViewModel.isQueueLoaded());
         new PlaylistRepository().syncKeptPlaylists(getApplicationContext());
         goToHome();
@@ -621,21 +571,10 @@ public class MainActivity extends BaseActivity {
     }
 
     private void resetUserSession() {
-        FavoriteRegistry.clear();
+        // Credenciales, servidor, OpenSubsonic, cachés de la cuenta y cliente Subsonic.
+        App.signOut();
 
-        PlaylistRepository.resetKeptSync();
-        Preferences.setServerId(null);
-        Preferences.setSalt(null);
-        Preferences.setToken(null);
-        Preferences.setPassword(null);
-        Preferences.setServer(null);
-        Preferences.setLocalAddress(null);
-        Preferences.setUser(null);
-        Preferences.setClientCert(null);
-        Preferences.setCustomHeaders(null);
-
-        // TODO Enter all settings to be reset
-        Preferences.setOpenSubsonic(false);
+        // Ajustes que dependen de la cuenta.
         Preferences.setPlaybackSpeed(1.0f);
         Preferences.setSkipSilenceMode(false);
         Preferences.setDataSavingMode(false);
@@ -645,10 +584,6 @@ public class MainActivity extends BaseActivity {
 
     private void resetMusicSession() {
         MediaManager.reset(getMediaBrowserListenableFuture());
-    }
-
-    private void hideMusicSession() {
-        MediaManager.hide(getMediaBrowserListenableFuture());
     }
 
     private void resetViewModel() {
@@ -671,95 +606,31 @@ public class MainActivity extends BaseActivity {
             ConnectionUtil.deferPing();
             return;
         }
+        // onStart y onResume llegan seguidos: con un ping en curso no se lanza otro, que antes
+        // apilaba dos diálogos.
+        if (pingInFlight) return;
+        pingInFlight = true;
 
         ConnectionUtil.markPingIssued();
         ConnectionUtil.endPingDeferral();
 
-        if (Preferences.isInUseServerAddressLocal()) {
-            mainViewModel.ping().observe(this, subsonicResponse -> {
-                if (subsonicResponse == null) {
-                    ConnectionUtil.markPingAnswered();
-                    if (!Preferences.isInUseServerAddressLocal()) return;
-
-                    // Switching only helps when remote and local are different addresses. When
-                    // they're equal (issue #242) the switch is a no-op, so we'd
-                    // re-enter this branch forever (ping/refresh/resetView loop). Treat that case
-                    // like an unreachable server instead of looping.
-                    String server = Preferences.getServer();
-                    if (server != null && !server.equals(Preferences.getLocalAddress())) {
-                        Preferences.setServerSwitchableTimer();
-                        ConnectionUtil.useServerAddress(server);
-                        pingServer();
-                        resetView();
-                    } else if (Preferences.showServerUnreachableDialog()) {
-                        ServerUnreachableDialog dialog = new ServerUnreachableDialog();
-                        dialog.show(getSupportFragmentManager(), null);
-                    }
-                } else {
-                    ConnectionUtil.markPingAnswered();
-                    Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
-                }
-            });
-        } else {
-            if (outstandingProbe != null) {
-                ConnectionUtil.markPingAnswered();
-            } else if (Preferences.isServerSwitchable()) {
-                probeLocalAddress();
-            } else {
-                mainViewModel.ping().observe(this, subsonicResponse -> {
-                    ConnectionUtil.markPingAnswered();
-                    if (subsonicResponse == null) {
-                        if (Preferences.isInUseServerAddressLocal() || outstandingProbe != null) return;
-
-                        if (Preferences.showServerUnreachableDialog()) {
-                            ServerUnreachableDialog dialog = new ServerUnreachableDialog();
-                            dialog.show(getSupportFragmentManager(), null);
-                        }
-                    } else {
-                        Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
-                    }
-                });
-            }
-        }
-    }
-
-    private void probeLocalAddress() {
-        String probedAddress = Preferences.getLocalAddress();
-        LiveData<SubsonicResponse> probe = mainViewModel.pingLocalAddress();
-        outstandingProbe = probe;
-
-        probe.observe(this, subsonicResponse -> {
-            boolean isCurrentProbe = probe == outstandingProbe;
-            if (isCurrentProbe) outstandingProbe = null;
-
-            if (!isCurrentProbe
-                    || subsonicResponse == null
-                    || !probedAddress.equals(Preferences.getLocalAddress())) {
-                ConnectionUtil.markPingAnswered();
-
-                if (isCurrentProbe && subsonicResponse == null) {
-                    Preferences.setServerSwitchableTimer();
-                    pingServer();
-                }
-                return;
-            }
-
-            ConnectionUtil.useServerAddress(probedAddress);
-
+        mainViewModel.ping().observe(this, subsonicResponse -> {
+            pingInFlight = false;
             ConnectionUtil.markPingAnswered();
-
-            resetView();
+            if (subsonicResponse == null) {
+                showServerUnreachableDialog();
+            } else {
+                Preferences.setOpenSubsonic(Boolean.TRUE.equals(subsonicResponse.getOpenSubsonic()));
+            }
         });
     }
 
-    private void resetView() {
-        resetViewModel();
-
-        NavController nc = navigationController.getNavController();
-        int id = nc.getCurrentDestination().getId();
-        
-        nc.popBackStack(id, true);
-        nc.navigate(id);
+    private void showServerUnreachableDialog() {
+        if (!Preferences.showServerUnreachableDialog()) return;
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        if (fragmentManager.isStateSaved()
+                || fragmentManager.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return;
+        new ServerUnreachableDialog().show(fragmentManager, ServerUnreachableDialog.TAG);
     }
 
     private void getOpenSubsonicExtensions() {
@@ -767,20 +638,11 @@ public class MainActivity extends BaseActivity {
             mainViewModel.getOpenSubsonicExtensions().observe(this, openSubsonicExtensions -> {
                 if (openSubsonicExtensions != null) {
                     Preferences.setOpenSubsonicExtensions(openSubsonicExtensions);
+                    // Solo un servidor OpenSubsonic las da. Al iniciar sesión no hay ping hasta el
+                    // próximo onStart y, sin esto, las extensiones no se usarían hasta entonces.
+                    Preferences.setOpenSubsonic(true);
                 }
             });
-        }
-    }
-
-    private void checkConnectionType() {
-        if (Preferences.isWifiOnly()) {
-            ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
-
-            if (networkInfo != null && networkInfo.getType() != ConnectivityManager.TYPE_WIFI) {
-                ConnectionAlertDialog dialog = new ConnectionAlertDialog();
-                dialog.show(getSupportFragmentManager(), null);
-            }
         }
     }
 
@@ -930,8 +792,6 @@ public class MainActivity extends BaseActivity {
         String triggerArg = getIntent().getStringExtra("LOGIN_ACTIVITY_INTENT");
         if ("open_legacy_login_fragment".equals(triggerArg)) {
             goToLogin();
-        } else if ("open_legacy_settings_fragment".equals(triggerArg)) {
-            goToHome();
         }
 
         new Thread(() -> {

@@ -65,6 +65,20 @@ public class RadioRepository {
         }).start();
     }
 
+    // Al cerrar sesión o cambiar de servidor: las emisoras del servidor (y sus carátulas) son de esa
+    // cuenta. Las creadas en el móvil se conservan.
+    public static void clearServerStations() {
+        new Thread(() -> {
+            AppDatabase db = AppDatabase.getInstance();
+            for (InternetRadioStationCache cache : db.internetRadioStationDao().getAll()) {
+                if (!InternetRadioStationCache.SOURCE_LOCAL.equals(cache.getSource())) {
+                    RadioCoverArtDownloader.deleteCoverArt(cache.getId());
+                }
+            }
+            db.internetRadioStationDao().deleteSubsonic();
+        }).start();
+    }
+
     private void mergeWithLocal(MutableLiveData<List<InternetRadioStation>> liveData, List<InternetRadioStation> subsonicStations) {
         new Thread(() -> {
             List<InternetRadioStationCache> localCaches = AppDatabase.getInstance().internetRadioStationDao().getLocal();

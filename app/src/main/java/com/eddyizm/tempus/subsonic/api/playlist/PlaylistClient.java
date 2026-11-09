@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.playlist;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 
@@ -18,7 +17,7 @@ public class PlaylistClient {
 
     public PlaylistClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.playlistService = new RetrofitClient(subsonic).getRetrofit().create(PlaylistService.class);
+        this.playlistService = subsonic.getRetrofit().create(PlaylistService.class);
     }
 
     public Call<ApiResponse> getPlaylists() {

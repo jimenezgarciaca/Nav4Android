@@ -2,7 +2,6 @@ package com.eddyizm.tempus.subsonic.api.mediaannotation;
 
 import android.util.Log;
 
-import com.eddyizm.tempus.subsonic.RetrofitClient;
 import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 
@@ -16,7 +15,7 @@ public class MediaAnnotationClient {
 
     public MediaAnnotationClient(Subsonic subsonic) {
         this.subsonic = subsonic;
-        this.mediaAnnotationService = new RetrofitClient(subsonic).getRetrofit().create(MediaAnnotationService.class);
+        this.mediaAnnotationService = subsonic.getRetrofit().create(MediaAnnotationService.class);
     }
 
     public Call<ApiResponse> star(String id, String albumId, String artistId) {

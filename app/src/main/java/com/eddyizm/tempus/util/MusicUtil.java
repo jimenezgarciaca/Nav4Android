@@ -21,6 +21,7 @@ import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.repository.DownloadRepository;
 import com.eddyizm.tempus.subsonic.models.Child;
+import com.eddyizm.tempus.subsonic.utils.StringUtil;
 
 import java.text.CharacterIterator;
 import java.text.DecimalFormat;
@@ -28,7 +29,6 @@ import java.text.StringCharacterIterator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -41,25 +41,7 @@ public class MusicUtil {
     private static final Pattern FORMAT_PATTERN = Pattern.compile("&format=\\w+");
 
     public static Uri getStreamUri(String id, int timeOffset) {
-        Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
-
-        StringBuilder uri = new StringBuilder();
-
-        uri.append(App.getSubsonicClientInstance(false).getUrl());
-        uri.append("stream");
-
-        if (params.containsKey("u") && params.get("u") != null)
-            uri.append("?u=").append(Util.encode(params.get("u")));
-        if (params.containsKey("p") && params.get("p") != null)
-            uri.append("&p=").append(params.get("p"));
-        if (params.containsKey("s") && params.get("s") != null)
-            uri.append("&s=").append(params.get("s"));
-        if (params.containsKey("t") && params.get("t") != null)
-            uri.append("&t=").append(params.get("t"));
-        if (params.containsKey("v") && params.get("v") != null)
-            uri.append("&v=").append(params.get("v"));
-        if (params.containsKey("c") && params.get("c") != null)
-            uri.append("&c=").append(params.get("c"));
+        StringBuilder uri = App.getSubsonicClientInstance(false).buildUrl("stream");
 
         int transport = getActiveTransport();
         String selectedFormat = transcodingFormatFor(transport);
@@ -73,15 +55,20 @@ public class MusicUtil {
         if (timeOffset > 0)
             uri.append("&timeOffset=").append(timeOffset);
 
-        uri.append("&id=").append(id);
+        uri.append("&id=").append(encodeId(id));
 
-        Log.d(TAG, "getStreamUri: " + uri);
+        Log.d(TAG, "getStreamUri: " + StringUtil.redactCredentials(uri));
 
         return Uri.parse(uri.toString());
     }
 
     public static Uri getStreamUri(String id) {
         return getStreamUri(id, 0);
+    }
+
+    // Un id con & # + o espacios rompería la dirección o añadiría parámetros.
+    private static String encodeId(String id) {
+        return id != null ? Util.encode(id) : "";
     }
 
     public static Uri updateStreamUri(Uri uri) {
@@ -118,63 +105,28 @@ public class MusicUtil {
         Download download = new DownloadRepository().getDownload(id);
 
         if (download == null || download.getDownloadUri().isEmpty()) {
-            Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
-
-            uri.append(App.getSubsonicClientInstance(false).getUrl());
-            uri.append("download");
-
-            if (params.containsKey("u") && params.get("u") != null)
-                uri.append("?u=").append(Util.encode(params.get("u")));
-            if (params.containsKey("p") && params.get("p") != null)
-                uri.append("&p=").append(params.get("p"));
-            if (params.containsKey("s") && params.get("s") != null)
-                uri.append("&s=").append(params.get("s"));
-            if (params.containsKey("t") && params.get("t") != null)
-                uri.append("&t=").append(params.get("t"));
-            if (params.containsKey("v") && params.get("v") != null)
-                uri.append("&v=").append(params.get("v"));
-            if (params.containsKey("c") && params.get("c") != null)
-                uri.append("&c=").append(params.get("c"));
-
-            uri.append("&id=").append(id);
+            uri.append(App.getSubsonicClientInstance(false).buildUrl("download"));
+            uri.append("&id=").append(encodeId(id));
         } else {
             uri.append(download.getDownloadUri());
         }
 
-        Log.d(TAG, "getDownloadUri: " + uri);
+        Log.d(TAG, "getDownloadUri: " + StringUtil.redactCredentials(uri));
 
         return Uri.parse(uri.toString());
     }
 
     public static Uri getTranscodedDownloadUri(String id) {
-        Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
-
-        StringBuilder uri = new StringBuilder();
-
-        uri.append(App.getSubsonicClientInstance(false).getUrl());
-        uri.append("stream");
-
-        if (params.containsKey("u") && params.get("u") != null)
-            uri.append("?u=").append(Util.encode(params.get("u")));
-        if (params.containsKey("p") && params.get("p") != null)
-            uri.append("&p=").append(params.get("p"));
-        if (params.containsKey("s") && params.get("s") != null)
-            uri.append("&s=").append(params.get("s"));
-        if (params.containsKey("t") && params.get("t") != null)
-            uri.append("&t=").append(params.get("t"));
-        if (params.containsKey("v") && params.get("v") != null)
-            uri.append("&v=").append(params.get("v"));
-        if (params.containsKey("c") && params.get("c") != null)
-            uri.append("&c=").append(params.get("c"));
+        StringBuilder uri = App.getSubsonicClientInstance(false).buildUrl("stream");
 
         if (!Preferences.isServerPrioritizedInTranscodedDownload())
             uri.append("&maxBitRate=").append(getBitratePreferenceForDownload());
         if (!Preferences.isServerPrioritizedInTranscodedDownload())
             uri.append("&format=").append(getTranscodingFormatPreferenceForDownload());
 
-        uri.append("&id=").append(id);
+        uri.append("&id=").append(encodeId(id));
 
-        Log.d(TAG, "getTranscodedDownloadUri: " + uri);
+        Log.d(TAG, "getTranscodedDownloadUri: " + StringUtil.redactCredentials(uri));
 
         return Uri.parse(uri.toString());
     }

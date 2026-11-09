@@ -2,6 +2,7 @@ package com.eddyizm.tempus.glide;
 
 import android.content.Context;
 import android.net.Uri;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -24,6 +25,8 @@ public class CustomGlideModule extends AppGlideModule {
         int diskCacheSize = Preferences.getImageCacheSize() * 1024 * 1024;
         builder.setDiskCache(new InternalCacheDiskCacheFactory(context, "cache", diskCacheSize));
         builder.setDefaultRequestOptions(new RequestOptions().format(DecodeFormat.PREFER_RGB_565));
+        // Glide registra cada carga fallida en WARN con la dirección, que lleva las credenciales.
+        builder.setLogLevel(Log.ERROR);
     }
 
     @Override

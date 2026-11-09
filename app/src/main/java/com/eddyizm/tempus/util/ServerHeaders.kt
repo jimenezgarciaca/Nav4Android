@@ -91,11 +91,7 @@ object ServerHeaders {
         return getHeadersForUrl(
             url,
             ServerContext(
-                addresses = listOf(
-                    Preferences.getInUseServerAddress(),
-                    Preferences.getServer(),
-                    Preferences.getLocalAddress()
-                ),
+                addresses = listOf(Preferences.getServer()),
                 customHeaders = raw
             )
         )

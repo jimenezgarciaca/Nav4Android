@@ -32,7 +32,6 @@ import com.eddyizm.tempus.model.Server;
 import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.repository.SystemRepository;
 import com.eddyizm.tempus.ui.activity.MainActivity;
-import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.LoginViewModel;
 
 @UnstableApi
@@ -150,14 +149,14 @@ public class LoginFragment extends Fragment implements ClickCallback {
     @Override
     public void onServerClick(Bundle bundle) {
         Server server = bundle.getParcelable("server_object");
-        saveServerPreference(server.getServerId(), server.getAddress(), server.getLocalAddress(), server.getUsername(), com.eddyizm.tempus.util.CredentialCipher.decrypt(server.getPassword()), server.isLowSecurity(), server.getClientCert(), server.getCustomHeaders());
+        if (server == null) return;
+        App.signIn(server);
 
         SystemRepository systemRepository = new SystemRepository();
         systemRepository.checkUserCredential(new SystemCallback() {
             @Override
             public void onError(Exception exception) {
-                Preferences.switchInUseServerAddress();
-                resetServerPreference();
+                App.signOut();
 
                 Context context = getContext();
                 if (context != null && isAdded()) {
@@ -171,40 +170,5 @@ public class LoginFragment extends Fragment implements ClickCallback {
                 activity.goFromLogin();
             }
         });
-    }
-
-    private void saveServerPreference(String serverId, String server, String localAddress, String user, String password, boolean isLowSecurity, String clientCert, String customHeaders) {
-        // Written only when the stored address belongs to another server. Tapping the same one
-        // again has to keep the flip onError made, which is how a second attempt reaches the local
-        // address. The server id cannot be the test, because onError clears it.
-        String inUseAddress = Preferences.getInUseServerAddress();
-        boolean addressIsThisServers = java.util.Objects.equals(inUseAddress, server)
-                || java.util.Objects.equals(inUseAddress, localAddress);
-
-        Preferences.setServerId(serverId);
-        Preferences.setServer(server);
-        Preferences.setLocalAddress(localAddress);
-        if (!addressIsThisServers) Preferences.setInUseServerAddress(server);
-        Preferences.setUser(user);
-        Preferences.setPassword(password);
-        Preferences.setLowSecurity(isLowSecurity);
-        Preferences.setClientCert(clientCert);
-        Preferences.setCustomHeaders(customHeaders);
-
-        App.getSubsonicClientInstance(true);
-    }
-
-    private void resetServerPreference() {
-        Preferences.setServerId(null);
-        Preferences.setServer(null);
-        Preferences.setUser(null);
-        Preferences.setPassword(null);
-        Preferences.setToken(null);
-        Preferences.setSalt(null);
-        Preferences.setLowSecurity(false);
-        Preferences.setClientCert(null);
-        Preferences.setCustomHeaders(null);
-
-        App.getSubsonicClientInstance(true);
     }
 }

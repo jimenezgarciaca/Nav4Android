@@ -1,6 +1,5 @@
 package com.eddyizm.tempus.ui.login
 
-import com.eddyizm.tempus.util.Preferences
 import com.eddyizm.tempus.util.CredentialCipher
 import com.eddyizm.tempus.util.LocalNetworkUtil
 import android.Manifest
@@ -14,7 +13,6 @@ import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
-import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
@@ -30,6 +28,7 @@ import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.util.CustomHeaders
 import com.eddyizm.tempus.viewmodel.ServerViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.util.UUID
 
 private const val ARG_SINGLE_PAGE_MODE = "single_page_mode"
 
@@ -79,7 +78,6 @@ class LoginServerFragment : Fragment() {
         initCreateOrUpdateButton()
         initDeleteButton()
         initOldLoginButton()
-        initLocalUrlSwitch()
         initClientCertSwitch()
         initCustomHeadersSwitch()
     }
@@ -102,7 +100,7 @@ class LoginServerFragment : Fragment() {
             username = "",
             password = "",
             address = "",
-            localAddress = "",
+            localAddress = null,
             timestamp = 0,
             isLowSecurity = false,
             clientCert = "",
@@ -110,20 +108,7 @@ class LoginServerFragment : Fragment() {
         )
 
         serverViewModel.allServers.observe(viewLifecycleOwner) { servers ->
-            serverList = listOf(defaultServer) + (servers?.map { server ->
-                Server(
-                    serverId = server.serverId,
-                    serverName = server.serverName,
-                    username = server.username,
-                    password = server.password,
-                    address = server.address,
-                    localAddress = server.localAddress,
-                    timestamp = server.timestamp,
-                    isLowSecurity = server.isLowSecurity,
-                    clientCert = server.clientCert,
-                    customHeaders = server.customHeaders
-                )
-            } ?: emptyList())
+            serverList = listOf(defaultServer) + servers.orEmpty()
             val adapter = ArrayAdapter(
                 requireContext(),
                 R.layout.item_login_server2,
@@ -164,7 +149,9 @@ class LoginServerFragment : Fragment() {
         binding.serverUserField.setText("")
         binding.serverPasswordField.setText("")
         binding.serverPublicUrlField.setText("")
-        binding.serverLocalUrlField.setText("")
+        binding.serverPlaintextPassowrd.isChecked = false
+        binding.serverCertSwitch.isChecked = false
+        binding.serverCertFieldContainer.visibility = View.GONE
         binding.serverCertField.setText("")
         binding.serverHeadersSwitch.isChecked = false
         binding.serverHeadersFieldContainer.visibility = View.GONE
@@ -179,16 +166,8 @@ class LoginServerFragment : Fragment() {
         binding.serverUserField.setText(serverList[position].username)
         binding.serverPasswordField.setText(CredentialCipher.decrypt(serverList[position].password))
         binding.serverPublicUrlField.setText(serverList[position].address)
-
-        /* Optional field */
-        val localAddress: String? = serverList[position].localAddress
-        if (!localAddress.isNullOrEmpty()) {
-            binding.serverLocalUrlSwitch.isChecked = true
-            binding.serverLocalUrlFieldContainer.visibility = View.VISIBLE
-            binding.serverLocalUrlField.setText(localAddress)
-        } else {
-            binding.serverLocalUrlField.setText("") // migrate old null to string
-        }
+        // Sin esto, guardar un servidor editado le quitaba la baja seguridad.
+        binding.serverPlaintextPassowrd.isChecked = serverList[position].isLowSecurity
 
         /* Optional field */
         val clientCert: String? = serverList[position].clientCert
@@ -197,6 +176,8 @@ class LoginServerFragment : Fragment() {
             binding.serverCertFieldContainer.visibility = View.VISIBLE
             binding.serverCertField.setText(clientCert)
         } else {
+            binding.serverCertSwitch.isChecked = false
+            binding.serverCertFieldContainer.visibility = View.GONE
             binding.serverCertField.setText("") // migrate old null to string
         }
 
@@ -227,11 +208,9 @@ class LoginServerFragment : Fragment() {
     @OptIn(UnstableApi::class)
     fun initTestButton() {
         binding.testButton.setOnLongClickListener {
-            updateLegacySharedPreferences()
+            App.signIn(serverList[selectedServerPosition])
             PlaylistRepository().refreshAllPlaylists()
-            requireActivity().finish()
-            val tempus = Intent(context, MainActivity::class.java)
-            startActivity(tempus)
+            openMainActivity(null)
             return@setOnLongClickListener true
         }
         binding.testButton.setOnClickListener {
@@ -254,26 +233,20 @@ class LoginServerFragment : Fragment() {
     @OptIn(UnstableApi::class)
     fun initOldLoginButton() {
         binding.goToLoginButton.setOnClickListener {
-            requireActivity().finish()
-            val tempus = Intent(requireActivity(), MainActivity::class.java).apply {
-                putExtra("LOGIN_ACTIVITY_INTENT", "open_legacy_login_fragment")
-            }
-            startActivity(tempus)
+            openMainActivity("open_legacy_login_fragment")
         }
     }
 
-    fun initLocalUrlSwitch() {
-        binding.serverLocalUrlSwitch.setOnClickListener {
-            if (binding.serverLocalUrlSwitch.isChecked) {
-                binding.serverLocalUrlFieldContainer.visibility = View.VISIBLE
-                // elvis operator because old configs save null
-                binding.serverLocalUrlField.setText(serverList[selectedServerPosition].localAddress ?: "")
-            } else {
-                binding.serverLocalUrlFieldContainer.visibility = View.GONE
-                binding.serverLocalUrlField.setText("")
-            }
-
+    // Esta pantalla también se abre con sesión iniciada (atajo del lanzador): CLEAR_TASK cierra la
+    // MainActivity que hubiera debajo, que aún tendría los datos de la sesión anterior.
+    @OptIn(UnstableApi::class)
+    private fun openMainActivity(trigger: String?) {
+        val intent = Intent(requireActivity(), MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            if (trigger != null) putExtra("LOGIN_ACTIVITY_INTENT", trigger)
         }
+        startActivity(intent)
+        requireActivity().finish()
     }
 
     fun initClientCertSwitch() {
@@ -302,57 +275,21 @@ class LoginServerFragment : Fragment() {
         }
     }
 
-    fun updateLegacySharedPreferences() {
-
-        val s: Server = serverList[selectedServerPosition]
-
-        val serverId: String = s.serverId
-        val server: String = s.address
-        val user: String = s.username
-        val password: String? = CredentialCipher.decrypt(s.password)
-        val address: String = s.address
-        val localAddress: String = s.localAddress ?: s.address
-        val clientCert: String = s.clientCert ?: ""
-        val customHeaders: String = s.customHeaders ?: ""
-
-        App.getInstance().preferences.edit { putString("server_id", serverId) }
-        App.getInstance().preferences.edit { putString("server", server) }
-        App.getInstance().preferences.edit { putString("user", user) }
-        Preferences.setPassword(password)
-        App.getInstance().preferences.edit { putString("in_use_server_address", address) }
-        App.getInstance().preferences.edit { putString("local_address", localAddress) }
-        App.getInstance().preferences.edit { putString("client_cert", clientCert) }
-        App.getInstance().preferences.edit { putString("custom_headers", customHeaders) }
-
-        App.getSubsonicClientInstance(true)
-
-    }
-
     fun initCreateOrUpdateButton() {
 
         binding.createOrUpdateButton.setOnClickListener {
 
             if (!inputSanitization()) return@setOnClickListener
 
-            var serverId: String
-            if (selectedServerPosition == 0) { // New server, we use db_row_total+1 as primary key
-                serverId = (serverList.count() + 1).toString()
-            } else { // Known server, we use its original primary key (whatever it is set to)
-                serverId = serverList[selectedServerPosition].serverId
+            // Id aleatorio para uno nuevo: con número de filas + 1 y REPLACE, borrar el servidor 2 y
+            // añadir otro sobrescribía el 3.
+            val serverId = if (selectedServerPosition == 0) {
+                UUID.randomUUID().toString()
+            } else {
+                serverList[selectedServerPosition].serverId
             }
 
-            val newServer = Server(
-                serverId = serverId,
-                serverName = binding.serverNameField.text.toString(),
-                username = binding.serverUserField.text.toString(),
-                password = CredentialCipher.encrypt(binding.serverPasswordField.text.toString()) ?: "",
-                address = binding.serverPublicUrlField.text.toString(),
-                localAddress = binding.serverLocalUrlField.text.toString(),
-                timestamp = System.currentTimeMillis(),
-                isLowSecurity = binding.serverPlaintextPassowrd.isChecked,
-                clientCert = binding.serverCertField.text.toString(),
-                customHeaders = binding.serverHeadersField.text.toString().trim().ifEmpty { null }
-            )
+            val newServer = formServer(serverId)
 
             if (selectedServerPosition == 0) {
                 serverViewModel.insertServer(newServer)
@@ -374,6 +311,21 @@ class LoginServerFragment : Fragment() {
         }
     }
 
+    /** El servidor tal como está escrito en el formulario. */
+    private fun formServer(serverId: String): Server = Server(
+        serverId = serverId,
+        serverName = binding.serverNameField.text.toString(),
+        username = binding.serverUserField.text.toString(),
+        password = CredentialCipher.encrypt(binding.serverPasswordField.text.toString()) ?: "",
+        address = binding.serverPublicUrlField.text.toString(),
+        // La columna sigue en la tabla por el esquema de Room, pero ya no se usa.
+        localAddress = null,
+        timestamp = System.currentTimeMillis(),
+        isLowSecurity = binding.serverPlaintextPassowrd.isChecked,
+        clientCert = binding.serverCertField.text.toString(),
+        customHeaders = binding.serverHeadersField.text.toString().trim().ifEmpty { null }
+    )
+
     private fun inputSanitization(): Boolean {
 
         val errMsgEmpty: String = getString(R.string.la_server_field_server_empty_error)
@@ -392,15 +344,6 @@ class LoginServerFragment : Fragment() {
             return false
         } else if (!urlSanitization(binding.serverPublicUrlField.text.toString())) {
             binding.serverPublicUrlField.error = errMsgUrl
-            return false
-        } else if (binding.serverLocalUrlSwitch.isChecked
-            && binding.serverLocalUrlField.text.toString().isEmpty()) {
-            binding.serverLocalUrlField.error = errMsgEmpty
-            return false
-        } else if (binding.serverLocalUrlSwitch.isChecked
-            && !urlSanitization(binding.serverLocalUrlField.text.toString())
-        ) {
-            binding.serverLocalUrlField.error = errMsgUrl
             return false
         } else if (binding.serverHeadersSwitch.isChecked) {
             val invalidLines = CustomHeaders.invalidLineNumbers(binding.serverHeadersField.text.toString())
@@ -422,9 +365,11 @@ class LoginServerFragment : Fragment() {
         return true
     }
 
+    // Se prueba lo escrito en el formulario, no la fila guardada: así se puede comprobar un cambio
+    // antes de guardarlo.
     private fun testConnection() {
-        val server = serverList[selectedServerPosition]
-        if (LocalNetworkUtil.needsPermission(requireContext(), server.address, server.localAddress)) {
+        if (!inputSanitization()) return
+        if (LocalNetworkUtil.needsPermission(requireContext(), binding.serverPublicUrlField.text.toString())) {
             localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
             return
         }
@@ -441,7 +386,7 @@ class LoginServerFragment : Fragment() {
         ).show()
 
         SystemRepository().checkUserCredential(
-            App.getSubsonicClientInstance(serverList[selectedServerPosition]),
+            App.getSubsonicClientInstance(formServer(serverList[selectedServerPosition].serverId)),
             object : SystemCallback {
                 override fun onNetworkFailure(exception: Exception) {
                     showTestResult(

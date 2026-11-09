@@ -6,7 +6,6 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
-import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -34,7 +33,6 @@ import com.google.common.util.concurrent.ListenableFuture;
 public class BaseActivity extends AppCompatActivity {
     private static final String TAG = "BaseActivity";
 
-    private String themeSignature = "";
     private boolean localNetworkRequestOpen = false;
     private boolean downloadListenerRegistered = false;
 
@@ -43,12 +41,10 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         ThemeHelper.enableThemeSwitch(this);
-        themeSignature = generateThemeSignature();
         super.onCreate(savedInstanceState);
         initializeDownloader();
         checkBatteryOptimization();
         checkPermission();
-        checkAlwaysOnDisplay();
     }
 
     @Override
@@ -62,9 +58,6 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ThemeHelper.themeSignature().equals(themeSignature)) {
-            ActivityCompat.recreate(this);
-        }
         if (shouldAskNotificationPermission()) {
             DownloadUtil.getDownloadManager(this).addListener(downloadListener);
             downloadListenerRegistered = true;
@@ -101,7 +94,7 @@ public class BaseActivity extends AppCompatActivity {
         // Al arrancar solo se pide el permiso de red local (Android 17+), y solo si el servidor
         // está en la red local. El de notificaciones se pide al empezar la primera descarga:
         // la notificación de reproducción no lo necesita.
-        if (LocalNetworkUtil.needsPermission(this, Preferences.getServer(), Preferences.getLocalAddress())) {
+        if (LocalNetworkUtil.needsPermission(this, Preferences.getServer())) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_LOCAL_NETWORK}, 101);
             // Set after the call, since a recreate's repeat request is refused inside it with empty arrays while the first is still open.
             localNetworkRequestOpen = true;
@@ -142,12 +135,6 @@ public class BaseActivity extends AppCompatActivity {
         return localNetworkRequestOpen;
     }
 
-    private void checkAlwaysOnDisplay() {
-        if (Preferences.isDisplayAlwaysOn()) {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        }
-    }
-
     private boolean detectBatteryOptimization() {
         String packageName = getPackageName();
         PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
@@ -177,14 +164,5 @@ public class BaseActivity extends AppCompatActivity {
         } catch (IllegalStateException e) {
             DownloadService.startForeground(this, DownloaderService.class);
         }
-    }
-
-    private String generateThemeSignature() {
-        String accent = (Preferences.isDynamicColorAccent())
-                ? "DYNAMIC"
-                : Preferences.getColorAccent();
-        String theme = Preferences.getTheme();
-        String black = String.valueOf(Preferences.isDarkThemeBlack());
-        return theme + "|" + black + "|" + accent;
     }
 }

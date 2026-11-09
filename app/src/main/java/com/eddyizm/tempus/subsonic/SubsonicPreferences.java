@@ -7,7 +7,7 @@ import java.util.UUID;
 public class SubsonicPreferences {
     private String serverUrl;
     private String username;
-    private String clientName = "Nav4Android";
+    private final String clientName = "Nav4Android";
     private SubsonicAuthentication authentication;
 
     public String getServerUrl() {
@@ -34,17 +34,15 @@ public class SubsonicPreferences {
         this.username = username;
     }
 
-    public void setClientName(String clientName) {
-        this.clientName = clientName;
-    }
-
+    // En baja seguridad se manda la contraseña aunque quede un token guardado; si no, el token
+    // guardado (se borra en cada inicio de sesión, así que es de esta contraseña) o uno nuevo.
     public void setAuthentication(String password, String token, String salt, boolean isLowSecurity) {
-        if (password != null) {
-            this.authentication = new SubsonicAuthentication(password, isLowSecurity);
-        }
-
-        if (token != null && salt != null) {
+        if (password != null && isLowSecurity) {
+            this.authentication = new SubsonicAuthentication(password, true);
+        } else if (token != null && salt != null) {
             this.authentication = new SubsonicAuthentication(token, salt);
+        } else if (password != null) {
+            this.authentication = new SubsonicAuthentication(password, false);
         }
     }
 
