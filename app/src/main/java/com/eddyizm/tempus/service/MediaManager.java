@@ -18,7 +18,6 @@ import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
 
-import com.eddyizm.tempus.interfaces.MediaIndexCallback;
 import com.eddyizm.tempus.model.Chronology;
 import com.eddyizm.tempus.model.Queue;
 import com.eddyizm.tempus.repository.ChronologyRepository;
@@ -50,6 +49,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class MediaManager {
@@ -175,52 +175,38 @@ public class MediaManager {
     }
 
     public static void check(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        if (mediaBrowserListenableFuture.get().getMediaItemCount() < 1) {
-                            // The service restores this same queue and waits for the pings first,
-                            // and reaching a browser means that restore is already in flight.
-                            if (ConnectionUtil.pingsOutstanding()) return;
-                            if (getQueueRepository().count() >= 1) {
-                                init(mediaBrowserListenableFuture);
-                            }
-                        }
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            if (browser.getMediaItemCount() >= 1) return;
+            // The service restores this same queue and waits for the pings first,
+            // and reaching a browser means that restore is already in flight.
+            if (ConnectionUtil.pingsOutstanding()) return;
+            // Sin contar antes las filas (bloqueaba el hilo principal): init no hace nada si la
+            // cola guardada está vacía.
+            init(browser);
+        });
     }
 
     // Restaura la cola guardada, ya ordenada y con sus partes.
-    private static void init(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
-        try {
-            final MediaBrowser browser = mediaBrowserListenableFuture.get();
-            backgroundExecutor.execute(() -> {
-                final List<MediaItem> items = QueueSections.mapStoredRows(getQueueRepository().getQueueRows());
-                if (items.isEmpty()) return;
-                final Queue lastPlayed = getQueueRepository().getLastPlayedMedia();
-                final int found = lastPlayed != null
-                        ? MappingUtil.indexOfMediaId(items, lastPlayed.getId())
-                        : -1;
+    private static void init(MediaBrowser browser) {
+        backgroundExecutor.execute(() -> {
+            final List<MediaItem> items = QueueSections.mapStoredRows(getQueueRepository().getQueueRows());
+            if (items.isEmpty()) return;
+            final Queue lastPlayed = getQueueRepository().getLastPlayedMedia();
+            final int found = lastPlayed != null
+                    ? MappingUtil.indexOfMediaId(items, lastPlayed.getId())
+                    : -1;
 
-                final int index = found >= 0 ? found : 0;
-                final long position = found >= 0 ? resumePosition(lastPlayed) : 0;
+            final int index = found >= 0 ? found : 0;
+            final long position = found >= 0 ? resumePosition(lastPlayed) : 0;
 
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    // The user can start something while we map, and check() only
-                    // tested this before the mapping began. Do not stomp their pick.
-                    if (browser.getMediaItemCount() > 0) return;
-                    browser.setMediaItems(items, index, position);
-                    browser.prepare();
-                });
+            new Handler(Looper.getMainLooper()).post(() -> {
+                // The user can start something while we map, and check() only
+                // tested this before the mapping began. Do not stomp their pick.
+                if (browser.getMediaItemCount() > 0) return;
+                browser.setMediaItems(items, index, position);
+                browser.prepare();
             });
-        } catch (ExecutionException | InterruptedException e) {
-            e.printStackTrace();
-        }
+        });
     }
 
     @OptIn(markerClass = UnstableApi.class)
@@ -351,14 +337,34 @@ public class MediaManager {
     }
 
     /** Amplía el origen desde el servicio (mezclas, reproducción continua). */
-    @OptIn(markerClass = UnstableApi.class)
     public static void appendContext(QueueTarget queueTarget, List<Child> media) {
-        Player player = queueTarget.livePlayer();
-        if (player == null) {
-            Log.d(TAG, "appendContext: queue target gone, dropping " + media.size() + " items");
-            return;
-        }
-        QueueOps.insertContext(player, MappingUtil.mapMediaItems(media));
+        appendContext(queueTarget, media, null);
+    }
+
+    /** Como appendContext; [onDone] se llama en el hilo principal cuando ya se ha añadido. */
+    @OptIn(markerClass = UnstableApi.class)
+    private static void appendContext(QueueTarget queueTarget, List<Child> media, @Nullable Runnable onDone) {
+        mapInBackground(media, items -> {
+            Player player = queueTarget.livePlayer();
+            if (player == null) {
+                Log.d(TAG, "appendContext: queue target gone, dropping " + items.size() + " items");
+            } else {
+                QueueOps.insertContext(player, items);
+            }
+            if (onDone != null) onDone.run();
+        });
+    }
+
+    /**
+     * Mapea fuera del hilo principal (getUri consulta la base de datos por canción) y entrega el
+     * resultado en el hilo principal, donde se toca el reproductor.
+     */
+    public static void mapInBackground(List<Child> media, Consumer<List<MediaItem>> onMapped) {
+        final List<Child> copy = new ArrayList<>(media);
+        backgroundExecutor.execute(() -> {
+            final List<MediaItem> items = MappingUtil.mapMediaItems(copy);
+            new Handler(Looper.getMainLooper()).post(() -> onMapped.accept(items));
+        });
     }
 
     /** Radio de música parecida desde lo que suena (lo hace el servicio, igual que desde la notificación). */
@@ -439,20 +445,6 @@ public class MediaManager {
         });
     }
 
-    public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, MediaIndexCallback callback) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        callback.onRecovery(mediaBrowserListenableFuture.get().getCurrentMediaItemIndex());
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
-    }
-
     public static void setLastPlayedTimestamp(MediaItem mediaItem) {
         if (mediaItem != null) getQueueRepository().setLastPlayedTimestamp(mediaItem.mediaId);
     }
@@ -463,8 +455,8 @@ public class MediaManager {
         String type = metadata.extras != null ? metadata.extras.getString("type") : null;
         long durationMs = (metadata.extras != null ? metadata.extras.getInt("duration") : 0) * 1000L;
 
-        // Radio/video are live or non-addressable - never write a position for them.
-        if (Constants.MEDIA_TYPE_RADIO.equals(type) || Constants.MEDIA_TYPE_VIDEO.equals(type)) {
+        // Radio is live - never write a position for it.
+        if (Constants.MEDIA_TYPE_RADIO.equals(type)) {
             return;
         }
 
@@ -472,10 +464,16 @@ public class MediaManager {
         // the next play-from-queue. Applies to every ordinary track, short or long.
         getQueueRepository().setResumePoint(mediaItem.mediaId, ms);
 
-        // DSub model: don't auto-bookmark radio/video; the durable Continue-listening surface
-        // (store + server bookmark) is scoped to podcasts, audiobooks, and long music tracks
-        // (>10 min). No position cutoff here - the point is re-persisted periodically during
-        // playback (see BaseMediaService) and cleared when the track plays to completion.
+        if (ms <= 0) {
+            // Posición 0 (p. ej. al terminar la cola): resumePosition lee primero el almacén
+            // local, así que no debe quedar allí una posición anterior.
+            Preferences.clearResumePoint(mediaItem.mediaId);
+            return;
+        }
+
+        // Long music tracks (>10 min) also keep their point in the local store (see
+        // resumePosition). No position cutoff here - the point is re-persisted periodically
+        // during playback (see BaseMediaService) and cleared when the track plays to completion.
         if (!isResumable(type, durationMs)) {
             return;
         }
@@ -486,25 +484,17 @@ public class MediaManager {
         String albumId = metadata.extras != null ? metadata.extras.getString("albumId") : null;
         String coverArtId = metadata.extras != null ? metadata.extras.getString("coverArtId") : null;
         Preferences.saveResumePoint(mediaItem.mediaId, ms, title, album, artist, albumId, coverArtId, type);
-        // Mirror the resume point to the server bookmark so it syncs across devices.
-        getQueueRepository().createServerBookmark(mediaItem.mediaId, ms);
     }
 
     static boolean isResumable(String type, long durationMs) {
-        if (Constants.MEDIA_TYPE_PODCAST.equals(type) || Constants.MEDIA_TYPE_AUDIOBOOK.equals(type)) {
-            return true;
-        }
-        // Only long music tracks; radio/video are live or not resumable.
+        // Only long music tracks; radio is live.
         return Constants.MEDIA_TYPE_MUSIC.equals(type) && durationMs > 10L * 60L * 1000L;
     }
 
-    /**
-     * Clears the resume point + server bookmark for a song that played to completion, so a
-     * fully-finished track no longer appears in "Continue listening".
-     */
+    /** Olvida la posición guardada de una canción escuchada entera. */
     public static void deleteResumePoint(MediaItem mediaItem) {
         if (mediaItem != null) {
-            getQueueRepository().deleteServerBookmark(mediaItem.mediaId);
+            Preferences.clearResumePoint(mediaItem.mediaId);
         }
     }
 
@@ -532,27 +522,18 @@ public class MediaManager {
     @OptIn(markerClass = UnstableApi.class)
     public static void continuousPlay(MediaItem mediaItem,
                                       QueueTarget queueTarget) {
-        continuousPlay(mediaItem, queueTarget, null);
-    }
-    @OptIn(markerClass = UnstableApi.class)
-    public static void continuousPlay(MediaItem mediaItem,
-                                      QueueTarget queueTarget,
-                                      @Nullable Runnable onComplete) {
         if (continuousPlayIsRunning.get() || !Preferences.isInstantMixUsable()) {
             Log.d(TAG, "Continuous Play: already running");
-            if (onComplete != null) onComplete.run();
             return;
         }
         Player player = queueTarget.livePlayer();
         if (player == null) {
             Log.d(TAG, "Continuous Play: queue target gone");
-            if (onComplete != null) onComplete.run();
             return;
         }
         // Las radios por internet no se amplían, y la radio de música parecida se amplía sola
         // desde su semilla (BaseMediaService.maybeExtendSimilarRadio).
         if (QueueSections.isRadio(mediaItem) || Preferences.getSimilarRadioSeed() != null) {
-            if (onComplete != null) onComplete.run();
             return;
         }
         Log.d(TAG, "Continuous Play");
@@ -590,37 +571,14 @@ public class MediaManager {
                     List<Child> filtered = dedupAgainstQueue(media, queueTarget);
                     if (!filtered.isEmpty()) {
                         Log.d(TAG, "Continuous Play: adding " + filtered.size() + " similar tracks");
-                        appendContext(queueTarget, filtered);
-                        continuousPlayIsRunning.set(false);
+                        // Sigue en marcha hasta que se añaden (el mapeo va en segundo plano).
+                        appendContext(queueTarget, filtered, () -> continuousPlayIsRunning.set(false));
                         return;
                     }
                 }
 
-                if (Preferences.isFallbackToRandomTracksEnabled()) {
-                    Log.w(TAG, "Continuous Play: no new similar tracks, falling back to random songs");
-                    LiveData<List<Child>> randomSongs = getSongRepository().getRandomSample(25, null, null);
-                    randomSongs.observeForever(new Observer<List<Child>>() {
-                        @Override
-                        public void onChanged(List<Child> random) {
-                            randomSongs.removeObserver(this);
-                            if (random != null && !random.isEmpty()) {
-                                List<Child> filtered = dedupAgainstQueue(random, queueTarget);
-                                if (!filtered.isEmpty()) {
-                                    Log.d(TAG, "Continuous Play: adding " + filtered.size() + " random tracks");
-                                    appendContext(queueTarget, filtered);
-                                } else {
-                                    Log.w(TAG, "Continuous Play: random tracks already in queue");
-                                }
-                            } else {
-                                Log.w(TAG, "Continuous Play: random fallback also empty");
-                            }
-                            continuousPlayIsRunning.set(false);
-                        }
-                    });
-                } else {
-                    Log.w(TAG, "Continuous Play: no new similar tracks, random fallback disabled");
-                    continuousPlayIsRunning.set(false);
-                }
+                Log.w(TAG, "Continuous Play: no new similar tracks");
+                continuousPlayIsRunning.set(false);
             }
         });
     }

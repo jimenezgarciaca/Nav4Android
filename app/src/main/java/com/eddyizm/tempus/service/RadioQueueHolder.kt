@@ -1,8 +1,11 @@
 package com.eddyizm.tempus.service
 
+import android.os.Handler
+import android.os.Looper
 import androidx.media3.common.MediaItem
 import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.util.MappingUtil
+import java.util.concurrent.Executors
 
 /**
  * Última cola de canciones del reproductor. Una radio por internet ocupa la lista de Media3
@@ -17,6 +20,12 @@ object RadioQueueHolder {
     @JvmStatic
     var snapshot: Snapshot? = null
         private set
+
+    // Lectura de la base de datos fuera del hilo principal (ver addManual).
+    private val executor by lazy { Executors.newSingleThreadExecutor() }
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    // Cambia con clear(): una lectura que llega después de vaciar la cola se descarta.
+    private var generation = 0
 
     @JvmStatic
     fun update(items: List<MediaItem>, index: Int, positionMs: Long) {
@@ -35,8 +44,26 @@ object RadioQueueHolder {
      */
     @JvmStatic
     fun addManual(items: List<MediaItem>, playNext: Boolean) {
+        val current = snapshot
+        if (current != null) {
+            applyManual(current, items, playNext)
+            return
+        }
+        // Tras reiniciarse el proceso con una radio sonando, la copia en memoria se ha perdido y
+        // se lee de la base de datos (mapear las filas bloquea, así que no en el hilo principal).
+        val requested = generation
+        executor.execute {
+            val loaded = loadFromDatabase()
+            mainHandler.post {
+                if (requested != generation) return@post
+                // Otra llamada pudo crear la copia mientras se leía.
+                applyManual(snapshot ?: loaded, items, playNext)
+            }
+        }
+    }
+
+    private fun applyManual(base: Snapshot?, items: List<MediaItem>, playNext: Boolean) {
         val tagged = QueueSections.tagManual(items)
-        val base = snapshot ?: loadFromDatabase()
         val updated = if (base == null) {
             // No había cola de canciones: lo añadido pasa a serlo.
             Snapshot(tagged, 0, 0L)
@@ -54,6 +81,7 @@ object RadioQueueHolder {
     @JvmStatic
     fun clear() {
         snapshot = null
+        generation++
     }
 
     // Tras reiniciarse el proceso con una radio sonando, la copia en memoria se ha perdido.

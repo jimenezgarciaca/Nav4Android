@@ -6,13 +6,10 @@ import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.os.Binder
 import android.os.Bundle
-import android.os.IBinder
 import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
@@ -32,12 +29,9 @@ import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
-import com.eddyizm.tempus.App
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.repository.SimilarRadio
-import com.eddyizm.tempus.subsonic.base.ApiResponse
-import com.eddyizm.tempus.subsonic.utils.CacheUtil
 import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.util.*
 import com.eddyizm.tempus.util.SleepTimerManager
@@ -45,26 +39,19 @@ import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 
 private const val TAG = "BaseMediaService"
 
 @UnstableApi
-open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
+abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     companion object {
-        const val ACTION_BIND_EQUALIZER = "com.eddyizm.tempus.service.BIND_EQUALIZER"
         private const val SEEK_INCREMENT_MS = 10_000L
         private const val MAX_SEEK_TO_PREVIOUS_MS = 3_000L
-        var activeBrowserCount = 0
+        // Carátulas que se precargan: la actual y las siguientes.
+        private const val ARTWORK_AHEAD = 3
     }
 
     protected lateinit var exoplayer: ExoPlayer
@@ -87,8 +74,8 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 widgetUpdateScheduled = false
                 return
             }
-            // Keep the resume point (and server bookmark) live during playback so it
-            // never sits stale if a track is let to play without pausing or switching.
+            // Keep the resume point live during playback so it never sits stale if a
+            // track is let to play without pausing or switching.
             if (!QueueSections.isRadio(player.currentMediaItem)) {
                 RadioQueueHolder.updatePosition(player.currentMediaItemIndex, player.currentPosition)
             }
@@ -101,37 +88,15 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         }
     }
 
-    private val radioHeaderCheckExecutor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
-    private var radioHeaderCheckScheduled = false
-    private var radioHeaderCheckFuture: ScheduledFuture<*>? = null
-    private val radioHeaderCheckRunnable = Runnable {
-        checkRadioHttpHeaders()
-    }
-
-    private val queueSyncHandler = Handler(Looper.getMainLooper())
-    private var hasPlayedSinceRestore = false
-    private val queueSyncRunnable = object : Runnable {
-        override fun run() {
-            if (serviceDestroyed) return
-            saveQueueNow()
-            if (mediaLibrarySession.player.isPlaying) {
-                queueSyncHandler.postDelayed(this, Constants.QUEUE_SYNC_INTERVAL_MS)
-            }
-        }
-    }
-    private val binder = LocalBinder()
-
     open fun playerInitHook() {
         initializeExoPlayer()
         initializeMediaLibrarySession(exoplayer)
         initializePlayerListener(exoplayer)
         initializeSleepTimer()
-        setPlayer(null, exoplayer)
     }
 
-    open fun getMediaLibrarySessionCallback(): MediaLibrarySession.Callback {
-        return BaseSessionCallback(baseContext, this)
-    }
+    // Lo da el flavor (MediaService), con la navegación de Android Auto.
+    abstract fun getMediaLibrarySessionCallback(): MediaLibrarySession.Callback
 
     fun updateMediaItems(player: Player) {
         Log.d(TAG, "update items")
@@ -223,9 +188,10 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         val player = mediaLibrarySession.player
         val snapshot = RadioQueueHolder.snapshot
         if (snapshot == null) {
-            // Sin copia en memoria (el proceso se reinició): se restaura desde la base de datos.
+            // Sin copia en memoria (el proceso se reinició): se restaura desde la base de datos,
+            // empezando por la canción pulsada y sonando, igual que con la copia.
             player.clearMediaItems()
-            restorePlayerFromQueue(player)
+            restorePlayerFromQueue(player, index, true)
             return
         }
         val target = if (index in snapshot.items.indices) index else snapshot.index
@@ -235,7 +201,11 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         player.play()
     }
 
-    fun restorePlayerFromQueue(player: Player) {
+    /**
+     * Restaura la cola guardada. Sin [startIndex] válido, por la última canción escuchada y en
+     * su posición; con [play], empieza a sonar.
+     */
+    fun restorePlayerFromQueue(player: Player, startIndex: Int = -1, play: Boolean = false) {
         if (player.mediaItemCount > 0) return
 
         // Map off the main thread: mapMediaItems does a blocking lookup per song, so a
@@ -246,7 +216,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 Thread.sleep(25)
             }
 
-            val addressWhenMapped = Preferences.getInUseServerAddress()
             val queueRepository = QueueRepository()
             val mediaItems = QueueSections.mapStoredRows(queueRepository.queueRows)
             if (mediaItems.isEmpty()) return@Thread
@@ -267,18 +236,19 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     lastPosition = MediaManager.resumePosition(lastPlayed)
                 }
             }
+            if (startIndex in mediaItems.indices && startIndex != lastIndex) {
+                lastIndex = startIndex
+                lastPosition = 0L
+            }
 
             widgetUpdateHandler.post {
                 // onDestroy may have released the player while this queue was still mapping, and
                 // the mediaItemCount check below cannot detect a released player, so bail first.
                 if (serviceDestroyed) return@post
                 if (player.mediaItemCount > 0) return@post
-                if (addressWhenMapped != Preferences.getInUseServerAddress()) {
-                    restorePlayerFromQueue(player)
-                    return@post
-                }
                 player.setMediaItems(mediaItems, lastIndex, lastPosition)
                 player.prepare()
+                if (play) player.play()
                 queueMirror.markRestored()
             }
         }.start()
@@ -299,6 +269,14 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     private var restartableUntilMs = 0L
     private val restartAfterErrorWindowMs = 60_000L
 
+    // Canción que terminó la cola: ya se contó (scrobble) y su posición quedó a 0 en STATE_ENDED,
+    // así que saltar después a otra no debe volver a contarla ni guardar su final.
+    private var endedItemId: String? = null
+
+    // Tras un salto dentro de la pista se borra la ganancia preparada para la siguiente; se vuelve
+    // a preparar en el siguiente STATE_READY, cuando el procesador ya se ha vaciado.
+    private var requeueGainWhenReady = false
+
     fun initializePlayerListener(player: Player) {
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
@@ -318,7 +296,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 val now = android.os.SystemClock.elapsedRealtime()
                 restartableUntilMs = now + restartAfterErrorWindowMs
                 if (!recoverable) return
-                networkCallback.recheckAfterPlayerError()
 
                 if (!stoppedSinceError && now - lastPlayerErrorRecoveryMs >= playerErrorRecoveryThrottleMs) {
                     lastPlayerErrorRecoveryMs = now
@@ -329,10 +306,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 Log.d(TAG, "onMediaItemTransition" + player.currentMediaItemIndex)
                 if (mediaItem == null) return
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
-                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
-                    scheduleQueueSync()
-                }
                 ReplayGainUtil.applyGain(player, mediaItem)
 
                 // --- Add for AA : Constants.AA_START_INDEX if présent ---
@@ -372,15 +345,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     player.pause()
                 }
 
-                // Restart header checks for radio streams when media item changes
-                val mediaType = mediaItem.mediaMetadata.extras?.getString("type")
-                if (mediaType == Constants.MEDIA_TYPE_RADIO && player.isPlaying) {
-                    stopRadioHeaderChecks()
-                    scheduleRadioHeaderChecks()
-                } else if (mediaType != Constants.MEDIA_TYPE_RADIO) {
-                    stopRadioHeaderChecks()
-                }
-
                 // Cola en tres partes: lo añadido a mano que acaba de sonar deja de estar
                 // pendiente, y lo pendiente vuelve a quedar justo detrás de lo actual (tras
                 // "anterior" o al saltar a otra canción).
@@ -393,13 +357,12 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     RadioQueueHolder.updatePosition(player.currentMediaItemIndex, player.currentPosition)
                 }
 
-                QueuePreloader.preload(this@BaseMediaService, player)
+                prewarmArtwork(player)
                 maybeExtendSimilarRadio(player)
             }
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 Log.d(TAG, "onTimelineChanged reason=$reason")
-                if (player is ExoPlayer) QueueOps.keepPlaylistOrder(player)
                 if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                     queueMirror.schedule()
                     rememberSongQueue(player)
@@ -409,13 +372,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 } catch (t: Throwable) {
                     Log.w(TAG, "prefetchQueueGains failed: $t")
                 }
-                QueuePreloader.preload(this@BaseMediaService, player)
-                if (timeline.isEmpty) return
-                val window = Timeline.Window()
-                for (i in 0 until timeline.windowCount) {
-                    timeline.getWindow(i, window)
-                    window.mediaItem.mediaMetadata.artworkUri?.let { bitmapLoader.prewarm(it) }
-                }
+                prewarmArtwork(player)
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -423,9 +380,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 ReplayGainUtil.setReplayGain(player, tracks)
                 val currentMediaItem = player.currentMediaItem
                 if (currentMediaItem != null) {
-                    val item = MappingUtil.mapMediaItem(currentMediaItem)
-                    if (item.mediaMetadata.extras != null)
-                        MediaManager.scrobble(item, false)
+                    // El elemento ya trae en sus extras el id que necesita el scrobble; volver a
+                    // mapearlo aquí leía la base de datos en el hilo principal.
+                    MediaManager.scrobble(currentMediaItem, false)
 
                     val handled = MediaServiceExtensionRegistry.handler
                         ?.handle(player, currentMediaItem, this@BaseMediaService)
@@ -488,9 +445,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 lastRadioArtist = artist
                 lastRadioTitle = title
 
-                // Stop HTTP header checks since we have embedded metadata
-                stopRadioHeaderChecks()
-
                 val currentIndex = player.currentMediaItemIndex
                 if (currentIndex == C.INDEX_UNSET) return
 
@@ -531,28 +485,15 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.d(TAG, "onIsPlayingChanged " + player.currentMediaItemIndex + " isPlaying=" + isPlaying)
-                if (isPlaying) hasPlayedSinceRestore = true
                 if (!isPlaying) {
-                    MediaManager.setResumePoint(
-                        player.currentMediaItem,
-                        player.currentPosition
-                    )
-                    // Auto-push the queue + position to the server so resume works
-                    // without a manual button press.
-                    player.currentMediaItem?.mediaId?.let { id ->
-                        QueueRepository().savePlayQueueToServer(id, player.currentPosition)
-                    }
+                    saveCurrentResumePoint(player)
                 } else {
                     MediaManager.scrobble(player.currentMediaItem, false)
                 }
                 if (isPlaying) {
                     scheduleWidgetUpdates()
-                    scheduleRadioHeaderChecks()
-                    scheduleQueueSync()
                 } else {
                     stopWidgetUpdates()
-                    stopRadioHeaderChecks()
-                    queueSyncHandler.removeCallbacks(queueSyncRunnable)
                 }
             }
 
@@ -560,14 +501,20 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 Log.d(TAG, "onPlaybackStateChanged")
                 super.onPlaybackStateChanged(playbackState)
                 if (playbackState != Player.STATE_IDLE) stoppedSinceError = false
-                if (!player.hasNextMediaItem() &&
-                    playbackState == Player.STATE_ENDED &&
-                    player.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC
-                ) {
-                    MediaManager.scrobble(player.currentMediaItem, true)
-                    MediaManager.saveChronology(player.currentMediaItem)
-                    // Last track played to completion - drop it from Continue listening.
-                    MediaManager.deleteResumePoint(player.currentMediaItem)
+                if (playbackState == Player.STATE_READY && requeueGainWhenReady) {
+                    requeueGainWhenReady = false
+                    ReplayGainUtil.queueNextTrackGain(player)
+                }
+                if (!player.hasNextMediaItem() && playbackState == Player.STATE_ENDED) {
+                    val item = player.currentMediaItem
+                    if (player.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC) {
+                        MediaManager.scrobble(item, true)
+                        MediaManager.saveChronology(item)
+                    }
+                    endedItemId = item?.mediaId
+                    // Cola terminada: la próxima vez la última canción empieza desde el principio,
+                    // no en su final.
+                    MediaManager.setResumePoint(item, 0L)
                 }
             }
 
@@ -578,7 +525,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             ) {
                 Log.d(TAG, "onPositionDiscontinuity reason=$reason old=${oldPosition.mediaItemIndex} new=${newPosition.mediaItemIndex}")
                 super.onPositionDiscontinuity(oldPosition, newPosition, reason)
-                if (reason == Player.DISCONTINUITY_REASON_SEEK) scheduleQueueSync()
+                // La canción que terminó la cola ya se contó y quedó a 0 (onPlaybackStateChanged).
+                val leavingEndedItem = endedItemId != null && oldPosition.mediaItem?.mediaId == endedItemId
+                endedItemId = null
                 // Save the resume point of the track we're leaving whenever we move to a
                 // different track, so coming back to it later resumes where it was. (Pause
                 // is handled separately in onIsPlayingChanged; this covers switching tracks
@@ -586,7 +535,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 // where the track already ended, so a finished track doesn't grab a near-end
                 // resume point.
                 if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex &&
-                    reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                    reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION && !leavingEndedItem) {
                     oldPosition.mediaItem?.let {
                         MediaManager.setResumePoint(it, oldPosition.positionMs)
                     }
@@ -604,6 +553,8 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     // the next track's gain mid-track.
                     ReplayGainUtil.getAudioProcessor().clearPendingGain()
                     ReplayGainUtil.reapplyCurrentTrackGain(player)
+                    // Sin esto la siguiente pista empezaría con la ganancia de esta.
+                    requeueGainWhenReady = true
                 }
 
                 if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
@@ -619,7 +570,8 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     }
                 } else if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
                     // SEEK only: scrobble a genuine user skip, not other index changes such as removing the currently playing track (REMOVE).
-                    if (oldPosition.mediaItem?.mediaMetadata?.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC) {
+                    if (!leavingEndedItem &&
+                        oldPosition.mediaItem?.mediaMetadata?.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC) {
                         val durationMs = ((oldPosition.mediaItem?.mediaMetadata?.extras?.getInt("duration") ?: 0).toLong()) * 1000L
                         if (MediaManager.meetsScrobbleThreshold(oldPosition.positionMs, durationMs)) {
                             MediaManager.scrobble(oldPosition.mediaItem, true)
@@ -686,30 +638,42 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         val extras = currentMediaItem.mediaMetadata.extras
         val title = currentMediaItem.mediaMetadata.title?.toString()
         val seed = SimilarRadio.Seed(Constants.SeedType.TRACK, currentMediaItem.mediaId, extras?.getString("artistId"), title)
-
-        val lastIndex = player.mediaItemCount - 1
-        val firstContext = currentIndex + 1 + QueueSections.manualCountAfterCurrent(player)
-        if (firstContext <= lastIndex) {
-            Log.d(TAG, "onInstantMix: remove range from $firstContext to $lastIndex")
-            MediaManager.removeRange(this, firstContext, lastIndex + 1)
-        }
-
         val encoded = seed.encode()
-        Preferences.setLastInstantMix()
-        Preferences.setSimilarRadioSeed(encoded)
-        Preferences.setQueueContextTitle(getString(R.string.similar_radio_title, title ?: ""))
+        // Si mientras llega la tanda se pone otra cosa, la mezcla se descarta.
+        val seedBefore = Preferences.getSimilarRadioSeed()
+
         MediaManager.continuousPlayIsRunning.set(true)
         // Mientras llega la primera tanda no se pide otra desde maybeExtendSimilarRadio.
         similarRadioExtending = true
-        val items = QueueSections.itemsOf(player)
-        val exclude = items.mapTo(HashSet()) { it.mediaId }
-        SimilarRadio.next(seed, exclude, extras?.getString("artistId")) { songs ->
+        val finish = {
             MediaManager.continuousPlayIsRunning.set(false)
             similarRadioExtending = false
-            if (!serviceDestroyed && songs.isNotEmpty() && Preferences.getSimilarRadioSeed() == encoded) {
-                QueueOps.appendContext(player, MappingUtil.mapMediaItems(songs))
-            }
             onComplete?.run()
+        }
+        // Se excluye lo que se conserva (hasta lo añadido a mano), no lo pendiente que se sustituirá.
+        val kept = currentIndex + 1 + QueueSections.manualCountAfterCurrent(player)
+        val exclude = QueueSections.itemsOf(player).take(kept).mapTo(HashSet()) { it.mediaId }
+        SimilarRadio.next(seed, exclude, extras?.getString("artistId")) { songs ->
+            if (serviceDestroyed || songs.isEmpty()) {
+                finish()
+                return@next
+            }
+            // El mapeo consulta la base de datos por canción: fuera del hilo principal.
+            MediaManager.mapInBackground(songs) { items ->
+                finish()
+                val current = player.currentMediaItemIndex
+                if (serviceDestroyed || items.isEmpty() || current == C.INDEX_UNSET ||
+                    player.currentMediaItem?.mediaId != seed.id ||
+                    Preferences.getSimilarRadioSeed() != seedBefore) return@mapInBackground
+                // Lo pendiente del origen solo se sustituye cuando ya hay recambio: si la petición
+                // falla, la cola sigue igual y la reproducción continua puede actuar.
+                val firstContext = current + 1 + QueueSections.manualCountAfterCurrent(player)
+                MediaManager.removeRange(this, firstContext, player.mediaItemCount)
+                Preferences.setLastInstantMix()
+                Preferences.setSimilarRadioSeed(encoded)
+                Preferences.setQueueContextTitle(getString(R.string.similar_radio_title, title ?: ""))
+                QueueOps.appendContext(player, items)
+            }
         }
     }
 
@@ -733,36 +697,40 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         val lastArtist = items.lastOrNull()?.mediaMetadata?.extras?.getString("artistId")
         similarRadioExtending = true
         SimilarRadio.next(seed, exclude, lastArtist) { songs ->
-            similarRadioExtending = false
-            if (serviceDestroyed || songs.isEmpty()) return@next
-            if (Preferences.getSimilarRadioSeed() != encoded) return@next
-            Log.d(TAG, "Radio de música parecida: ${songs.size} canciones más")
-            QueueOps.appendContext(player, MappingUtil.mapMediaItems(songs))
+            if (serviceDestroyed || songs.isEmpty() || Preferences.getSimilarRadioSeed() != encoded) {
+                similarRadioExtending = false
+                return@next
+            }
+            // El mapeo consulta la base de datos por canción: fuera del hilo principal.
+            MediaManager.mapInBackground(songs) { items ->
+                similarRadioExtending = false
+                if (serviceDestroyed || Preferences.getSimilarRadioSeed() != encoded) return@mapInBackground
+                Log.d(TAG, "Radio de música parecida: ${items.size} canciones más")
+                QueueOps.appendContext(player, items)
+            }
         }
     }
 
-    fun setPlayer(oldPlayer: Player?, newPlayer: Player) {
-        if (oldPlayer === newPlayer) return
-        if (oldPlayer != null) {
-            val currentQueue = getQueueFromPlayer(oldPlayer)
-            val currentIndex = oldPlayer.currentMediaItemIndex
-            val currentPosition = oldPlayer.currentPosition
-            val isPlaying = oldPlayer.playWhenReady
-            oldPlayer.stop()
-            newPlayer.setMediaItems(currentQueue, currentIndex, currentPosition)
-            newPlayer.playWhenReady = isPlaying
-            newPlayer.prepare()
+    // Carátulas de la canción actual y de las siguientes, para que la notificación y Android Auto
+    // las tengan al cambiar de pista. La lista es el orden de reproducción (ver QueueOps).
+    private fun prewarmArtwork(player: Player) {
+        val current = player.currentMediaItemIndex
+        if (current == C.INDEX_UNSET) return
+        val last = minOf(player.mediaItemCount - 1, current + ARTWORK_AHEAD)
+        for (i in current..last) {
+            player.getMediaItemAt(i).mediaMetadata.artworkUri?.let { bitmapLoader.prewarm(it) }
         }
-        mediaLibrarySession.player = newPlayer
-        (sessionCallback as? BaseSessionCallback)?.handlePlayerChanged(oldPlayer, newPlayer)
+    }
+
+    // Con la cola terminada no se guarda: la posición sería el final de la última canción (en
+    // STATE_ENDED ya se dejó a 0).
+    private fun saveCurrentResumePoint(player: Player) {
+        if (player.playbackState == Player.STATE_ENDED) return
+        MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition)
     }
 
     open fun releasePlayers() {
         exoplayer.release()
-    }
-
-    fun getQueueFromPlayer(player: Player): List<MediaItem> {
-        return (0..player.mediaItemCount - 1).map(player::getMediaItemAt)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -770,9 +738,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
         if (!player.playWhenReady || player.mediaItemCount == 0) {
             // App swiped away while paused - write the final position so the resume
-            // point (and server bookmark) reflect exactly where the user stopped.
+            // point reflects exactly where the user stopped.
             if (player.currentMediaItem != null && player.currentPosition > 0) {
-                MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition)
+                saveCurrentResumePoint(player)
             }
             stopSelf()
         }
@@ -793,7 +761,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     }
 
     override fun onDestroy() {
-        QueuePreloader.cancel()
         queueMirror.flush()
         serviceDestroyed = true
         // Process scoped, so it outlives the service unless it is cleared here.
@@ -802,24 +769,12 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         releaseNetworkCallback()
         ReplayGainUtil.release()
         stopWidgetUpdates()
-        queueSyncHandler.removeCallbacks(queueSyncRunnable)
-        stopRadioHeaderChecks()
         SleepTimerManager.getInstance().stopEndOfTrackPoller()
         SleepTimerManager.getInstance().setServiceActionListener(null)
-        radioHeaderCheckExecutor.shutdown()
         if (::bitmapLoader.isInitialized) bitmapLoader.shutdown()
         releasePlayers()
         mediaLibrarySession.release()
         super.onDestroy()
-    }
-
-    override fun onBind(intent: Intent?): IBinder? {
-        // Binder local para la pantalla de Ajustes (acceso al reproductor).
-        if (intent?.action == ACTION_BIND_EQUALIZER) {
-            return binder
-        }
-        // Otherwise, handle it as a normal MediaLibraryService connection
-        return super.onBind(intent)
     }
 
     private fun initializeExoPlayer() {
@@ -906,21 +861,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
     }
 
-    private fun scheduleQueueSync() {
-        queueSyncHandler.removeCallbacks(queueSyncRunnable)
-        val blocked = !Preferences.isSyncronizationEnabled()
-        if (blocked) return
-        if (!hasPlayedSinceRestore) return
-        queueSyncHandler.postDelayed(queueSyncRunnable, QUEUE_SYNC_DEBOUNCE_MS)
-    }
-
-    private fun saveQueueNow() {
-        val player = mediaLibrarySession.player
-        player.currentMediaItem?.mediaId?.let { id ->
-            QueueRepository().savePlayQueueToServer(id, player.currentPosition)
-        }
-    }
-
     private fun scheduleWidgetUpdates() {
         if (widgetUpdateScheduled) return
         widgetUpdateHandler.postDelayed(widgetUpdateRunnable, WIDGET_UPDATE_INTERVAL_MS)
@@ -931,147 +871,6 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         if (!widgetUpdateScheduled) return
         widgetUpdateHandler.removeCallbacks(widgetUpdateRunnable)
         widgetUpdateScheduled = false
-    }
-
-    private fun scheduleRadioHeaderChecks() {
-        val player = mediaLibrarySession.player
-        val currentItem = player.currentMediaItem ?: return
-        val mediaType = currentItem.mediaMetadata.extras?.getString("type")
-        if (mediaType != Constants.MEDIA_TYPE_RADIO) return
-        
-        if (radioHeaderCheckScheduled) return
-        
-        // Check immediately, then periodically
-        checkRadioHttpHeaders()
-        radioHeaderCheckFuture = radioHeaderCheckExecutor.scheduleWithFixedDelay(
-            radioHeaderCheckRunnable,
-            RADIO_HEADER_CHECK_INTERVAL_SECONDS,
-            RADIO_HEADER_CHECK_INTERVAL_SECONDS,
-            TimeUnit.SECONDS
-        )
-        radioHeaderCheckScheduled = true
-    }
-
-    private fun stopRadioHeaderChecks() {
-        if (!radioHeaderCheckScheduled) return
-        radioHeaderCheckFuture?.cancel(false)
-        radioHeaderCheckFuture = null
-        radioHeaderCheckScheduled = false
-    }
-
-    private fun checkRadioHttpHeaders() {
-        val player = mediaLibrarySession.player
-        val currentItem = player.currentMediaItem ?: return
-        val extras = currentItem.mediaMetadata.extras
-        val mediaType = extras?.getString("type")
-        if (mediaType != Constants.MEDIA_TYPE_RADIO) return
-        
-        // Skip if we already have embedded metadata (ICY/ID3) - HTTP headers are only fallback
-        val hasEmbeddedMetadata = !currentItem.mediaMetadata.artist.isNullOrBlank() ||
-                !currentItem.mediaMetadata.title.isNullOrBlank() ||
-                (!extras.getString("radioArtist").isNullOrBlank()) ||
-                (!extras.getString("radioTitle").isNullOrBlank())
-        if (hasEmbeddedMetadata) return
-        
-        val streamUrl = extras?.getString("uri") ?: currentItem.requestMetadata.mediaUri?.toString()
-        if (streamUrl.isNullOrBlank()) return
-
-        try {
-            val url = URL(streamUrl)
-            val connection = url.openConnection() as? HttpURLConnection ?: return
-            
-            // Only try HEAD request (lightweight) - skip GET fallback as it's unreliable
-            connection.requestMethod = "HEAD"
-            connection.setRequestProperty("Icy-MetaData", "1")
-            connection.setRequestProperty("User-Agent", "Nav4Android/1.0")
-            connection.connectTimeout = 3000 // Reduced timeout
-            connection.readTimeout = 3000
-            
-            connection.connect()
-            
-            if (connection.responseCode >= 400) {
-                connection.disconnect()
-                return
-            }
-            
-            // Check for metadata in HTTP headers
-            val streamTitle = connection.getHeaderField("icy-name")
-                ?: connection.getHeaderField("StreamTitle")
-                ?: connection.getHeaderField("stream-title")
-            
-            connection.disconnect()
-            
-            if (!streamTitle.isNullOrBlank()) {
-                processStreamTitle(streamTitle, player)
-            }
-        } catch (e: Exception) {
-            // Silently fail - this is a fallback mechanism, ICY metadata is primary
-        }
-    }
-    
-    private fun processStreamTitle(streamTitle: String, player: Player) {
-        // Parse "Artist - Title" format
-        val parts = streamTitle.split(" - ", limit = 2)
-        val artist = if (parts.size == 2) parts[0].trim().ifEmpty { null } else null
-        val title = if (parts.size == 2) parts[1].trim().ifEmpty { null } else streamTitle.trim().ifEmpty { null }
-        
-        if (artist.isNullOrBlank() && title.isNullOrBlank()) return
-        if (artist == lastRadioArtist && title == lastRadioTitle) return // Deduplicate
-        
-        lastRadioArtist = artist
-        lastRadioTitle = title
-        
-        // Update on main thread
-        widgetUpdateHandler.post {
-            val currentItemNow = player.currentMediaItem ?: return@post
-            val currentIndex = player.currentMediaItemIndex
-            if (currentIndex == C.INDEX_UNSET) return@post
-            
-            val currentExtras = currentItemNow.mediaMetadata.extras
-            if (currentExtras?.getString("type") != Constants.MEDIA_TYPE_RADIO) return@post
-            
-            // Double-check we still don't have embedded metadata (might have arrived since check)
-            val hasEmbeddedMetadata = !currentItemNow.mediaMetadata.artist.isNullOrBlank() ||
-                    !currentItemNow.mediaMetadata.title.isNullOrBlank() ||
-                    (!currentExtras.getString("radioArtist").isNullOrBlank()) ||
-                    (!currentExtras.getString("radioTitle").isNullOrBlank())
-            if (hasEmbeddedMetadata) return@post
-            
-            val metadataBuilder = currentItemNow.mediaMetadata.buildUpon()
-            val newExtras = Bundle(currentExtras ?: Bundle())
-            
-            // Store individual values in extras for UI
-            artist?.let { newExtras.putString("radioArtist", it) }
-            title?.let { newExtras.putString("radioTitle", it) }
-            
-            // Get station name (preserve if already set)
-            val stationName = currentExtras?.getString("stationName")
-                ?: currentItemNow.mediaMetadata.title?.toString()
-                ?: ""
-            if (stationName.isNotBlank()) {
-                newExtras.putString("stationName", stationName)
-            }
-            
-            // Format for notification/player: Title = "Artist - Song", Artist = "Station Name"
-            val formattedTitle = when {
-                !artist.isNullOrBlank() && !title.isNullOrBlank() -> "$artist - $title"
-                !title.isNullOrBlank() -> title
-                !artist.isNullOrBlank() -> artist
-                else -> stationName
-            }
-            
-            metadataBuilder.setTitle(formattedTitle)
-            if (stationName.isNotBlank()) {
-                metadataBuilder.setArtist(stationName)
-            }
-            metadataBuilder.setExtras(newExtras)
-            
-            (player as? ExoPlayer)?.let { exo ->
-                exo.replaceMediaItem(currentIndex, currentItemNow.buildUpon()
-                    .setMediaMetadata(metadataBuilder.build())
-                    .build())
-            }
-        }
     }
 
     private fun getRenderersFactory(): DefaultRenderersFactory {
@@ -1108,61 +907,12 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         @Volatile
         private var lastNetwork: Network? = null
 
-        private fun recheckAddress(network: Network, transport: Int, networkChanged: Boolean) {
-            val server = Preferences.getServer()
-            val local = Preferences.getLocalAddress()
-            if (server.isNullOrEmpty() || local.isNullOrEmpty() || server == local || ConnectionUtil.isPingDeferred()) return
+        @Volatile
+        private var lastValidated = false
 
-            val onLocal = Preferences.isInUseServerAddressLocal()
-            App.getSubsonicClientInstance(local).systemClient.ping().enqueue(object : Callback<ApiResponse> {
-                override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
-                    onPinged(response.isSuccessful && response.body() != null)
-                }
-
-                override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
-                    onPinged(false)
-                }
-
-                private fun onPinged(answered: Boolean) {
-                    val needsSwitch = answered != onLocal
-                    if (needsSwitch || networkChanged) switchAddress(network, transport, onLocal, server, local, needsSwitch)
-                }
-            })
-        }
-
-        fun recheckAfterPlayerError() {
-            val network = lastNetwork ?: return
-            recheckAddress(network, lastTransport, false)
-        }
-
-        private fun switchAddress(network: Network, transport: Int, fromLocal: Boolean, server: String, local: String, needsSwitch: Boolean) {
-            widgetUpdateHandler.post {
-                if (serviceDestroyed || network != lastNetwork || transport != lastTransport ||
-                    !CacheUtil.isConnected() || ConnectionUtil.isPingDeferred() ||
-                    Preferences.getServer() != server || Preferences.getLocalAddress() != local) return@post
-
-                if (needsSwitch && Preferences.isInUseServerAddressLocal() == fromLocal) {
-                    if (fromLocal) {
-                        Log.d(TAG, "Local server address unreachable, switching")
-                        Preferences.setServerSwitchableTimer()
-                        ConnectionUtil.useServerAddress(server)
-                    } else {
-                        Log.d(TAG, "Local server address answered, switching")
-                        ConnectionUtil.useServerAddress(local)
-                    }
-                }
-                restartIfFailed()
-            }
-        }
-
-        private fun restartIfFailed() {
-            lastPlayerErrorRecoveryMs = 0L
-
-            val player = mediaLibrarySession.player
-            if (player === exoplayer && player.playbackState == Player.STATE_IDLE && player.playerError != null && !stoppedSinceError) {
-                if (SystemClock.elapsedRealtime() < restartableUntilMs) player.prepare()
-                else Log.d(TAG, "Player error is too old to restart")
-            }
+        // En Android 7 onAvailable no siempre va seguido de onCapabilitiesChanged.
+        override fun onAvailable(network: Network) {
+            widgetUpdateHandler.post { if (!serviceDestroyed) restartIfFailed() }
         }
 
         override fun onCapabilitiesChanged(
@@ -1170,36 +920,40 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             networkCapabilities: NetworkCapabilities
         ) {
             val transport = MusicUtil.transportOf(networkCapabilities)
+            val validated = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             val transportChanged = transport != lastTransport
-            if (network == lastNetwork && !transportChanged) return
+            val networkChanged = network != lastNetwork
+            // Una red puede llegar antes de tener salida a internet; se reintenta también cuando la consigue.
+            val becameValidated = validated && !lastValidated
             lastNetwork = network
             lastTransport = transport
+            lastValidated = validated
+            if (!networkChanged && !transportChanged && !becameValidated) return
 
-            recheckAddress(network, transport, true)
-            if (!transportChanged) return
-
-            val resolvable = transport == NetworkCapabilities.TRANSPORT_WIFI ||
-                    transport == NetworkCapabilities.TRANSPORT_CELLULAR
+            val resolvable = transportChanged && (transport == NetworkCapabilities.TRANSPORT_WIFI ||
+                    transport == NetworkCapabilities.TRANSPORT_CELLULAR)
             if (resolvable) MusicUtil.primeActiveTransport(transport)
 
             widgetUpdateHandler.post {
                 if (serviceDestroyed) return@post
                 if (resolvable) updateMediaItems(mediaLibrarySession.player)
-                QueuePreloader.preload(this@BaseMediaService, mediaLibrarySession.player)
+                // Vuelve la red: se reanuda lo que se paró por un error de red.
+                restartIfFailed()
             }
         }
     }
 
-    inner class LocalBinder : Binder() {
-        fun getPlayer(): ExoPlayer {
-            return exoplayer
-        }    }
+    private fun restartIfFailed() {
+        lastPlayerErrorRecoveryMs = 0L
+
+        val player = mediaLibrarySession.player
+        if (player.playbackState == Player.STATE_IDLE && player.playerError != null && !stoppedSinceError) {
+            if (SystemClock.elapsedRealtime() < restartableUntilMs) player.prepare()
+            else Log.d(TAG, "Player error is too old to restart")
+        }
+    }
 }
-private const val QUEUE_SYNC_DEBOUNCE_MS = 2000L
-// Delay after the last skip/seek/play before saving; each new trigger restarts it,
-// so skipping several songs in quick succession causes only one save.
 private const val WIDGET_UPDATE_INTERVAL_MS = 1000L
-// How often to re-persist the resume point (and server bookmark) during playback, so a
-// force-close or stop mid-playback still lands within a few seconds of where you were.
+// How often to re-persist the resume point during playback, so a force-close or stop
+// mid-playback still lands within a few seconds of where you were.
 private const val RESUME_SAVE_INTERVAL_MS = 15000L
-private const val RADIO_HEADER_CHECK_INTERVAL_SECONDS = 30L // Reduced frequency - only fallback when ICY fails

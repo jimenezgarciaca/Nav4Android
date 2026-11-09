@@ -6,8 +6,8 @@ import com.eddyizm.tempus.repository.QueueRepository
 
 /**
  * Copia la lista del reproductor en la tabla queue. El servicio es el único que escribe la
- * cola: la pantalla de cola, la restauración al arrancar y la sincronización con el servidor
- * leen esta copia, que así no se separa de lo que suena.
+ * cola: la pantalla de cola y la restauración al arrancar leen esta copia, que así no se separa
+ * de lo que suena.
  *
  * Mientras suena una radio escribe la cola de canciones guardada (RadioQueueHolder), no la emisora.
  */

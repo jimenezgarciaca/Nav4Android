@@ -11,7 +11,6 @@ import androidx.annotation.OptIn
 import androidx.media3.common.HeartRating
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Rating
 import androidx.media3.common.util.UnstableApi
@@ -109,29 +108,11 @@ open class BaseSessionCallback(
             .build()
 
     @Suppress("DEPRECATION")
-    private val customCommandToggleHeartLoading =
-        CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setDisplayName(context.getString(R.string.cast_expanded_controller_loading))
-            .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_TOGGLE_HEART_LOADING, Bundle.EMPTY))
-            .setIconResId(R.drawable.ic_bookmark_sync)
-            .setSlots(CommandButton.SLOT_OVERFLOW)
-            .build()
-
-    @Suppress("DEPRECATION")
     private val customCommandInstantMixOn =
         CommandButton.Builder(CommandButton.ICON_UNDEFINED)
             .setDisplayName("instantmix on")
             .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_INSTANT_MIX_ON, Bundle.EMPTY))
             .setIconResId(R.drawable.ic_instantmix_on)
-            .setSlots(CommandButton.SLOT_OVERFLOW)
-            .build()
-
-    @Suppress("DEPRECATION")
-    private val customCommandInstantMixOff =
-        CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setDisplayName("instantmix off")
-            .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_INSTANT_MIX_OFF, Bundle.EMPTY))
-            .setIconResId(R.drawable.media3_icon_minus_circle_unfilled)
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
@@ -163,9 +144,7 @@ open class BaseSessionCallback(
         customCommandToggleRepeatModeAll,
         customCommandToggleHeartOn,
         customCommandToggleHeartOff,
-        customCommandToggleHeartLoading,
-        customCommandInstantMixOn,
-        customCommandInstantMixOff
+        customCommandInstantMixOn
     )
 
     private val playerListener = object : Player.Listener {
@@ -192,16 +171,6 @@ open class BaseSessionCallback(
 
     private val layoutUpdate =
         Runnable { currentSession?.let { updateMediaNotificationCustomLayout(it) } }
-
-    /**
-     * Updates the player listener when the player changes (e.g., when switching to Cast).
-     */
-    fun handlePlayerChanged(oldPlayer: Player?, newPlayer: Player) {
-        oldPlayer?.removeListener(playerListener)
-        if (currentSession != null) {
-            newPlayer.addListener(playerListener)
-        }
-    }
 
     @OptIn(UnstableApi::class)
     val mediaNotificationSessionCommands =
@@ -385,8 +354,8 @@ open class BaseSessionCallback(
                 else -> customCommandToggleRepeatModeOff
             }
 
-            "[instantMixID]" -> if (!MediaManager.continuousPlayIsRunning.get()) customCommandInstantMixOn
-            else customCommandInstantMixOff
+            // Mientras se prepara la mezcla no hay botón (no hay nada que pulsar).
+            "[instantMixID]" -> customCommandInstantMixOn.takeIf { !MediaManager.continuousPlayIsRunning.get() }
             else -> null
         }
     }
@@ -554,33 +523,5 @@ open class BaseSessionCallback(
             )
         }
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // onAddMediaItems — basic version (without AA)
-    // should be override in MediaLibrarySessionCallback for full Tempus release
-    // ─────────────────────────────────────────────────────────────
-
-    override fun onAddMediaItems(
-        mediaSession: MediaSession,
-        controller: MediaSession.ControllerInfo,
-        mediaItems: List<MediaItem>
-    ): ListenableFuture<List<MediaItem>> {
-        Log.d(TAG, "onAddMediaItems")
-        val updatedMediaItems = mediaItems.map { mediaItem ->
-            val mediaMetadata = mediaItem.mediaMetadata
-            val newMetadata = mediaMetadata.buildUpon()
-                .setArtist(
-                    mediaMetadata.artist
-                        ?: mediaMetadata.extras?.getString("uri")
-                        ?: ""
-                )
-                .build()
-            mediaItem.buildUpon()
-                .setUri(mediaItem.requestMetadata.mediaUri)
-                .setMediaMetadata(newMetadata)
-                .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
-                .build()
-        }
-        return Futures.immediateFuture(updatedMediaItems)
-    }
+    // onAddMediaItems lo resuelve MediaLibrarySessionCallback (flavor), con Android Auto.
 }

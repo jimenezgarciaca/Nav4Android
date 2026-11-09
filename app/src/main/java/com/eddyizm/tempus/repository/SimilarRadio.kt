@@ -5,7 +5,6 @@ import com.eddyizm.tempus.App
 import com.eddyizm.tempus.subsonic.base.ApiResponse
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.Constants.SeedType
-import com.eddyizm.tempus.util.Preferences
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -32,8 +31,8 @@ import kotlin.random.Random
  * - Al quedar [EXTEND_WHEN_LEFT] canciones se pide otra tanda, siempre desde la semilla y no
  *   desde la última canción, para que la radio no se aleje de lo que se eligió.
  *
- * Las búsquedas usan getSimilarSongs y getSimilarSongs2 del servidor; si no devuelven nada y
- * está activada la opción de completar con canciones aleatorias, se usan aleatorias.
+ * Las búsquedas usan getSimilarSongs y getSimilarSongs2 del servidor; si no devuelven nada, la
+ * tanda queda vacía.
  */
 object SimilarRadio {
     private const val TAG = "SimilarRadio"
@@ -214,29 +213,11 @@ object SimilarRadio {
 
         request(primary, primaryKind) { first ->
             if (first.size >= BATCH || secondary == null) {
-                finish(first, done)
+                done(first)
             } else {
-                request(secondary(), secondaryKind) { second -> finish(first + second, done) }
+                request(secondary(), secondaryKind) { second -> done(first + second) }
             }
         }
-    }
-
-    private fun finish(candidates: List<Child>, done: (List<Child>) -> Unit) {
-        if (candidates.isNotEmpty() || !Preferences.isFallbackToRandomTracksEnabled()) {
-            done(candidates)
-            return
-        }
-        Log.w(TAG, "Sin canciones parecidas; se completa con aleatorias")
-        App.getSubsonicClientInstance(false).albumSongListClient.getRandomSongs(BATCH, null, null)
-            .enqueue(object : Callback<ApiResponse> {
-                override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
-                    done(response.body()?.subsonicResponse?.randomSongs?.songs ?: emptyList())
-                }
-
-                override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
-                    done(emptyList())
-                }
-            })
     }
 
     private fun request(call: Call<ApiResponse>, kind: String, done: (List<Child>) -> Unit) {

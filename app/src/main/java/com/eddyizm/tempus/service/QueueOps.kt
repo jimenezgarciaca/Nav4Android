@@ -6,9 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.ShuffleOrder
 import com.eddyizm.tempus.service.QueueSections.Kind
-import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.Preferences
 import kotlin.random.Random
 
@@ -128,15 +126,6 @@ object QueueOps {
         normalize(player)
     }
 
-    /** Vacía todo lo pendiente sin cortar lo que suena. */
-    @JvmStatic
-    fun clearUpcoming(player: Player) {
-        val current = player.currentMediaItemIndex
-        val count = player.mediaItemCount
-        if (current == C.INDEX_UNSET || current + 1 >= count) return
-        player.removeMediaItems(current + 1, count)
-    }
-
     /** Baraja una vez lo pendiente del origen; lo añadido a mano no se toca. Solo en el servicio. */
     @JvmStatic
     fun shuffleUpcomingOnce(player: Player) {
@@ -228,25 +217,10 @@ object QueueOps {
 
     /**
      * El modo aleatorio de Media3 queda como indicador: el orden aleatorio que aplica ExoPlayer
-     * es siempre el de la lista, y al cambiar el indicador se reordena la propia lista. Así la
+     * es siempre el de la lista (el servicio le pone UnshuffledShuffleOrder, que se mantiene al
+     * añadir, quitar o mover), y al cambiar el indicador se reordena la propia lista. Así la
      * pantalla de cola, Android Auto y la notificación ven el orden real.
      */
-    @JvmStatic
-    fun keepPlaylistOrder(player: ExoPlayer) {
-        val timeline = player.currentTimeline
-        val count = player.mediaItemCount
-        if (timeline.isEmpty || count == 0) return
-        var ordered = timeline.getFirstWindowIndex(true) == 0
-        var w = 0
-        while (ordered && w < count - 1) {
-            ordered = timeline.getNextWindowIndex(w, Player.REPEAT_MODE_OFF, true) == w + 1
-            w++
-        }
-        if (!ordered) {
-            player.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(count))
-        }
-    }
-
     @JvmStatic
     fun applyShuffleMode(player: ExoPlayer, enabled: Boolean) {
         val current = player.currentMediaItemIndex
@@ -273,20 +247,5 @@ object QueueOps {
         // Lo posterior primero, para no mover el índice del actual mientras se sustituye.
         player.replaceMediaItems(current + 1, count, arranged.subList(newCurrent + 1, arranged.size))
         player.replaceMediaItems(0, current, arranged.subList(0, newCurrent))
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // Utilidades
-    // ─────────────────────────────────────────────────────────────
-
-    /** Vuelve a mapear desde sus metadatos (con URI completa) y conserva las etiquetas. */
-    @JvmStatic
-    fun remap(item: MediaItem): MediaItem? {
-        val child = MappingUtil.mapToChild(item) ?: return null
-        return try {
-            QueueSections.copyTags(item, MappingUtil.mapMediaItem(child))
-        } catch (e: Exception) {
-            null
-        }
     }
 }

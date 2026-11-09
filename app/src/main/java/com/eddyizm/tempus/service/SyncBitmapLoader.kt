@@ -13,6 +13,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -29,6 +30,7 @@ class SyncBitmapLoader(
 
     private val cache = LruCache<Uri, Bitmap>(CACHE_SIZE)
     private val executor: ExecutorService = Executors.newFixedThreadPool(2)
+    private val prewarming: MutableSet<Uri> = ConcurrentHashMap.newKeySet<Uri>()
 
     override fun supportsMimeType(mimeType: String): Boolean {
         return mimeType.startsWith("image/")
@@ -69,10 +71,11 @@ class SyncBitmapLoader(
     }
 
     fun prewarm(uri: Uri) {
-        if (cache.get(uri) != null) return
+        // Una carga ya en curso para la misma carátula no se repite.
+        if (cache.get(uri) != null || !prewarming.add(uri)) return
         executor.execute {
-            if (cache.get(uri) != null) return@execute
             try {
+                if (cache.get(uri) != null) return@execute
                 val bitmap = Glide.with(context)
                     .asBitmap()
                     .load(uri)
@@ -80,6 +83,8 @@ class SyncBitmapLoader(
                     .get()
                 cache.put(uri, bitmap)
             } catch (_: Exception) {
+            } finally {
+                prewarming.remove(uri)
             }
         }
     }

@@ -8,9 +8,7 @@ import org.junit.Test;
 public class MediaManagerResumePolicyTest {
 
     @Test
-    public void isResumable_onlyForPodcastAudiobookOrLongTracks() {
-        assertTrue(MediaManager.isResumable("podcast", 0));
-        assertTrue(MediaManager.isResumable("audiobook", 0));
+    public void isResumable_onlyForLongMusicTracks() {
         assertTrue(MediaManager.isResumable("music", 11L * 60L * 1000L));
         assertFalse(MediaManager.isResumable("music", 3L * 60L * 1000L));
         assertFalse(MediaManager.isResumable("radio", 60L * 60L * 1000L));

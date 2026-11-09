@@ -325,9 +325,10 @@ public class ReplayGainUtil {
      *
      * <p>This method is intentionally narrow: it only calls
      * {@link ReplayGainAudioProcessor#setGainImmediate} to restore the right
-     * level; it does <em>not</em> touch the pending gain for the next track
-     * (already queued correctly) and does <em>not</em> call
-     * {@link #queuePendingForNextTrack} again.
+     * level, which also drops the pending gain for the next track. It does
+     * <em>not</em> queue it again here, because the seek's flush has not run
+     * yet; the service calls {@link #queueNextTrackGain} on the next
+     * STATE_READY, once the flush is over.
      */
     public static void reapplyCurrentTrackGain(Player player) {
         MediaItem currentItem = player.getCurrentMediaItem();
@@ -373,6 +374,14 @@ public class ReplayGainUtil {
         // callback will apply the correct gain once data arrives.
         Log.d(TAG, "reapplyCurrentTrackGain: no cached data for "
                 + currentItem.mediaId + ", keeping current gain");
+    }
+
+    /**
+     * Vuelve a preparar la ganancia de la siguiente pista. Un salto dentro de la pista la borra
+     * (ver reapplyCurrentTrackGain); sin esto la siguiente empezaría con la ganancia de esta.
+     */
+    public static void queueNextTrackGain(Player player) {
+        queuePendingForNextTrack(player);
     }
 
     private static void queuePendingForNextTrack(Player player) {
