@@ -102,7 +102,13 @@ android {
     }
 
     lint {
-        baseline = file("lint-baseline.xml")
+        // -PlintCompleto: análisis sin la línea base heredada de Tempus y sin cortar la build
+        // (lo usa .github/workflows/analysis.yml para ver todos los avisos actuales).
+        if (!project.hasProperty("lintCompleto")) {
+            baseline = file("lint-baseline.xml")
+        } else {
+            abortOnError = false
+        }
         disable += "MissingTranslation"
     }
 }

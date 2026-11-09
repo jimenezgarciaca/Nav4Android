@@ -1,0 +1,60 @@
+name: Analysis
+
+# Lint completo (sin la línea base heredada) para depurar el código. Se lanza a mano o al
+# subir a una rama depuracion*. El informe XML/HTML queda como artefacto.
+
+on:
+  push:
+    branches: ['depuracion*']
+  workflow_dispatch:
+
+concurrency:
+  group: analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Lint (sin línea base)
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon lintTempusDebug -PlintCompleto
+
+      - name: Summary
+        if: always()
+        run: |
+          f=$(find app/build/reports -name 'lint-results-tempusDebug.xml' | head -n 1)
+          [ -n "$f" ] || { echo "Sin informe"; exit 0; }
+          python3 - "$f" <<'PY'
+          import sys, collections, xml.etree.ElementTree as ET
+          issues = ET.parse(sys.argv[1]).getroot().findall('issue')
+          by = collections.Counter((i.get('severity'), i.get('id')) for i in issues)
+          print(len(issues), 'avisos')
+          for (sev, iid), n in sorted(by.items(), key=lambda x: (-x[1], x[0])):
+              print(f'{n:5d} {sev:12s} {iid}')
+          PY
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report-${{ github.run_number }}
+          path: |
+            app/build/reports/lint-results-tempusDebug.xml
+            app/build/reports/lint-results-tempusDebug.html
+          if-no-files-found: warn
+          retention-days: 14
