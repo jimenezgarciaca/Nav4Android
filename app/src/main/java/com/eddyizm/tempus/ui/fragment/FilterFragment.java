@@ -59,7 +59,7 @@ public class FilterFragment extends Fragment {
         bundle.putStringArrayList("filter_name_list", filterViewModel.getFilterNames());
         bind.finishFilteringTextViewClickable.setOnClickListener(v -> {
             if (filterViewModel.getFilters().size() > 1)
-                activity.navController.navigate(R.id.action_filterFragment_to_songListPageFragment, bundle);
+                activity.navController.navigate(R.id.songListPageFragment, bundle);
             else
                 Toast.makeText(requireContext(), getString(R.string.filter_info_selection), Toast.LENGTH_SHORT).show();
         });

@@ -331,7 +331,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist.strippedForNav());
-                activity.navController.navigate(R.id.action_albumPageFragment_to_artistPageFragment, bundle);
+                activity.navController.navigate(R.id.artistPageFragment, bundle);
             };
             pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
         });

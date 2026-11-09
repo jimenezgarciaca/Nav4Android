@@ -144,7 +144,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             bundle.putString(Constants.MEDIA_BY_ARTIST, Constants.MEDIA_BY_ARTIST);
             ArtistID3 artistForNav = artistPageViewModel.getArtist();
             bundle.putParcelable(Constants.ARTIST_OBJECT, artistForNav != null ? artistForNav.strippedForNav() : null); // #688: drop heavy album lists from the nav arg
-            activity.navController.navigate(R.id.action_artistPageFragment_to_songListPageFragment, bundle);
+            activity.navController.navigate(R.id.songListPageFragment, bundle);
         });
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
