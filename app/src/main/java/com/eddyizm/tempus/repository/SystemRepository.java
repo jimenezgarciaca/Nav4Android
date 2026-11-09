@@ -12,7 +12,6 @@ import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.subsonic.models.OpenSubsonicExtension;
 import com.eddyizm.tempus.subsonic.models.ResponseStatus;
 import com.eddyizm.tempus.subsonic.models.SubsonicResponse;
-import com.eddyizm.tempus.util.Preferences;
 
 import java.io.IOException;
 import java.util.List;
@@ -67,10 +66,6 @@ public class SystemRepository {
 
     public MutableLiveData<SubsonicResponse> ping() {
         return ping(App.getSubsonicClientInstance(false));
-    }
-
-    public MutableLiveData<SubsonicResponse> pingLocalAddress() {
-        return ping(App.getSubsonicClientInstance(Preferences.getLocalAddress()));
     }
 
     private MutableLiveData<SubsonicResponse> ping(Subsonic client) {

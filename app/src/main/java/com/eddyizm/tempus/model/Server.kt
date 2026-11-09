@@ -27,6 +27,7 @@ data class Server(
     @ColumnInfo(name = "address")
     val address: String,
 
+    // Ya no se lee (se quitó el cambio a la dirección local); sigue aquí solo por el esquema de Room.
     @ColumnInfo(name = "local_address")
     val localAddress: String?,
 

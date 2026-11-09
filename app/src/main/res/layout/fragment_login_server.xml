@@ -126,7 +126,7 @@
                     android:id="@+id/server_public_url_field"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/la_server_field_server_public_url" />
+                    android:hint="@string/la_server_field_server_url" />
 
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -138,32 +138,6 @@
                 android:layout_marginStart="12dp"
                 android:checked="false"
                 android:text="@string/la_server_field_plaintext_password_checkbox"/>
-
-            <!-- Server local url switch -->
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/server_local_url_switch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:checked="false"
-                android:text="@string/la_server_switch_local_url"/>
-
-            <!-- Server local url field -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/server_local_url_field_container"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:visibility="gone">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/server_local_url_field"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/la_server_field_server_local_url" />
-
-            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Server cert switch -->
             <com.google.android.material.materialswitch.MaterialSwitch

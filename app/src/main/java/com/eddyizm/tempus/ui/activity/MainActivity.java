@@ -30,7 +30,6 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
@@ -50,7 +49,6 @@ import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.navigation.NavigationController;
 import com.eddyizm.tempus.navigation.NavigationHelper;
 import com.eddyizm.tempus.service.MediaManager;
-import com.eddyizm.tempus.subsonic.models.SubsonicResponse;
 import com.eddyizm.tempus.ui.activity.base.BaseActivity;
 import com.eddyizm.tempus.navigation.BottomSheetController;
 import com.eddyizm.tempus.navigation.BottomSheetHelper;
@@ -81,8 +79,6 @@ import java.util.concurrent.ExecutionException;
 @UnstableApi
 public class MainActivity extends BaseActivity {
     private static final String TAG = "MainActivityLogs";
-
-    private LiveData<SubsonicResponse> outstandingProbe = null;
 
     public ActivityMainBinding bind;
     private MainViewModel mainViewModel;
@@ -195,12 +191,6 @@ public class MainActivity extends BaseActivity {
         super.onResume();
         pingServer();
         toggleNavigationDrawerLockOnOrientationChange();
-    }
-
-    @Override
-    protected void onStop() {
-        outstandingProbe = null;
-        super.onStop();
     }
 
     @Override
@@ -629,7 +619,6 @@ public class MainActivity extends BaseActivity {
         Preferences.setToken(null);
         Preferences.setPassword(null);
         Preferences.setServer(null);
-        Preferences.setLocalAddress(null);
         Preferences.setUser(null);
         Preferences.setClientCert(null);
         Preferences.setCustomHeaders(null);
@@ -675,91 +664,17 @@ public class MainActivity extends BaseActivity {
         ConnectionUtil.markPingIssued();
         ConnectionUtil.endPingDeferral();
 
-        if (Preferences.isInUseServerAddressLocal()) {
-            mainViewModel.ping().observe(this, subsonicResponse -> {
-                if (subsonicResponse == null) {
-                    ConnectionUtil.markPingAnswered();
-                    if (!Preferences.isInUseServerAddressLocal()) return;
-
-                    // Switching only helps when remote and local are different addresses. When
-                    // they're equal (issue #242) the switch is a no-op, so we'd
-                    // re-enter this branch forever (ping/refresh/resetView loop). Treat that case
-                    // like an unreachable server instead of looping.
-                    String server = Preferences.getServer();
-                    if (server != null && !server.equals(Preferences.getLocalAddress())) {
-                        Preferences.setServerSwitchableTimer();
-                        ConnectionUtil.useServerAddress(server);
-                        pingServer();
-                        resetView();
-                    } else if (Preferences.showServerUnreachableDialog()) {
-                        ServerUnreachableDialog dialog = new ServerUnreachableDialog();
-                        dialog.show(getSupportFragmentManager(), null);
-                    }
-                } else {
-                    ConnectionUtil.markPingAnswered();
-                    Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
-                }
-            });
-        } else {
-            if (outstandingProbe != null) {
-                ConnectionUtil.markPingAnswered();
-            } else if (Preferences.isServerSwitchable()) {
-                probeLocalAddress();
-            } else {
-                mainViewModel.ping().observe(this, subsonicResponse -> {
-                    ConnectionUtil.markPingAnswered();
-                    if (subsonicResponse == null) {
-                        if (Preferences.isInUseServerAddressLocal() || outstandingProbe != null) return;
-
-                        if (Preferences.showServerUnreachableDialog()) {
-                            ServerUnreachableDialog dialog = new ServerUnreachableDialog();
-                            dialog.show(getSupportFragmentManager(), null);
-                        }
-                    } else {
-                        Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
-                    }
-                });
-            }
-        }
-    }
-
-    private void probeLocalAddress() {
-        String probedAddress = Preferences.getLocalAddress();
-        LiveData<SubsonicResponse> probe = mainViewModel.pingLocalAddress();
-        outstandingProbe = probe;
-
-        probe.observe(this, subsonicResponse -> {
-            boolean isCurrentProbe = probe == outstandingProbe;
-            if (isCurrentProbe) outstandingProbe = null;
-
-            if (!isCurrentProbe
-                    || subsonicResponse == null
-                    || !probedAddress.equals(Preferences.getLocalAddress())) {
-                ConnectionUtil.markPingAnswered();
-
-                if (isCurrentProbe && subsonicResponse == null) {
-                    Preferences.setServerSwitchableTimer();
-                    pingServer();
-                }
-                return;
-            }
-
-            ConnectionUtil.useServerAddress(probedAddress);
-
+        mainViewModel.ping().observe(this, subsonicResponse -> {
             ConnectionUtil.markPingAnswered();
-
-            resetView();
+            if (subsonicResponse == null) {
+                if (Preferences.showServerUnreachableDialog()) {
+                    ServerUnreachableDialog dialog = new ServerUnreachableDialog();
+                    dialog.show(getSupportFragmentManager(), null);
+                }
+            } else {
+                Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
+            }
         });
-    }
-
-    private void resetView() {
-        resetViewModel();
-
-        NavController nc = navigationController.getNavController();
-        int id = nc.getCurrentDestination().getId();
-        
-        nc.popBackStack(id, true);
-        nc.navigate(id);
     }
 
     private void getOpenSubsonicExtensions() {

@@ -150,13 +150,12 @@ public class LoginFragment extends Fragment implements ClickCallback {
     @Override
     public void onServerClick(Bundle bundle) {
         Server server = bundle.getParcelable("server_object");
-        saveServerPreference(server.getServerId(), server.getAddress(), server.getLocalAddress(), server.getUsername(), com.eddyizm.tempus.util.CredentialCipher.decrypt(server.getPassword()), server.isLowSecurity(), server.getClientCert(), server.getCustomHeaders());
+        saveServerPreference(server.getServerId(), server.getAddress(), server.getUsername(), com.eddyizm.tempus.util.CredentialCipher.decrypt(server.getPassword()), server.isLowSecurity(), server.getClientCert(), server.getCustomHeaders());
 
         SystemRepository systemRepository = new SystemRepository();
         systemRepository.checkUserCredential(new SystemCallback() {
             @Override
             public void onError(Exception exception) {
-                Preferences.switchInUseServerAddress();
                 resetServerPreference();
 
                 Context context = getContext();
@@ -173,18 +172,9 @@ public class LoginFragment extends Fragment implements ClickCallback {
         });
     }
 
-    private void saveServerPreference(String serverId, String server, String localAddress, String user, String password, boolean isLowSecurity, String clientCert, String customHeaders) {
-        // Written only when the stored address belongs to another server. Tapping the same one
-        // again has to keep the flip onError made, which is how a second attempt reaches the local
-        // address. The server id cannot be the test, because onError clears it.
-        String inUseAddress = Preferences.getInUseServerAddress();
-        boolean addressIsThisServers = java.util.Objects.equals(inUseAddress, server)
-                || java.util.Objects.equals(inUseAddress, localAddress);
-
+    private void saveServerPreference(String serverId, String server, String user, String password, boolean isLowSecurity, String clientCert, String customHeaders) {
         Preferences.setServerId(serverId);
         Preferences.setServer(server);
-        Preferences.setLocalAddress(localAddress);
-        if (!addressIsThisServers) Preferences.setInUseServerAddress(server);
         Preferences.setUser(user);
         Preferences.setPassword(password);
         Preferences.setLowSecurity(isLowSecurity);

@@ -84,19 +84,6 @@ public class App extends Application {
         return subsonic;
     }
 
-    // Pinned to one address instead of the one in use, so an address can be reached without the
-    // app being moved onto it first.
-    public static Subsonic getSubsonicClientInstance(String serverAddress) {
-        return buildSubsonicClient(
-                serverAddress,
-                Preferences.getUser(),
-                Preferences.getPassword(),
-                Preferences.getToken(),
-                Preferences.getSalt(),
-                Preferences.isLowScurity()
-        );
-    }
-
     // For a server the app is not signed in to, so it can be reached before anything about it is
     // written to the preferences.
     public static Subsonic getSubsonicClientInstance(Server server) {
@@ -150,7 +137,7 @@ public class App extends Application {
 
     @NonNull
     private static SubsonicPreferences getSubsonicPreferences() {
-        String server = Preferences.getInUseServerAddress();
+        String server = Preferences.getServer();
         String username = Preferences.getUser();
         String password = Preferences.getPassword();
         String token = Preferences.getToken();

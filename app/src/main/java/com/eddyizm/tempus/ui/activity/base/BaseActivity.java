@@ -101,7 +101,7 @@ public class BaseActivity extends AppCompatActivity {
         // Al arrancar solo se pide el permiso de red local (Android 17+), y solo si el servidor
         // está en la red local. El de notificaciones se pide al empezar la primera descarga:
         // la notificación de reproducción no lo necesita.
-        if (LocalNetworkUtil.needsPermission(this, Preferences.getServer(), Preferences.getLocalAddress())) {
+        if (LocalNetworkUtil.needsPermission(this, Preferences.getServer())) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_LOCAL_NETWORK}, 101);
             // Set after the call, since a recreate's repeat request is refused inside it with empty arrays while the first is still open.
             localNetworkRequestOpen = true;

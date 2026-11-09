@@ -79,7 +79,6 @@ class LoginServerFragment : Fragment() {
         initCreateOrUpdateButton()
         initDeleteButton()
         initOldLoginButton()
-        initLocalUrlSwitch()
         initClientCertSwitch()
         initCustomHeadersSwitch()
     }
@@ -102,7 +101,7 @@ class LoginServerFragment : Fragment() {
             username = "",
             password = "",
             address = "",
-            localAddress = "",
+            localAddress = null,
             timestamp = 0,
             isLowSecurity = false,
             clientCert = "",
@@ -110,20 +109,7 @@ class LoginServerFragment : Fragment() {
         )
 
         serverViewModel.allServers.observe(viewLifecycleOwner) { servers ->
-            serverList = listOf(defaultServer) + (servers?.map { server ->
-                Server(
-                    serverId = server.serverId,
-                    serverName = server.serverName,
-                    username = server.username,
-                    password = server.password,
-                    address = server.address,
-                    localAddress = server.localAddress,
-                    timestamp = server.timestamp,
-                    isLowSecurity = server.isLowSecurity,
-                    clientCert = server.clientCert,
-                    customHeaders = server.customHeaders
-                )
-            } ?: emptyList())
+            serverList = listOf(defaultServer) + servers.orEmpty()
             val adapter = ArrayAdapter(
                 requireContext(),
                 R.layout.item_login_server2,
@@ -164,7 +150,6 @@ class LoginServerFragment : Fragment() {
         binding.serverUserField.setText("")
         binding.serverPasswordField.setText("")
         binding.serverPublicUrlField.setText("")
-        binding.serverLocalUrlField.setText("")
         binding.serverCertField.setText("")
         binding.serverHeadersSwitch.isChecked = false
         binding.serverHeadersFieldContainer.visibility = View.GONE
@@ -179,16 +164,6 @@ class LoginServerFragment : Fragment() {
         binding.serverUserField.setText(serverList[position].username)
         binding.serverPasswordField.setText(CredentialCipher.decrypt(serverList[position].password))
         binding.serverPublicUrlField.setText(serverList[position].address)
-
-        /* Optional field */
-        val localAddress: String? = serverList[position].localAddress
-        if (!localAddress.isNullOrEmpty()) {
-            binding.serverLocalUrlSwitch.isChecked = true
-            binding.serverLocalUrlFieldContainer.visibility = View.VISIBLE
-            binding.serverLocalUrlField.setText(localAddress)
-        } else {
-            binding.serverLocalUrlField.setText("") // migrate old null to string
-        }
 
         /* Optional field */
         val clientCert: String? = serverList[position].clientCert
@@ -262,20 +237,6 @@ class LoginServerFragment : Fragment() {
         }
     }
 
-    fun initLocalUrlSwitch() {
-        binding.serverLocalUrlSwitch.setOnClickListener {
-            if (binding.serverLocalUrlSwitch.isChecked) {
-                binding.serverLocalUrlFieldContainer.visibility = View.VISIBLE
-                // elvis operator because old configs save null
-                binding.serverLocalUrlField.setText(serverList[selectedServerPosition].localAddress ?: "")
-            } else {
-                binding.serverLocalUrlFieldContainer.visibility = View.GONE
-                binding.serverLocalUrlField.setText("")
-            }
-
-        }
-    }
-
     fun initClientCertSwitch() {
         binding.serverCertSwitch.setOnClickListener {
             if (binding.serverCertSwitch.isChecked) {
@@ -310,8 +271,6 @@ class LoginServerFragment : Fragment() {
         val server: String = s.address
         val user: String = s.username
         val password: String? = CredentialCipher.decrypt(s.password)
-        val address: String = s.address
-        val localAddress: String = s.localAddress ?: s.address
         val clientCert: String = s.clientCert ?: ""
         val customHeaders: String = s.customHeaders ?: ""
 
@@ -319,8 +278,6 @@ class LoginServerFragment : Fragment() {
         App.getInstance().preferences.edit { putString("server", server) }
         App.getInstance().preferences.edit { putString("user", user) }
         Preferences.setPassword(password)
-        App.getInstance().preferences.edit { putString("in_use_server_address", address) }
-        App.getInstance().preferences.edit { putString("local_address", localAddress) }
         App.getInstance().preferences.edit { putString("client_cert", clientCert) }
         App.getInstance().preferences.edit { putString("custom_headers", customHeaders) }
 
@@ -347,7 +304,8 @@ class LoginServerFragment : Fragment() {
                 username = binding.serverUserField.text.toString(),
                 password = CredentialCipher.encrypt(binding.serverPasswordField.text.toString()) ?: "",
                 address = binding.serverPublicUrlField.text.toString(),
-                localAddress = binding.serverLocalUrlField.text.toString(),
+                // La columna sigue en la tabla por el esquema de Room, pero ya no se usa.
+                localAddress = null,
                 timestamp = System.currentTimeMillis(),
                 isLowSecurity = binding.serverPlaintextPassowrd.isChecked,
                 clientCert = binding.serverCertField.text.toString(),
@@ -393,15 +351,6 @@ class LoginServerFragment : Fragment() {
         } else if (!urlSanitization(binding.serverPublicUrlField.text.toString())) {
             binding.serverPublicUrlField.error = errMsgUrl
             return false
-        } else if (binding.serverLocalUrlSwitch.isChecked
-            && binding.serverLocalUrlField.text.toString().isEmpty()) {
-            binding.serverLocalUrlField.error = errMsgEmpty
-            return false
-        } else if (binding.serverLocalUrlSwitch.isChecked
-            && !urlSanitization(binding.serverLocalUrlField.text.toString())
-        ) {
-            binding.serverLocalUrlField.error = errMsgUrl
-            return false
         } else if (binding.serverHeadersSwitch.isChecked) {
             val invalidLines = CustomHeaders.invalidLineNumbers(binding.serverHeadersField.text.toString())
             if (invalidLines.isNotEmpty()) {
@@ -424,7 +373,7 @@ class LoginServerFragment : Fragment() {
 
     private fun testConnection() {
         val server = serverList[selectedServerPosition]
-        if (LocalNetworkUtil.needsPermission(requireContext(), server.address, server.localAddress)) {
+        if (LocalNetworkUtil.needsPermission(requireContext(), server.address)) {
             localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
             return
         }
