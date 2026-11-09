@@ -45,11 +45,6 @@
     <string name="battery_optimization_negative_button">Ignora</string>
     <string name="battery_optimization_neutral_button">Non chiedere di nuovo</string>
     <string name="battery_optimization_positive_button">Disabilita</string>
-    <string name="connection_alert_dialog_negative_button">Annulla</string>
-    <string name="connection_alert_dialog_neutral_button">Attiva risparmio dati</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">L\'accesso al server Subsonic è stato limitato alle connessioni Wi-Fi. Per evitare che questo avviso riappaia, disabilita il controllo connessione nelle impostazioni dell\'app.</string>
-    <string name="connection_alert_dialog_title">Wi-Fi non connesso</string>
     <string name="delete_download_storage_dialog_negative_button">Annulla</string>
     <string name="delete_download_storage_dialog_positive_button">Continua</string>
     <string name="delete_download_storage_dialog_summary">Attenzione, procedendo questa azione eliminerà definitivamente tutti gli elementi scaricati da tutti i server.</string>
@@ -85,7 +80,6 @@
     <string name="exo_download_notification_channel_name">Download</string>
     <string name="exo_controls_heart_off_description">Aggiungi ai preferiti</string>
     <string name="exo_controls_heart_on_description">Rimuovi dai preferiti</string>
-    <string name="cast_expanded_controller_loading">Caricamento…</string>
     <string name="filter_info_selection">Seleziona due o più filtri</string>
     <string name="filter_title">Filtro</string>
     <string name="filter_artist">Filtra artisti</string>
@@ -94,8 +88,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Catalogo dei Generi</string>
     <string name="genre_catalogue_title_expanded">Sfoglia Generi</string>
-    <string name="home_section_music">Musica</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Aggiungi una nuova radio</string>
     <string name="home_title_internet_radio_station">Stazioni internet-radio</string>
     <string name="home_title_most_played">Più ascoltati</string>
@@ -163,7 +155,6 @@
     <string name="radio_editor_dialog_neutral_button">Elimina</string>
     <string name="radio_editor_dialog_positive_button">Salva</string>
     <string name="radio_editor_dialog_title">Stazione Internet-Radio</string>
-    <string name="radio_station_info_empty_button">Clicca per nascondere la sezione\nGli effetti saranno visibili al riavvio</string>
     <string name="radio_station_info_empty_subtitle">Una volta aggiunta una stazione radio, la troverai qui</string>
     <string name="radio_station_info_empty_title">Nessuna stazione trovata!</string>
     <string name="rating_dialog_negative_button">Annulla</string>
@@ -219,10 +210,6 @@
     <string name="song_bottom_sheet_rate">Valuta</string>
     <string name="song_bottom_sheet_remove">Rimuovi dal dispositivo</string>
     <string name="song_bottom_sheet_remove_from_playlist">Rimuovi dalla playlist</string>
-    <string name="song_list_page_downloaded">Scaricato</string>
-    <string name="song_list_page_most_played">Tracce più riprodotte</string>
-    <string name="song_list_page_recently_added">Tracce aggiunte di recente</string>
-    <string name="song_list_page_recently_played">Tracce riprodotte di recente</string>
     <string name="song_list_page_starred">Tracce contrassegnate</string>
     <string name="song_list_page_top">Le migliori tracce di %1$s</string>
     <string name="song_list_page_year">Anno %1$d</string>

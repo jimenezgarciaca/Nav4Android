@@ -45,11 +45,6 @@
     <string name="battery_optimization_negative_button">Yok say</string>
     <string name="battery_optimization_neutral_button">Bir daha sorma</string>
     <string name="battery_optimization_positive_button">Devre dışı bırak</string>
-    <string name="connection_alert_dialog_negative_button">İptal</string>
-    <string name="connection_alert_dialog_neutral_button">Veri tasarrufunu etkinleştir</string>
-    <string name="connection_alert_dialog_positive_button">Tamam</string>
-    <string name="connection_alert_dialog_summary">Wi-Fi dışındaki bağlantılarda Subsonic sunucusuna erişim kısıtlandı. Bu uyarı penceresinin tekrar görünmemesi için, uygulama ayarlarından bağlantı denetimini devre dışı bırakın.</string>
-    <string name="connection_alert_dialog_title">Wi-Fi bağlı değil</string>
     <string name="delete_download_storage_dialog_negative_button">İptal</string>
     <string name="delete_download_storage_dialog_positive_button">Devam ettir</string>
     <string name="delete_download_storage_dialog_summary">Lütfen dikkat edin, bu işleme devam etmek tüm sunuculardan indirilen kayıtlı öğelerin kalıcı olarak silinmesine yol açacaktır.</string>
@@ -82,8 +77,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Tür Kataloğu</string>
     <string name="genre_catalogue_title_expanded">Türlere göz at</string>
-    <string name="home_section_music">Müzik</string>
-    <string name="home_section_radio">Radyo</string>
     <string name="home_subtitle_new_internet_radio_station">Yeni radyo ekle</string>
     <string name="home_title_internet_radio_station">İnternet radyo istasyonları</string>
     <string name="home_title_most_played">En çok çalınanlar</string>
@@ -148,7 +141,6 @@
     <string name="radio_editor_dialog_neutral_button">Sil</string>
     <string name="radio_editor_dialog_positive_button">Kaydet</string>
     <string name="radio_editor_dialog_title">İnternet Radyo İstasyonu</string>
-    <string name="radio_station_info_empty_button">Bölümü gizlemek için tıklayın\nDeğişiklikler yeniden başlatıldığında görülecek</string>
     <string name="radio_station_info_empty_subtitle">Bir radyo istasyonu eklediğinizde burada göreceksiniz</string>
     <string name="radio_station_info_empty_title">İstasyon bulunamadı!</string>
     <string name="rating_dialog_negative_button">İptal</string>
@@ -182,10 +174,6 @@
     <string name="song_bottom_sheet_play_next">Sonra çal</string>
     <string name="song_bottom_sheet_rate">Değerlendir</string>
     <string name="song_bottom_sheet_remove">Kaldır</string>
-    <string name="song_list_page_downloaded">İndirilenler</string>
-    <string name="song_list_page_most_played">En çok çalınan parçalar</string>
-    <string name="song_list_page_recently_added">Son eklenen parçalar</string>
-    <string name="song_list_page_recently_played">Son çalınan parçalar</string>
     <string name="song_list_page_starred">Yıldızlı parçalar</string>
     <string name="song_list_page_top">%1$s’in en iyi parçaları</string>
     <string name="song_list_page_year">%1$d yılı</string>

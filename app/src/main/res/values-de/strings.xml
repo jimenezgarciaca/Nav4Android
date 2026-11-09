@@ -4,21 +4,17 @@
 	<string name="aa_album_recently_added">Neue Alben</string>
     <string name="aa_artists">Interpreten</string>
     <string name="aa_home">Start</string>
-	<string name="aa_made_for_you">Für dich</string>
-    <string name="aa_more">Mehr</string>
     <string name="aa_playlists">Wiedergabelisten</string>
 	<string name="aa_radio">Radio</string>
     <string name="aa_random">Zufall</string>
     <string name="aa_genres">Genres</string>
     <string name="aa_recent_albums">Letzte Alben</string>
     <string name="aa_song_recently_played">Letzte Lieder</string>
-    <string name="aa_starred">Favoriten</string>
     <string name="aa_starred_albums">★ Alben</string>
     <string name="aa_starred_artists">★ Interpreten</string>
     <string name="aa_starred_tracks">★ Titel</string>
     <string name="aa_instant_mix">Sofort-Mix</string>
     <string name="aa_view_by_albums">Nach Alben anzeigen</string>
-    <string name="aa_tracks">Titel</string>
     <string name="aa_quick_mix">Schnell-Mix</string>
     <string name="aa_my_mix">Mein Mix</string>
     <string name="aa_discovery_mix">Entdeckungs-Mix</string>
@@ -83,11 +79,6 @@
     <string name="battery_optimization_neutral_button">Nicht mehr fragen</string>
     <string name="battery_optimization_positive_button">Deaktivieren</string>
     <string name="bottom_sheet_generating_instant_mix">Erstelle Sofort-Mix…</string>
-    <string name="connection_alert_dialog_negative_button">Abbrechen</string>
-    <string name="connection_alert_dialog_neutral_button">Datensparmodus aktivieren</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">Zugriff auf den Server ohne aktive WLAN-Verbindung wurde eingeschränkt. Um diesen Warnhinweis nicht erneut anzuzeigen, deaktiviere die Verbindungsprüfung in den App-Einstellungen.</string>
-    <string name="connection_alert_dialog_title">Nicht mit WLAN verbunden</string>
     <string name="content_description_more_options">Weitere Optionen</string>
     <string name="delete_download_storage_dialog_negative_button">Abbrechen</string>
     <string name="delete_download_storage_dialog_positive_button">Weiter</string>
@@ -145,7 +136,6 @@
     </plurals>
     <string name="exo_controls_heart_off_description">Herz ausschalten</string>
     <string name="exo_controls_heart_on_description">Herz einschalten</string>
-    <string name="cast_expanded_controller_loading">Laden…</string>
     <string name="filter_info_selection">Wähle mindestens zwei Filter aus</string>
     <string name="filter_title">Filter</string>
     <string name="filter_artist">Interpreten filtern</string>
@@ -154,8 +144,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Genres</string>
     <string name="genre_catalogue_title_expanded">Genres durchsuchen</string>
-    <string name="home_section_music">Musik</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Radiosender hinzufügen</string>
     <string name="home_title_internet_radio_station">Internet-Radiosender</string>
     <string name="home_title_most_played">Oft gespielt</string>
@@ -220,7 +208,6 @@
     <string name="playback_speed_dialog_reset_button">Zurücksetzen</string>
     <string name="playback_speed_dialog_negative_button">Abbrechen</string>
     <string name="player_queue_save_to_playlist">Warteschlange zu Wiedergabeliste hinzufügen</string>
-    <string name="player_queue_load_queue">Warteschlange laden</string>
     <string name="player_unknown_format">Unbekanntes Format</string>
     <string name="player_transcoding">Umwandeln</string>
     <string name="playlist_catalogue_title">Wiedergabelisten</string>
@@ -268,7 +255,6 @@
     <string name="radio_editor_dialog_added">Radiosender hinzugefügt</string>
     <string name="radio_editor_dialog_updated">Radiosender aktualisiert</string>
     <string name="radio_editor_dialog_title">Internet-Radiosender</string>
-    <string name="radio_station_info_empty_button">Hier tippen, um Bereich auszublenden (Neustart der App nötig)</string>
     <string name="radio_station_info_empty_subtitle">Sobald du Radiosender hinzufügst, findest du sie hier</string>
     <string name="radio_station_info_empty_title">Noch keine Radiosender!</string>
     <string name="radio_dialog_not_supported_snackbar">Dieser Server unterstützt das Verwalten von Radiosendern im Internet nicht.</string>
@@ -346,10 +332,6 @@
     <string name="song_bottom_sheet_remove_from_playlist">Aus Wiedergabeliste entfernen</string>
     <string name="song_bottom_sheet_undo">Rückgängig</string>
     <string name="song_bottom_sheet_undo_failure">Titel konnte nicht wiederhergestellt werden</string>
-    <string name="song_list_page_downloaded">Heruntergeladen</string>
-    <string name="song_list_page_most_played">Oft gespielte Titel</string>
-    <string name="song_list_page_recently_added">Neu hinzugefügte Titel</string>
-    <string name="song_list_page_recently_played">Zuletzt gespielte Titel</string>
     <string name="song_list_page_starred">Lieblingslieder</string>
     <string name="song_list_page_top">Top-Titel von %1$s</string>
     <string name="song_list_page_year">Jahr %1$d</string>
@@ -443,8 +425,6 @@
     <string name="la_server_field_server_name">Servername</string>
     <string name="la_server_field_server_user">Benutzername</string>
     <string name="la_server_field_server_pass">Passwort</string>
-    <string name="la_server_field_server_public_url">Öffentliche URL</string>
-    <string name="la_server_field_server_local_url">Lokale Adresse</string>
     <string name="la_server_field_server_cert">Client-Zertifikat (optional)</string>
     <string name="la_server_field_plaintext_password_checkbox">Passwort im Klartext</string>
     <string name="la_server_button_create">Erstellen</string>
@@ -459,7 +439,6 @@
     <string name="la_server_toast_connection_success">Erfolgreich verbunden!</string>
     <string name="la_server_toast_connection_failure">Fehler: Ungültiger Server, ungültige URL oder ungültige Zugangsdaten</string>
     <string name="la_server_toast_connection_error">Netzwerkfehler:</string>
-    <string name="la_server_switch_local_url">Lokale URL festlegen</string>
     <string name="la_server_switch_cert">Client-Zertifikat (mTLS)</string>
     <string name="la_perms_description">Die erforderlichen Berechtigungen und deren Verwendung sind unten aufgeführt.</string>
     <string name="la_perms_status_provided">Gewährt</string>
@@ -472,5 +451,4 @@
     <string name="la_perms_access_local_network_description">Erforderlich für den Zugriff auf andere Geräte im selben lokalen Netzwerk.</string>
     <string name="la_shortcut_label">Einführung</string>
     <string name="la_button_advanced_editor">Erweiterter Editor (Beta)</string>
-    <string name="hello_blank_fragment">Leeres Fragment</string>
 </resources>

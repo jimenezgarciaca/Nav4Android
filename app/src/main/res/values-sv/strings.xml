@@ -5,21 +5,17 @@
     <string name="aa_album_recently_added">Tillagda album</string>
     <string name="aa_artists">Artister</string>
     <string name="aa_home">Hem</string>
-    <string name="aa_made_for_you">För dig</string>
-    <string name="aa_more">Mer</string>
     <string name="aa_playlists">Spellistor</string>
     <string name="aa_radio">Radio</string>
     <string name="aa_random">Slumpmässigt</string>
     <string name="aa_genres">Genrer</string>
     <string name="aa_recent_albums">Senaste</string>
     <string name="aa_song_recently_played">Spelade låtar</string>
-    <string name="aa_starred">Stjärnmärkta</string>
     <string name="aa_starred_albums">★ Album</string>
     <string name="aa_starred_artists">★ Artister</string>
     <string name="aa_starred_tracks">★ Låtar</string>
     <string name="aa_instant_mix">Direktmix</string>
     <string name="aa_view_by_albums">Visa efter album</string>
-    <string name="aa_tracks">Låtar</string>
     <string name="aa_quick_mix">Snabbmix</string>
     <string name="aa_my_mix">Min mix</string>
     <string name="aa_discovery_mix">Upptäckarmix</string>
@@ -83,11 +79,6 @@
     <string name="battery_optimization_neutral_button">Fråga inte igen</string>
     <string name="battery_optimization_positive_button">Stäng av</string>
     <string name="bottom_sheet_generating_instant_mix">Skapar direktmix...</string>
-    <string name="connection_alert_dialog_negative_button">Avbryt</string>
-    <string name="connection_alert_dialog_neutral_button">Aktivera datasparläge</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">Åtkomsten till Subsonic-servern har begränsats till wifi. Stäng av anslutningskontrollen i appens inställningar om du inte vill se den här dialogrutan igen.</string>
-    <string name="connection_alert_dialog_title">Inte ansluten till wifi</string>
     <string name="content_description_more_options">Fler alternativ</string>
     <string name="delete_download_storage_dialog_negative_button">Avbryt</string>
     <string name="delete_download_storage_dialog_positive_button">Fortsätt</string>
@@ -145,7 +136,6 @@
     </plurals>
     <string name="exo_controls_heart_off_description">Ta bort hjärtmarkering</string>
     <string name="exo_controls_heart_on_description">Lägg till hjärtmarkering</string>
-    <string name="cast_expanded_controller_loading">Läser in…</string>
     <string name="filter_info_selection">Välj minst två filter</string>
     <string name="filter_title">Filter</string>
     <string name="filter_artist">Filtrera artister</string>
@@ -154,8 +144,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Genrekatalog</string>
     <string name="genre_catalogue_title_expanded">Bläddra bland genrer</string>
-    <string name="home_section_music">Musik</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Lägg till en radiostation</string>
     <string name="home_title_internet_radio_station">Internetradiostationer</string>
     <string name="home_title_most_played">Mest spelat</string>
@@ -217,7 +205,6 @@
     <string name="playback_speed_dialog_reset_button">Återställ</string>
     <string name="playback_speed_dialog_negative_button">Avbryt</string>
     <string name="player_queue_save_to_playlist">Spara kön som spellista</string>
-    <string name="player_queue_load_queue">Läs in kö</string>
     <string name="player_unknown_format">Okänt format</string>
     <string name="player_transcoding">Omkodning</string>
     <string name="playlist_catalogue_title">Spellistekatalog</string>
@@ -267,7 +254,6 @@
     <string name="radio_editor_dialog_added">Radiostationen har lagts till</string>
     <string name="radio_editor_dialog_updated">Radiostationen har uppdaterats</string>
     <string name="radio_editor_dialog_title">Internetradiostation</string>
-    <string name="radio_station_info_empty_button">Tryck för att dölja sektionen\nÄndringen syns efter omstart</string>
     <string name="radio_station_info_empty_subtitle">När du har lagt till en radiostation hittar du den här</string>
     <string name="radio_station_info_empty_title">Inga stationer hittades!</string>
     <string name="radio_dialog_not_supported_snackbar">Den här servern stöder inte hantering av internetradio.</string>
@@ -347,10 +333,6 @@
     <string name="song_bottom_sheet_remove_from_playlist">Ta bort från spellistan</string>
     <string name="song_bottom_sheet_undo">Ångra</string>
     <string name="song_bottom_sheet_undo_failure">Kunde inte lägga tillbaka låten</string>
-    <string name="song_list_page_downloaded">Hämtat</string>
-    <string name="song_list_page_most_played">Mest spelade låtar</string>
-    <string name="song_list_page_recently_added">Nyligen tillagda låtar</string>
-    <string name="song_list_page_recently_played">Nyligen spelade låtar</string>
     <string name="song_list_page_starred">Stjärnmärkta låtar</string>
     <string name="song_list_page_top">Populäraste låtarna med %1$s</string>
     <string name="song_list_page_year">År %1$d</string>
@@ -437,8 +419,6 @@
     <string name="la_server_field_server_name">Servernamn</string>
     <string name="la_server_field_server_user">Användarnamn</string>
     <string name="la_server_field_server_pass">Lösenord</string>
-    <string name="la_server_field_server_public_url">Offentlig adress</string>
-    <string name="la_server_field_server_local_url">Lokal adress</string>
     <string name="la_server_field_server_cert">Klientcertifikat (valfritt)</string>
     <string name="la_server_field_plaintext_password_checkbox">Lösenord i klartext</string>
     <string name="la_server_button_create">Skapa</string>
@@ -453,7 +433,6 @@
     <string name="la_server_toast_connection_success">Anslutningen lyckades!</string>
     <string name="la_server_toast_connection_failure">Misslyckades: ogiltig server, adress eller inloggningsuppgifter</string>
     <string name="la_server_toast_connection_error">Nätverksfel:</string>
-    <string name="la_server_switch_local_url">Ange en lokal adress</string>
     <string name="la_server_switch_cert">Klientcertifikat (mTLS)</string>
 
     <string name="la_perms_description">Nödvändiga behörigheter och deras användning visas nedan.</string>
@@ -467,5 +446,4 @@
     <string name="la_perms_access_local_network_description">Krävs för att komma åt andra enheter på samma lokala nätverk.</string>
 
     <string name="la_shortcut_label">Introduktion</string>
-    <string name="hello_blank_fragment">Hej från ett tomt fragment</string>
 </resources>

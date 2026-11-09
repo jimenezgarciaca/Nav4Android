@@ -4,21 +4,17 @@
     <string name="aa_album_recently_added">Əlavə edilmiş albomlar</string>
     <string name="aa_artists">İfaçılar</string>
     <string name="aa_home">Ana səhifə</string>
-    <string name="aa_made_for_you">Sizin üçün</string>
-    <string name="aa_more">Daha çox</string>
     <string name="aa_playlists">Pleylistlər</string>
     <string name="aa_radio">Radio</string>
     <string name="aa_random">Təsadüfi</string>
     <string name="aa_genres">Janrlar</string>
     <string name="aa_recent_albums">Sonuncular</string>
     <string name="aa_song_recently_played">Dinlənilmiş mahnılar</string>
-    <string name="aa_starred">Ulduzlu</string>
     <string name="aa_starred_albums">★ Albomlar</string>
     <string name="aa_starred_artists">★ İfaçılar</string>
     <string name="aa_starred_tracks">★ Mahnılar</string>
     <string name="aa_instant_mix">Ani qarışıq</string>
     <string name="aa_view_by_albums">Albomlara görə göstər</string>
-    <string name="aa_tracks">Mahnılar</string>
     <string name="aa_quick_mix">Sürətli qarışıq</string>
     <string name="aa_my_mix">Mənim qarışığım</string>
     <string name="aa_discovery_mix">Kəşf qarışığı</string>
@@ -83,11 +79,6 @@
     <string name="battery_optimization_neutral_button">Bir daha soruşma</string>
     <string name="battery_optimization_positive_button">Söndür</string>
     <string name="bottom_sheet_generating_instant_mix">Ani qarışıq hazırlanır...</string>
-    <string name="connection_alert_dialog_negative_button">Ləğv et</string>
-    <string name="connection_alert_dialog_neutral_button">İnternet trafikinə qənaəti aktivləşdir</string>
-    <string name="connection_alert_dialog_positive_button">Oldu</string>
-    <string name="connection_alert_dialog_summary">Wi-Fi xaricindəki şəbəkələrdən Subsonic serverinə giriş məhdudlaşdırılıb. Bu xəbərdarlığın yenidən görünməməsi üçün tətbiqin parametrlərində şəbəkə yoxlamasını söndürün.</string>
-    <string name="connection_alert_dialog_title">Wi-Fi şəbəkəsinə qoşulmayıb</string>
     <string name="content_description_more_options">Əlavə seçimlər</string>
     <string name="delete_download_storage_dialog_negative_button">Ləğv et</string>
     <string name="delete_download_storage_dialog_positive_button">Davam et</string>
@@ -145,7 +136,6 @@
     </plurals>
     <string name="exo_controls_heart_off_description">Sevimlilərdən çıxar</string>
     <string name="exo_controls_heart_on_description">Sevimlilərə əlavə et</string>
-    <string name="cast_expanded_controller_loading">Yüklənir…</string>
     <string name="filter_info_selection">İki və ya daha çox süzgəc seçin</string>
     <string name="filter_title">Süzgəc</string>
     <string name="filter_artist">İfaçıları süzgəcdən keçir</string>
@@ -154,8 +144,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Janr kataloqu</string>
     <string name="genre_catalogue_title_expanded">Janrlara baxış</string>
-    <string name="home_section_music">Musiqi</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Yeni radio əlavə et</string>
     <string name="home_title_internet_radio_station">İnternet radio stansiyaları</string>
     <string name="home_title_most_played">Ən çox dinlənilənlər</string>
@@ -216,7 +204,6 @@
     <string name="playback_speed_dialog_reset_button">Sıfırla</string>
     <string name="playback_speed_dialog_negative_button">Ləğv et</string>
     <string name="player_queue_save_to_playlist">Növbəni pleylistdə yadda saxla</string>
-    <string name="player_queue_load_queue">Növbəni aç</string>
     <string name="player_unknown_format">Naməlum format</string>
     <string name="player_transcoding">Transkodlaşdırma</string>
     <string name="playlist_catalogue_title">Pleylist kataloqu</string>
@@ -255,7 +242,6 @@
     <string name="radio_editor_dialog_added">Radio stansiyası əlavə edildi</string>
     <string name="radio_editor_dialog_updated">Radio stansiyası yeniləndi</string>
     <string name="radio_editor_dialog_title">İnternet radio stansiyası</string>
-    <string name="radio_station_info_empty_button">Bölməni gizlətmək üçün toxunun\nDəyişiklik yenidən başladıqdan sonra görünəcək</string>
     <string name="radio_station_info_empty_subtitle">Radio stansiyası əlavə etdikdən sonra onu burada görəcəksiniz</string>
     <string name="radio_station_info_empty_title">Stansiya tapılmadı!</string>
     <string name="radio_dialog_not_supported_snackbar">Bu server internet radiosunun idarə edilməsini dəstəkləmir.</string>
@@ -335,10 +321,6 @@
     <string name="song_bottom_sheet_rate">Qiymətləndir</string>
     <string name="song_bottom_sheet_remove">Cihazdan sil</string>
     <string name="song_bottom_sheet_remove_from_playlist">Pleylistdən sil</string>
-    <string name="song_list_page_downloaded">Yüklənmiş</string>
-    <string name="song_list_page_most_played">Ən çox dinlənilən mahnılar</string>
-    <string name="song_list_page_recently_added">Son əlavə edilmiş mahnılar</string>
-    <string name="song_list_page_recently_played">Son dinlənilmiş mahnılar</string>
     <string name="song_list_page_starred">Ulduzlu mahnılar</string>
     <string name="song_list_page_top">%1$s — ən populyar mahnılar</string>
     <string name="song_list_page_year">İl: %1$d</string>
@@ -452,8 +434,6 @@
     <string name="la_server_field_server_name">Server adı</string>
     <string name="la_server_field_server_user">İstifadəçi adı</string>
     <string name="la_server_field_server_pass">Parol</string>
-    <string name="la_server_field_server_public_url">İctimai URL</string>
-    <string name="la_server_field_server_local_url">Yerli URL</string>
     <string name="la_server_field_server_cert">Müştəri sertifikatı (istəyə bağlı)</string>
     <string name="la_server_field_plaintext_password_checkbox">Açıq mətnli parol</string>
     <string name="la_server_button_create">Yarat</string>
@@ -468,14 +448,12 @@
     <string name="la_server_toast_connection_success">Uğurla qoşuldu!</string>
     <string name="la_server_toast_connection_failure">Alınmadı: server, URL və ya giriş məlumatları etibarsızdır</string>
     <string name="la_server_toast_connection_error">Şəbəkə xətası:</string>
-    <string name="la_server_switch_local_url">Yerli URL təyin et</string>
     <string name="la_server_switch_cert">Müştəri sertifikatı (mTLS)</string>
 
 
     <string name="la_shortcut_label">Tanışlıq</string>
 
     <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Salam, boş fraqment</string>
 
     <string name="menu_keep_synced_button">Sinxronizasiyanı saxla</string>
     <plurals name="playlist_sync_downloading">

@@ -4,21 +4,17 @@
     <string name="aa_album_recently_added">追加されたアルバム</string>
     <string name="aa_artists">アーティスト</string>
     <string name="aa_home">ホーム</string>
-    <string name="aa_made_for_you">あなたへ</string>
-    <string name="aa_more">もっと見る</string>
     <string name="aa_playlists">プレイリスト</string>
     <string name="aa_radio">ラジオ</string>
     <string name="aa_random">ランダム</string>
     <string name="aa_genres">ジャンル</string>
     <string name="aa_recent_albums">最近の項目</string>
     <string name="aa_song_recently_played">再生した曲</string>
-    <string name="aa_starred">お気に入り</string>
     <string name="aa_starred_albums">★ アルバム</string>
     <string name="aa_starred_artists">★ アーティスト</string>
     <string name="aa_starred_tracks">★ トラック</string>
     <string name="aa_instant_mix">インスタントミックス</string>
     <string name="aa_view_by_albums">アルバムで表示</string>
-    <string name="aa_tracks">トラック</string>
     <string name="aa_quick_mix">クイックミックス</string>
     <string name="aa_my_mix">マイミックス</string>
     <string name="aa_discovery_mix">ディスカバリーミックス</string>
@@ -82,11 +78,6 @@
     <string name="battery_optimization_neutral_button">今後表示しない</string>
     <string name="battery_optimization_positive_button">無効にする</string>
     <string name="bottom_sheet_generating_instant_mix">インスタントミックスを生成中...</string>
-    <string name="connection_alert_dialog_negative_button">キャンセル</string>
-    <string name="connection_alert_dialog_neutral_button">データセーバーを有効にする</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">Wi-Fi以外の接続ではSubsonicサーバーへのアクセスが制限されています。このダイアログを表示させたくない場合は、アプリの設定で接続チェックを無効にしてください。</string>
-    <string name="connection_alert_dialog_title">Wi-Fiに接続されていません</string>
     <string name="content_description_more_options">その他のオプション</string>
     <string name="delete_download_storage_dialog_negative_button">キャンセル</string>
     <string name="delete_download_storage_dialog_positive_button">続行</string>
@@ -140,7 +131,6 @@
     </plurals>
     <string name="exo_controls_heart_off_description">ハートをオフにする</string>
     <string name="exo_controls_heart_on_description">ハートをオンにする</string>
-    <string name="cast_expanded_controller_loading">読み込み中…</string>
     <string name="filter_info_selection">フィルターを2つ以上選択してください</string>
     <string name="filter_title">フィルター</string>
     <string name="filter_artist">アーティストで絞り込み</string>
@@ -149,8 +139,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">ジャンル一覧</string>
     <string name="genre_catalogue_title_expanded">ジャンルを見る</string>
-    <string name="home_section_music">ミュージック</string>
-    <string name="home_section_radio">ラジオ</string>
     <string name="home_subtitle_new_internet_radio_station">新しいラジオを追加</string>
     <string name="home_title_internet_radio_station">インターネットラジオ局</string>
     <string name="home_title_most_played">よく再生する曲</string>
@@ -218,7 +206,6 @@
     <string name="playback_speed_dialog_reset_button">リセット</string>
     <string name="playback_speed_dialog_negative_button">キャンセル</string>
     <string name="player_queue_save_to_playlist">キューをプレイリストに保存</string>
-    <string name="player_queue_load_queue">キューを読み込み</string>
     <string name="player_queue_playing_next">次に再生</string>
     <string name="player_queue_clear">クリア</string>
     <string name="player_queue_shuffle_upcoming">以降の曲をシャッフル</string>
@@ -243,8 +230,6 @@
     <string name="player_queue_play">再生</string>
     <string name="player_queue_pause">一時停止</string>
     <string name="player_queue_all_downloaded">すべての曲がダウンロード済みです</string>
-    <string name="player_queue_loaded">キューを読み込みました</string>
-    <string name="player_queue_no_saved_queue">保存されたキューが見つかりません</string>
     <string name="player_unknown_format">不明な形式</string>
     <string name="player_transcoding">トランスコード</string>
     <string name="playlist_catalogue_title">プレイリスト一覧</string>
@@ -290,7 +275,6 @@
     <string name="radio_editor_dialog_added">ラジオ局を追加しました</string>
     <string name="radio_editor_dialog_updated">ラジオ局を更新しました</string>
     <string name="radio_editor_dialog_title">インターネットラジオ局</string>
-    <string name="radio_station_info_empty_button">タップしてセクションを非表示\n再起動後に反映されます</string>
     <string name="radio_station_info_empty_subtitle">ラジオ局を追加すると、ここに表示されます</string>
     <string name="radio_station_info_empty_title">ラジオ局が見つかりません</string>
     <string name="radio_dialog_not_supported_snackbar">このサーバーではインターネットラジオの管理に対応していません。</string>
@@ -370,10 +354,6 @@
     <string name="song_bottom_sheet_remove_from_playlist">プレイリストから削除</string>
     <string name="song_bottom_sheet_undo">元に戻す</string>
     <string name="song_bottom_sheet_undo_failure">曲を元に戻せませんでした</string>
-    <string name="song_list_page_downloaded">ダウンロード済み</string>
-    <string name="song_list_page_most_played">よく再生するトラック</string>
-    <string name="song_list_page_recently_added">最近追加されたトラック</string>
-    <string name="song_list_page_recently_played">最近再生したトラック</string>
     <string name="song_list_page_starred">お気に入りトラック</string>
     <string name="song_list_page_top">%1$s の人気トラック</string>
     <string name="song_list_page_year">%1$d 年</string>
@@ -460,8 +440,6 @@
     <string name="la_server_field_server_name">サーバー名</string>
     <string name="la_server_field_server_user">ユーザー名</string>
     <string name="la_server_field_server_pass">パスワード</string>
-    <string name="la_server_field_server_public_url">公開URL</string>
-    <string name="la_server_field_server_local_url">ローカルURL</string>
     <string name="la_server_field_server_cert">クライアント証明書（任意）</string>
     <string name="la_server_field_plaintext_password_checkbox">プレーンテキストパスワード</string>
     <string name="la_server_button_create">作成</string>
@@ -476,7 +454,6 @@
     <string name="la_server_toast_connection_success">接続に成功しました</string>
     <string name="la_server_toast_connection_failure">失敗: サーバー、URL、または認証情報が正しくありません</string>
     <string name="la_server_toast_connection_error">ネットワークエラー:</string>
-    <string name="la_server_switch_local_url">ローカルURLを設定</string>
     <string name="la_server_switch_cert">クライアント証明書（mTLS）</string>
     <string name="la_server_switch_headers">カスタムHTTPヘッダー</string>
     <string name="la_server_field_server_headers">1行に1つずつ入力（例: CF-Access-Client-Id: value）</string>
@@ -492,5 +469,4 @@
     <string name="la_perms_access_local_network_description">同じLAN上にある他のデバイスにアクセスするために必要です。</string>
     <string name="la_shortcut_label">はじめに</string>
     <string name="la_button_advanced_editor">サーバーエディターを開く</string>
-    <string name="hello_blank_fragment">空のフラグメント</string>
 </resources>

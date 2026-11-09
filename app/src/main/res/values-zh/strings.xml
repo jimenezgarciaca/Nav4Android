@@ -60,12 +60,6 @@
     <string name="battery_optimization_negative_button">忽略</string>
     <string name="battery_optimization_neutral_button">不再询问</string>
     <string name="battery_optimization_positive_button">禁用</string>
-    <string name="cast_expanded_controller_loading">加载中...</string>
-    <string name="connection_alert_dialog_negative_button">取消</string>
-    <string name="connection_alert_dialog_neutral_button">启用流量节省</string>
-    <string name="connection_alert_dialog_positive_button">确定</string>
-    <string name="connection_alert_dialog_summary">已限制通过 Wi-Fi 以外的连接访问 Subsonic 服务器。 要阻止此警告对话框再次出现，请在应用程序设置中禁用连接检查。</string>
-    <string name="connection_alert_dialog_title">Wi-Fi 网络未连接</string>
     <string name="delete_download_storage_dialog_negative_button">取消</string>
     <string name="delete_download_storage_dialog_positive_button">继续</string>
     <string name="delete_download_storage_dialog_summary">请注意，继续执行此操作将永久删除从所有服务器下载的所有已保存的项目。</string>
@@ -109,8 +103,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">流派目录</string>
     <string name="genre_catalogue_title_expanded">浏览流派</string>
-    <string name="home_section_music">音乐</string>
-    <string name="home_section_radio">电台</string>
     <string name="home_subtitle_new_internet_radio_station">添加新的电台</string>
     <string name="home_title_internet_radio_station">网络广播电台</string>
     <string name="home_title_most_played">最常播放</string>
@@ -150,7 +142,6 @@
     <string name="menu_sort_year">年份</string>
     <string name="menu_unpin_button">从主页移除</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_load_queue">加载队列</string>
     <string name="player_queue_save_to_playlist">保存队列到播放列表</string>
     <string name="player_transcoding">正在转码</string>
     <string name="player_unknown_format">未知格式</string>
@@ -181,7 +172,6 @@
     <string name="radio_editor_dialog_positive_button">保存</string>
     <string name="radio_editor_dialog_title">网络广播电台</string>
     <string name="radio_editor_dialog_updated">已更新电台</string>
-    <string name="radio_station_info_empty_button">单击以隐藏该部分\n重启应用后生效</string>
     <string name="radio_station_info_empty_subtitle">添加广播电台后，您可以在此处找到它</string>
     <string name="radio_station_info_empty_title">没有找到电台！</string>
     <string name="rating_dialog_negative_button">取消</string>
@@ -221,10 +211,6 @@
     <string name="song_bottom_sheet_play_next">下一首播放</string>
     <string name="song_bottom_sheet_rate">评分</string>
     <string name="song_bottom_sheet_remove">移除</string>
-    <string name="song_list_page_downloaded">已下载</string>
-    <string name="song_list_page_most_played">最常播放的歌曲</string>
-    <string name="song_list_page_recently_added">最近添加的歌曲</string>
-    <string name="song_list_page_recently_played">最近播放的歌曲</string>
     <string name="song_list_page_starred">已收藏的歌曲</string>
     <string name="song_list_page_top">%1$s 的热门歌曲</string>
     <string name="song_list_page_year">年份 %1$d</string>

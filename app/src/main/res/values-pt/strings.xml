@@ -42,11 +42,6 @@
     <string name="battery_optimization_negative_button">Ignorar</string>
     <string name="battery_optimization_neutral_button">Não perguntar novamente</string>
     <string name="battery_optimization_positive_button">Desativar</string>
-    <string name="connection_alert_dialog_negative_button">Cancelar</string>
-    <string name="connection_alert_dialog_neutral_button">Ativar economia de dados</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">O acesso ao servidor Subsonic em conexões que não sejam Wi-Fi foi restrito. Para impedir que este aviso apareça novamente, desative a verificação de conexão nas configurações do aplicativo.</string>
-    <string name="connection_alert_dialog_title">Wi-Fi não conectado</string>
     <string name="delete_download_storage_dialog_negative_button">Cancelar</string>
     <string name="delete_download_storage_dialog_positive_button">Continuar</string>
     <string name="delete_download_storage_dialog_summary">Esteja ciente de que esta ação resultará na exclusão permanente de todos os itens baixados de todos os servidores.</string>
@@ -126,7 +121,6 @@
     <string name="radio_editor_dialog_neutral_button">Excluir</string>
     <string name="radio_editor_dialog_positive_button">Salvar</string>
     <string name="radio_editor_dialog_title">Estação de rádio via internet</string>
-    <string name="radio_station_info_empty_button">Clique para ocultar a seção\nOs efeitos serão visíveis ao reiniciar</string>
     <string name="radio_station_info_empty_subtitle">Ao adicionar uma estação de rádio, você a encontrará aqui</string>
     <string name="radio_station_info_empty_title">Nenhuma estação encontrada!</string>
     <string name="rating_dialog_negative_button">Cancelar</string>
@@ -159,10 +153,6 @@
     <string name="song_bottom_sheet_play_next">Tocar em seguida</string>
     <string name="song_bottom_sheet_rate">Avaliar</string>
     <string name="song_bottom_sheet_remove">Remover</string>
-    <string name="song_list_page_downloaded">Baixados</string>
-    <string name="song_list_page_most_played">Músicas mais reproduzidas</string>
-    <string name="song_list_page_recently_added">Músicas recém-adicionadas</string>
-    <string name="song_list_page_recently_played">Músicas recém-reproduzidas</string>
     <string name="song_list_page_starred">Músicas favoritas</string>
     <string name="song_list_page_top">Músicas preferidas de %1$s</string>
     <string name="song_list_page_year">Ano %1$d</string>

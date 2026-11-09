@@ -48,11 +48,6 @@
     <string name="battery_optimization_neutral_button">Nu mai întreba</string>
     <string name="battery_optimization_positive_button">Dezactivaţi</string>
     <string name="bottom_sheet_generating_instant_mix">Se generează mix instant...</string>
-    <string name="connection_alert_dialog_negative_button">Anulati</string>
-    <string name="connection_alert_dialog_neutral_button">Activaţi economisitor de date</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">Accesul la serverul Subsonic pe conexiuni alte decât Wi-Fi a fost restricționat. Pentru a preveni reapariția acestui dialog, dezactivați verificarea conexiunii în setările aplicației.</string>
-    <string name="connection_alert_dialog_title">Wi-Fi nu este conectat</string>
     <string name="delete_download_storage_dialog_negative_button">Anulati</string>
     <string name="delete_download_storage_dialog_positive_button">Continuaţi</string>
     <string name="delete_download_storage_dialog_summary">Vă rugăm să fiți conștienți că continuarea cu această acțiune va duce la ștergerea permanentă a tuturor articolelor salvate descărcate de pe toți serverele.</string>
@@ -88,7 +83,6 @@
     <string name="exo_download_notification_channel_name">Descărcări</string>
     <string name="exo_controls_heart_off_description">Comutați inima în stare inactivă</string>
     <string name="exo_controls_heart_on_description">Comutați inima în stare activă</string>
-    <string name="cast_expanded_controller_loading">Se încarcă…</string>
     <string name="filter_info_selection">Selectați doi sau mai mulți filtre</string>
     <string name="filter_title">Filtru</string>
     <string name="filter_artist">Filtrați artiști</string>
@@ -97,8 +91,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Catalogul Genuri</string>
     <string name="genre_catalogue_title_expanded">Răsfoiți Genuri</string>
-    <string name="home_section_music">Muzică</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Adăugați o nouă radio</string>
     <string name="home_title_internet_radio_station">Stații radio internet</string>
     <string name="home_title_most_played">Cele mai ascultate</string>
@@ -139,7 +131,6 @@
     <string name="menu_sort_year">Anul</string>
     <string name="player_playback_speed">%1$.2fx</string>
     <string name="player_queue_save_to_playlist">Salvați Coada în Playlist</string>
-    <string name="player_queue_load_queue">Încărcați Coada</string>
     <string name="player_unknown_format">Format necunoscut</string>
     <string name="player_transcoding">Transcodare</string>
     <string name="playlist_catalogue_title">Catalogul Playlisturi</string>
@@ -168,7 +159,6 @@
     <string name="radio_editor_dialog_added">Stație radio adăugată</string>
     <string name="radio_editor_dialog_updated">Stație radio actualizată</string>
     <string name="radio_editor_dialog_title">Stație Radio Internet</string>
-    <string name="radio_station_info_empty_button">Faceți clic pentru a ascunde secțiunea\nEfectele vor fi vizibile la restart</string>
     <string name="radio_station_info_empty_subtitle">Odată ce adăugați o stație radio, o veți găsi aici</string>
     <string name="radio_station_info_empty_title">Nu au fost găsite stații!</string>
     <string name="radio_dialog_not_supported_snackbar">Gestionarea radioului internet nu este acceptată de acest server.</string>
@@ -224,10 +214,6 @@
     <string name="song_bottom_sheet_play_next">Redați următoarea</string>
     <string name="song_bottom_sheet_rate">Evaluaţi</string>
     <string name="song_bottom_sheet_remove">Eliminaţi</string>
-    <string name="song_list_page_downloaded">Descarcate</string>
-    <string name="song_list_page_most_played">Piese cele mai ascultate</string>
-    <string name="song_list_page_recently_added">Piese adăugate recent</string>
-    <string name="song_list_page_recently_played">Piese redate recent</string>
     <string name="song_list_page_starred">Piese marcate</string>
     <string name="song_list_page_top">Piesele top ale lui %1$s</string>
     <string name="song_list_page_year">Anul %1$d</string>

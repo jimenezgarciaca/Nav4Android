@@ -4,21 +4,17 @@
     <string name="aa_album_recently_added">Недавно добавленные альбомы</string>
     <string name="aa_artists">Исполнители</string>
     <string name="aa_home">Главная</string>
-    <string name="aa_made_for_you">Для вас</string>
-    <string name="aa_more">Ещё</string>
     <string name="aa_playlists">Плейлисты</string>
     <string name="aa_radio">Радио</string>
     <string name="aa_random">Перемешать</string>
     <string name="aa_genres">Жанры</string>
     <string name="aa_recent_albums">Недавнее</string>
     <string name="aa_song_recently_played">Недавно прослушанные треки</string>
-    <string name="aa_starred">Избранное</string>
     <string name="aa_starred_albums">★ Избранные альбомы</string>
     <string name="aa_starred_artists">★ Избранные исполнители</string>
     <string name="aa_starred_tracks">★ Избранные треки</string>
     <string name="aa_instant_mix">Мгновенный микс</string>
     <string name="aa_view_by_albums">Группировать по альбомам</string>
-    <string name="aa_tracks">Треки</string>
     <string name="aa_quick_mix">Быстрый микс</string>
     <string name="aa_my_mix">Мой микс</string>
     <string name="aa_discovery_mix">Микс "Открытия"</string>
@@ -82,11 +78,6 @@
     <string name="battery_optimization_neutral_button">Больше не спрашивать</string>
     <string name="battery_optimization_positive_button">Отключить</string>
     <string name="bottom_sheet_generating_instant_mix">Создание микса…</string>
-    <string name="connection_alert_dialog_negative_button">Отмена</string>
-    <string name="connection_alert_dialog_neutral_button">Включить эк. трафика</string>
-    <string name="connection_alert_dialog_positive_button">ОК</string>
-    <string name="connection_alert_dialog_summary">Доступ к серверу вне Wi-Fi ограничен. Чтобы отключить это предупреждение, снимите галочку проверки сети в настройках.</string>
-    <string name="connection_alert_dialog_title">Нет подключения к Wi-Fi</string>
     <string name="content_description_more_options">Ещё</string>
     <string name="delete_download_storage_dialog_negative_button">Отмена</string>
     <string name="delete_download_storage_dialog_positive_button">Продолжить</string>
@@ -152,7 +143,6 @@
     </plurals>
     <string name="exo_controls_heart_off_description">Убрать из избранного</string>
     <string name="exo_controls_heart_on_description">Добавить в избранное</string>
-    <string name="cast_expanded_controller_loading">Загрузка…</string>
     <string name="filter_info_selection">Выберите от двух фильтров</string>
     <string name="filter_title">Фильтр</string>
     <string name="filter_artist">Фильтр исполнителей</string>
@@ -161,8 +151,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Жанры</string>
     <string name="genre_catalogue_title_expanded">Обзор жанров</string>
-    <string name="home_section_music">Музыка</string>
-    <string name="home_section_radio">Радио</string>
     <string name="home_subtitle_new_internet_radio_station">Добавить радиостанцию</string>
     <string name="home_title_internet_radio_station">Интернет-радио</string>
     <string name="home_title_most_played">Часто слушаемое</string>
@@ -227,7 +215,6 @@
     <string name="playback_speed_dialog_reset_button">Сброс</string>
     <string name="playback_speed_dialog_negative_button">Отмена</string>
     <string name="player_queue_save_to_playlist">Сохранить в плейлист</string>
-    <string name="player_queue_load_queue">Загрузить очередь</string>
     <string name="player_unknown_format">Неизв. формат</string>
     <string name="player_transcoding">Транскод</string>
     <string name="playlist_catalogue_title">Плейлисты</string>
@@ -278,7 +265,6 @@
     <string name="radio_editor_dialog_added">Станция добавлена</string>
     <string name="radio_editor_dialog_updated">Станция обновлена</string>
     <string name="radio_editor_dialog_title">Интернет-радио</string>
-    <string name="radio_station_info_empty_button">Нажмите, чтобы скрыть\n(потребуется перезапуск)</string>
     <string name="radio_station_info_empty_subtitle">Добавленные станции появятся здесь</string>
     <string name="radio_station_info_empty_title">Станций нет</string>
     <string name="radio_dialog_not_supported_snackbar">Сервер не поддерживает интернет-радио.</string>
@@ -358,10 +344,6 @@
     <string name="song_bottom_sheet_remove_from_playlist">Из плейлиста</string>
     <string name="song_bottom_sheet_undo">Отмена</string>
     <string name="song_bottom_sheet_undo_failure">Не удалось вернуть трек</string>
-    <string name="song_list_page_downloaded">Скачанные</string>
-    <string name="song_list_page_most_played">Часто слушаемые треки</string>
-    <string name="song_list_page_recently_added">Недавно добавленные треки</string>
-    <string name="song_list_page_recently_played">Недавно прослушанные треки</string>
     <string name="song_list_page_starred">Избранные треки</string>
     <string name="song_list_page_top">Топ треков %1$s</string>
     <string name="song_list_page_year">Год %1$d</string>
@@ -462,8 +444,6 @@
     <string name="la_server_field_server_name">Имя сервера</string>
     <string name="la_server_field_server_user">Логин</string>
     <string name="la_server_field_server_pass">Пароль</string>
-    <string name="la_server_field_server_public_url">Публичный URL</string>
-    <string name="la_server_field_server_local_url">Локальный URL</string>
     <string name="la_server_field_server_cert">Клиентский сертификат (опц.)</string>
     <string name="la_server_field_plaintext_password_checkbox">Передавать пароль открытым текстом</string>
     <string name="la_server_button_create">Создать</string>
@@ -478,7 +458,6 @@
     <string name="la_server_toast_connection_success">Успешно подключено!</string>
     <string name="la_server_toast_connection_failure">Ошибка: неверный сервер, URL или учётные данные</string>
     <string name="la_server_toast_connection_error">Ошибка сети:</string>
-    <string name="la_server_switch_local_url">Указать локальный URL</string>
     <string name="la_server_switch_cert">Клиентский сертификат (mTLS)</string>
 
     <string name="la_perms_description">Необходимые разрешения и их назначение приведены ниже.</string>
@@ -494,6 +473,5 @@
     <string name="la_shortcut_label">Введение</string>
 
     <!-- TODO: Remove or change this placeholder text -->
-    <string name="hello_blank_fragment">Hello blank fragment</string>
 
 </resources>

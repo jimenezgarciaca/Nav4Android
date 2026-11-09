@@ -4,21 +4,17 @@
 	<string name="aa_album_recently_added">Albums ajoutés</string>
     <string name="aa_artists">Artistes</string>
     <string name="aa_home">Accueil</string>
-	<string name="aa_made_for_you">Pour vous</string>
-    <string name="aa_more">Plus</string>
     <string name="aa_playlists">Playlists</string>
 	<string name="aa_radio">Radio</string>
     <string name="aa_random">Aléatoire</string>
 	<string name="aa_genres">Genres</string>
     <string name="aa_recent_albums">Récents</string>
     <string name="aa_song_recently_played">Titres joués</string>
-    <string name="aa_starred">Favoris</string>
     <string name="aa_starred_albums">Albums ★</string>
     <string name="aa_starred_artists">Artistes ★</string>
     <string name="aa_starred_tracks">Titres ★</string>
     <string name="aa_instant_mix">Mix instantané</string>
     <string name="aa_view_by_albums">Vue par albums</string>
-    <string name="aa_tracks">Titres</string>
     <string name="aa_quick_mix">Mix rapide</string>
     <string name="aa_my_mix">Mon mix</string>
     <string name="aa_discovery_mix">Mix découverte</string>
@@ -79,11 +75,6 @@
     <string name="battery_optimization_neutral_button">Ne pas me redemander</string>
     <string name="battery_optimization_positive_button">Désactiver</string>
     <string name="bottom_sheet_generating_instant_mix">Génération du mix instantané…</string>
-    <string name="connection_alert_dialog_negative_button">Annuler</string>
-    <string name="connection_alert_dialog_neutral_button">Activer l\'économie de données</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">L\'accès au serveur Subsonic sur des connexions autres que le Wi-Fi a été bloqué. Pour empêcher cette alerte de réapparaître, désactiver la vérification de la connexion dans les paramètres de l\'app.</string>
-    <string name="connection_alert_dialog_title">Wi-Fi déconnecté</string>
     <string name="delete_download_storage_dialog_negative_button">Annuler</string>
     <string name="delete_download_storage_dialog_positive_button">Continuer</string>
     <string name="delete_download_storage_dialog_summary">Attention, la poursuite de cette action entraînera la suppression définitive de tous les éléments sauvegardés et téléchargés à partir de tous les serveurs</string>
@@ -119,7 +110,6 @@
     <string name="exo_download_notification_channel_name">Téléchargements</string>
     <string name="exo_controls_heart_off_description">Désactiver les boutons Cœur</string>
     <string name="exo_controls_heart_on_description">Activer les boutons Cœur</string>
-    <string name="cast_expanded_controller_loading">Chargement…</string>
     <string name="filter_info_selection">Sélectionnez deux filtres ou plus</string>
     <string name="filter_title">Filtrer</string>
     <string name="filter_artist">Filtrer par artiste</string>
@@ -128,8 +118,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Catalogue des Genres</string>
     <string name="genre_catalogue_title_expanded">Parcourir les Genres</string>
-    <string name="home_section_music">Musique</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Ajouter une radio</string>
     <string name="home_title_internet_radio_station">Stations Radio Internet</string>
     <string name="home_title_most_played">Les plus écoutés</string>
@@ -179,7 +167,6 @@
 	<string name="playback_speed_dialog_title">Vitesse de lecture</string>
 	<string name="playback_speed_dialog_negative_button">Annuler</string>
     <string name="player_queue_save_to_playlist">Sauvegarder la file d\'attente dans une playlist</string>
-    <string name="player_queue_load_queue">Charger la file d\'attente</string>
     <string name="player_unknown_format">Format inconnu</string>
     <string name="player_transcoding">Transcodage</string>
     <string name="playlist_catalogue_title">Catalogue des Playlists</string>
@@ -215,7 +202,6 @@
     <string name="radio_editor_dialog_added">Station de radio ajoutée</string>
     <string name="radio_editor_dialog_updated">Station de radio modifiée</string>
     <string name="radio_editor_dialog_title">Station de radio Internet</string>
-    <string name="radio_station_info_empty_button">Cliquez pour cacher la section\nLes changements seront visibles au redémarrage de l\'app</string>
     <string name="radio_station_info_empty_subtitle">Dès que vous ajouterez une station radio, vous la retrouverez ici</string>
     <string name="radio_station_info_empty_title">Aucune station trouvée !</string>
     <string name="radio_dialog_not_supported_snackbar">Ce serveur ne supporte pas la gestion de radios Internet.</string>
@@ -292,10 +278,6 @@
     <string name="song_bottom_sheet_rate">Noter</string>
     <string name="song_bottom_sheet_remove">Retirer</string>
 	<string name="song_bottom_sheet_remove_from_playlist">Retirer de la playlist</string>
-    <string name="song_list_page_downloaded">Téléchargé</string>
-    <string name="song_list_page_most_played">Titres les plus joués</string>
-    <string name="song_list_page_recently_added">Titres ajoutés récemment</string>
-    <string name="song_list_page_recently_played">Titres joués récemment</string>
     <string name="song_list_page_starred">Titres favoris</string>
     <string name="song_list_page_top">Les meilleurs titres de %1$s</string>
     <string name="song_list_page_year">Année %1$d</string>

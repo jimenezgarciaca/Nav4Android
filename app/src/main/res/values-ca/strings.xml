@@ -5,21 +5,17 @@
 	<string name="aa_album_recently_added">Àlbums afegits</string>
     <string name="aa_artists">Artistes</string>
     <string name="aa_home">Inici</string>
-	<string name="aa_made_for_you">Per a vós</string>
-    <string name="aa_more">Més</string>
     <string name="aa_playlists">Llistes de reproducció</string>
 	<string name="aa_radio">Ràdio</string>
     <string name="aa_random">Aleatori</string>
     <string name="aa_genres">Gèneres</string>
     <string name="aa_recent_albums">Recents</string>
     <string name="aa_song_recently_played">Pistes reproduïdes</string>
-    <string name="aa_starred">Preferits</string>
     <string name="aa_starred_albums">Àlbums amb ★</string>
     <string name="aa_starred_artists">Artistes amb ★</string>
     <string name="aa_starred_tracks">Pistes amb ★</string>
     <string name="aa_instant_mix">Mescla instantània</string>
     <string name="aa_view_by_albums">Visualitza per àlbums</string>
-    <string name="aa_tracks">Pistes</string>
     <string name="aa_quick_mix">Mescla ràpida</string>
     <string name="aa_my_mix">La meva mescla</string>
     <string name="aa_discovery_mix">Mescla de descobriment</string>
@@ -80,11 +76,6 @@
     <string name="battery_optimization_neutral_button">No ho tornis a preguntar</string>
     <string name="battery_optimization_positive_button">Inhabilita</string>
     <string name="bottom_sheet_generating_instant_mix">S\'està generant la mescla instantània...</string>
-    <string name="connection_alert_dialog_negative_button">Cancel·la</string>
-    <string name="connection_alert_dialog_neutral_button">Habilita l\'estalvi de dades</string>
-    <string name="connection_alert_dialog_positive_button">D\'acord</string>
-    <string name="connection_alert_dialog_summary">S\'ha restringit l\'accés al servidor del Subsonic en connexions que no són wifi. Per a impedir que torni a aparèixer aquesta alerta, inhabiliteu la comprovació de la connexió als paràmetres de l\'aplicació.</string>
-    <string name="connection_alert_dialog_title">Xarxa wifi no connectada</string>
     <string name="delete_download_storage_dialog_negative_button">Cancel·la</string>
     <string name="delete_download_storage_dialog_positive_button">Continua</string>
     <string name="delete_download_storage_dialog_summary">Tingueu en compte que, si continueu, se suprimiran permanentment tots els elements baixats de tots els servidors.</string>
@@ -120,7 +111,6 @@
     <string name="exo_download_notification_channel_name">Baixades</string>
     <string name="exo_controls_heart_off_description">Treu el cor</string>
     <string name="exo_controls_heart_on_description">Posa un cor</string>
-    <string name="cast_expanded_controller_loading">S\'està carregant...</string>
     <string name="filter_info_selection">Seleccioneu dos o més filtres</string>
     <string name="filter_title">Filtre</string>
     <string name="filter_artist">Filtra per artistes</string>
@@ -129,8 +119,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Catàleg de gèneres</string>
     <string name="genre_catalogue_title_expanded">Exploració de gèneres</string>
-    <string name="home_section_music">Música</string>
-    <string name="home_section_radio">Ràdio</string>
     <string name="home_subtitle_new_internet_radio_station">Afegeix una ràdio nova</string>
     <string name="home_title_internet_radio_station">Emissores de ràdio per Internet</string>
     <string name="home_title_most_played">Més reproduccions</string>
@@ -182,7 +170,6 @@
     <string name="playback_speed_dialog_title">Velocitat de reproducció</string>
     <string name="playback_speed_dialog_negative_button">Cancel·la</string>
     <string name="player_queue_save_to_playlist">Desa la cua en una llista de reproducció</string>
-    <string name="player_queue_load_queue">Carrega la cua</string>
     <string name="player_unknown_format">Format desconegut</string>
     <string name="player_transcoding">Transcodificació</string>
     <string name="playlist_catalogue_title">Catàleg de llistes de reproducció</string>
@@ -218,7 +205,6 @@
     <string name="radio_editor_dialog_added">S\'ha afegit l\'emissora de ràdio</string>
     <string name="radio_editor_dialog_updated">S\'ha actualitzat l\'emissora de ràdio</string>
     <string name="radio_editor_dialog_title">Emissora de ràdio per Internet</string>
-    <string name="radio_station_info_empty_button">Feu clic per a ocultar la secció.\nEls efectes seran visibles quan reinicieu l\'aplicació.</string>
     <string name="radio_station_info_empty_subtitle">Quan afegiu una emissora de ràdio, la trobareu aquí.</string>
     <string name="radio_station_info_empty_title">No s\'ha trobat cap emissora.</string>
     <string name="radio_dialog_not_supported_snackbar">Aquest servidor no és compatible amb la gestió de ràdio per Internet.</string>
@@ -295,10 +281,6 @@
     <string name="song_bottom_sheet_rate">Valoració</string>
     <string name="song_bottom_sheet_remove">Suprimeix del dispositiu</string>
     <string name="song_bottom_sheet_remove_from_playlist">Suprimeix de la llista de reproducció</string>
-    <string name="song_list_page_downloaded">Baixades</string>
-    <string name="song_list_page_most_played">Pistes més reproduïdes</string>
-    <string name="song_list_page_recently_added">Pistes afegides recentment</string>
-    <string name="song_list_page_recently_played">Pistes reproduïdes recentment</string>
     <string name="song_list_page_starred">Pistes amb estrelles</string>
     <string name="song_list_page_top">Les millors cançons de %1$s</string>
     <string name="song_list_page_year">Any %1$d</string>

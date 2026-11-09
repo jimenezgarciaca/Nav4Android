@@ -73,6 +73,9 @@
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="android.media.browse.MediaBrowserService"/>
+                <!-- Se mantiene: Android Auto/lint lo exigen para la búsqueda por voz. La búsqueda
+                     en sí llega por la sesión (onSetMediaItems con searchQuery). -->
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/>
             </intent-filter>
         </service>
 

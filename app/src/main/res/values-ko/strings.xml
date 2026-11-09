@@ -44,11 +44,6 @@
     <string name="battery_optimization_negative_button">무시</string>
     <string name="battery_optimization_neutral_button">다시 묻지 않기</string>
     <string name="battery_optimization_positive_button">비활성</string>
-    <string name="connection_alert_dialog_negative_button">취소</string>
-    <string name="connection_alert_dialog_neutral_button">데이터 세이버 활성</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">Wi-Fi가 연결되지 않은 상태에서 Subsonic 서버에 대한 액세스가 제한되었습니다. 이 경고를 다시 보지 않으려면 앱 설정에서 연결 확인을 비활성화 해주세요.</string>
-    <string name="connection_alert_dialog_title">Wi-Fi가 연결되지 않음</string>
     <string name="delete_download_storage_dialog_negative_button">취소</string>
     <string name="delete_download_storage_dialog_positive_button">계속</string>
     <string name="delete_download_storage_dialog_summary">계속할 시 서버에서 다운로드한 모든 저장 항목이 영구적으로 삭제됩니다.</string>
@@ -79,7 +74,6 @@
     <string name="filter_title_expanded">장르 필터링</string>
     <string name="genre_catalogue_title">장르 카탈로그</string>
     <string name="genre_catalogue_title_expanded">장르 찾아보기</string>
-    <string name="home_section_radio">라디오</string>
     <string name="home_subtitle_new_internet_radio_station">새 라디오 추가</string>
     <string name="home_title_internet_radio_station">인터넷 라디오 스테이션</string>
     <string name="home_title_most_played">가장 많이 재생</string>
@@ -134,7 +128,6 @@
     <string name="radio_editor_dialog_neutral_button">삭제</string>
     <string name="radio_editor_dialog_positive_button">저장</string>
     <string name="radio_editor_dialog_title">인터넷 라디오 섹션</string>
-    <string name="radio_station_info_empty_button">섹션을 숨기려면 클릭하세요.\n다시 시작하면 적용됩니다.</string>
     <string name="radio_station_info_empty_subtitle">라디오 스테이션을 추가하면 표시됩니다.</string>
     <string name="radio_station_info_empty_title">스테이션을 찾을 수 없습니다.</string>
     <string name="rating_dialog_negative_button">취소</string>
@@ -168,10 +161,6 @@
     <string name="song_bottom_sheet_play_next">다음 재생</string>
     <string name="song_bottom_sheet_rate">별점</string>
     <string name="song_bottom_sheet_remove">제거</string>
-    <string name="song_list_page_downloaded">다운로드됨</string>
-    <string name="song_list_page_most_played">가장 많이 재생한 트랙</string>
-    <string name="song_list_page_recently_added">최근 추가한 트랙</string>
-    <string name="song_list_page_recently_played">최근 재생한 트랙</string>
     <string name="song_list_page_starred">즐겨찾기한 트랙</string>
     <string name="song_list_page_top">%1$s\의 top tracks</string>
     <string name="song_list_page_year">년도 %1$d</string>
@@ -199,7 +188,6 @@
     <string name="track_info_transcoded_content_type">트랜스코딩된 콘텐츠 유형</string>
     <string name="track_info_transcoded_suffix">트랜스코딩된 접미사</string>
     <string name="track_info_year">년도</string>
-    <string name="home_section_music">음악</string>
     <string name="menu_sort_recently_added">최근에 추가됨</string>
     <string name="menu_sort_recently_played">최근에 재생됨</string>
     <string name="menu_sort_most_played">많이 재생됨</string>

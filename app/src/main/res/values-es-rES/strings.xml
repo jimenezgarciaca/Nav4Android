@@ -53,11 +53,6 @@
     <string name="battery_optimization_negative_button">Ignorar</string>
     <string name="battery_optimization_neutral_button">No volver a preguntar</string>
     <string name="battery_optimization_positive_button">Desactivar</string>
-    <string name="connection_alert_dialog_negative_button">Cancelar</string>
-    <string name="connection_alert_dialog_neutral_button">Habilitar el ahorro de datos</string>
-    <string name="connection_alert_dialog_positive_button">Aceptar</string>
-    <string name="connection_alert_dialog_summary">El acceso al servidor de Subsonic en conexiones que no sean Wi-Fi ha sido restringido. Para evitar que este cuadro de diálogo aparezca de nuevo, desactiva la opción de comprobar conexión en las preferencias de la app.</string>
-    <string name="connection_alert_dialog_title">No te has conectado a una red Wi-Fi</string>
     <string name="content_description_more_options">Más opciones</string>
     <string name="delete_download_storage_dialog_negative_button">Cancelar</string>
     <string name="delete_download_storage_dialog_positive_button">Continuar</string>
@@ -92,7 +87,6 @@
     <string name="error_required">Obligatorio</string>
     <string name="exo_download_notification_channel_name">Descargas</string>
     <string name="exo_controls_heart_on_description">Añadir a favoritos</string>
-    <string name="cast_expanded_controller_loading">Cargando…</string>
     <string name="filter_info_selection">Selecciona dos o más filtros</string>
     <string name="filter_title">Filtrar</string>
     <string name="filter_artist">Filtrar artistas</string>
@@ -101,8 +95,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Géneros</string>
     <string name="genre_catalogue_title_expanded">Explorar géneros</string>
-    <string name="home_section_music">Música</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Añadir una nueva emisora de radio</string>
     <string name="home_title_internet_radio_station">Emisoras de radio en internet</string>
     <string name="home_title_most_played">Lo más reproducido</string>
@@ -181,7 +173,6 @@
     <string name="radio_editor_dialog_positive_button">Guardar</string>
     <string name="radio_editor_dialog_updated">Emisora de radio actualizada</string>
     <string name="radio_editor_dialog_title">Emisora</string>
-    <string name="radio_station_info_empty_button">Pulsa para ocultar la sección\nLos cambios serán visibles al reiniciar la app</string>
     <string name="radio_station_info_empty_subtitle">Una vez que añadas una emisora de radio, la encontrarás aquí</string>
     <string name="radio_station_info_empty_title">No hay emisoras de radio</string>
     <string name="radio_dialog_not_supported_snackbar">Este servidor no soporta emisoras de radio en Internet.</string>
@@ -242,10 +233,6 @@
     <string name="song_bottom_sheet_go_to_artist">Ir al artista</string>
     <string name="song_bottom_sheet_instant_mix">Mix instantáneo</string>
     <string name="song_bottom_sheet_play_next">Reproducir siguiente</string>
-    <string name="song_list_page_downloaded">Descargado</string>
-    <string name="song_list_page_most_played">Pistas más reproducidas</string>
-    <string name="song_list_page_recently_added">Pistas añadidas recientemente</string>
-    <string name="song_list_page_recently_played">Pistas reproducidas recientemente</string>
     <string name="song_list_page_starred">Pistas destacadas</string>
     <string name="song_list_page_top">Las mejores pistas de %1$s</string>
     <string name="song_list_page_year">Año %1$d</string>
@@ -262,7 +249,6 @@
         <item quantity="many">Descargando %d canciones</item>
     </plurals>
     <string name="download_refresh_no_directory">Establece una carpeta de descarga para actualizar tus descargas</string>
-    <string name="player_queue_load_queue">Cargar cola de reproducción</string>
     <string name="player_queue_playing_next">Siguiente</string>
     <string name="player_queue_clear">Limpiar</string>
     <string name="player_queue_section_manual">Siguiente en la cola</string>
@@ -280,8 +266,6 @@
     <string name="player_queue_play">Reproducir</string>
     <string name="player_queue_pause">Pausa</string>
     <string name="player_queue_all_downloaded">Ya se han descargado todas las canciones</string>
-    <string name="player_queue_loaded">Cola cargada</string>
-    <string name="player_queue_no_saved_queue">No se encontró ninguna cola guardada</string>
     <string name="exo_controls_heart_off_description">Eliminar de favoritos</string>
     <string name="asset_link_chip_text">%1$s • %2$s</string>
     <string name="asset_link_copied_toast">Copiado %1$s al portapapeles</string>
@@ -308,15 +292,12 @@
     <string name="aa_album_recently_added">Álbumes añadidos</string>
     <string name="aa_artists">Artistas</string>
     <string name="aa_home">Inicio</string>
-    <string name="aa_made_for_you">Para ti</string>
-    <string name="aa_more">Más</string>
     <string name="aa_playlists">Listas de reproducción</string>
     <string name="aa_radio">Radio</string>
     <string name="aa_random">Aleatorio</string>
     <string name="aa_genres">Géneros</string>
     <string name="aa_recent_albums">Reciente</string>
     <string name="aa_song_recently_played">Última canción reproducida</string>
-    <string name="aa_starred">Favoritos</string>
     <string name="aa_starred_albums">★ Álbumes</string>
     <string name="aa_starred_artists">★ Artistas</string>
     <string name="playlist_chooser_dialog_toast_remove_success">Canción eliminada de la lista</string>
@@ -326,7 +307,6 @@
     <string name="nav_drawer_index">Índice</string>
     <string name="aa_instant_mix">Mix instantáneo</string>
     <string name="aa_view_by_albums">Ver por álbumes</string>
-    <string name="aa_tracks">Pistas</string>
     <string name="aa_quick_mix">Mix rápido</string>
     <string name="aa_my_mix">Mi mix</string>
     <string name="artist_page_title_ep_section">EPs</string>
@@ -434,8 +414,6 @@
     <string name="la_server_field_server_name">Nombre del servidor</string>
     <string name="la_server_field_server_user">Usuario</string>
     <string name="la_server_field_server_pass">Contraseña</string>
-    <string name="la_server_field_server_public_url">URL pública</string>
-    <string name="la_server_field_server_local_url">URL local</string>
     <string name="la_server_field_server_cert">Certificado del cliente (opcional)</string>
     <string name="la_server_field_plaintext_password_checkbox">Contraseña en texto plano</string>
     <string name="la_server_button_create">Crear</string>
@@ -450,7 +428,6 @@
     <string name="la_server_toast_connection_success">¡Conectado con éxito!</string>
     <string name="la_server_toast_connection_failure">Error: servidor, URL o credenciales no válidas</string>
     <string name="la_server_toast_connection_error">Error de red:</string>
-    <string name="la_server_switch_local_url">Establece una URL local</string>
     <string name="la_server_switch_cert">Certificado del cliente (mTLS)</string>
     <string name="la_shortcut_label">Introducción</string>
     <string name="artist_page_title_most_streamed_song_unavailable">No hay canciones principales disponibles\nToca para ocultar</string>
@@ -487,7 +464,6 @@
     <string name="la_button_advanced_editor">Abrir editor de servidores</string>
     <string name="empty_string" />
     <string name="playback_speed_manual_pitch_value">%1$.0f%%</string>
-    <string name="hello_blank_fragment">Hola, fragmento vacío</string>
     <plurals name="notification_tracks_downloaded">
         <item quantity="one">1 pista descargada</item>
         <item quantity="many">%d pistas descargadas</item>

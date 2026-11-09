@@ -4,21 +4,17 @@
 	<string name="aa_album_recently_added">Dodane albumy</string>
     <string name="aa_artists">Wykonawcy</string>
     <string name="aa_home">Strona główna</string>
-	<string name="aa_made_for_you">Dla ciebie</string>
-    <string name="aa_more">Więcej</string>
     <string name="aa_playlists">Playlisty</string>
 	<string name="aa_radio">Radio</string>
     <string name="aa_random">Losowe</string>
 	<string name="aa_genres">Gatunki</string>
     <string name="aa_recent_albums">Ostatnie</string>
     <string name="aa_song_recently_played">Odtwarzane utwory</string>
-	<string name="aa_starred">Oznaczone gwiazdką</string>
     <string name="aa_starred_albums">★ Albumy</string>
     <string name="aa_starred_artists">★ Wykonawcy</string>
     <string name="aa_starred_tracks">★ Utwory</string>
 	<string name="aa_instant_mix">Natychmiastowy mix</string>
     <string name="aa_view_by_albums">Wyświetlaj według albumów</string>
-    <string name="aa_tracks">Utwory</string>
 	<string name="aa_quick_mix">Szybki mix</string>
     <string name="aa_my_mix">Mój mix</string>
     <string name="aa_discovery_mix">Mix odkrywania</string>
@@ -82,11 +78,6 @@
     <string name="battery_optimization_neutral_button">Nie pytaj ponownie</string>
     <string name="battery_optimization_positive_button">Wyłącz</string>
     <string name="bottom_sheet_generating_instant_mix">Generowanie natychmiastowego mixu...</string>
-    <string name="connection_alert_dialog_negative_button">Anuluj</string>
-    <string name="connection_alert_dialog_neutral_button">Włącz oszczędzanie danych</string>
-    <string name="connection_alert_dialog_positive_button">OK</string>
-    <string name="connection_alert_dialog_summary">Dostęp do serwera Subsonic na połaczeniach innych niż Wi-Fi został ograniczony. Aby zapobiec ponownemu pojawieniu się tej informacji, wyłącz sprawdzanie połączenia w ustawieniach aplikacji.</string>
-    <string name="connection_alert_dialog_title">Nie połączono z Wi-Fi</string>
 	<string name="content_description_more_options">Więcej opcji</string>
     <string name="delete_download_storage_dialog_negative_button">Anuluj</string>
     <string name="delete_download_storage_dialog_positive_button">Kontynuuj</string>
@@ -149,7 +140,6 @@
     </plurals>
     <string name="exo_controls_heart_off_description">Wyłącz serce</string>
     <string name="exo_controls_heart_on_description">Włącz serce</string>
-    <string name="cast_expanded_controller_loading">Ładowanie…</string>
     <string name="filter_info_selection">Wybierz dwa lub więcej filtrów</string>
     <string name="filter_title">Filtry</string>
     <string name="filter_artist">Filtruj wykonawców</string>
@@ -158,8 +148,6 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Katalog Gatunków</string>
     <string name="genre_catalogue_title_expanded">Przeglądaj Gatunki</string>
-    <string name="home_section_music">Muzyka</string>
-    <string name="home_section_radio">Radio</string>
     <string name="home_subtitle_new_internet_radio_station">Dodaj nowe radio</string>
     <string name="home_title_internet_radio_station">Internetowe stacje radiowe</string>
     <string name="home_title_most_played">Najczęściej odtwarzane</string>
@@ -227,7 +215,6 @@
     <string name="playback_speed_dialog_reset_button">Reset</string>
     <string name="playback_speed_dialog_negative_button">Anuluj</string>
     <string name="player_queue_save_to_playlist">Zapisz kolejkę do playlisty</string>
-    <string name="player_queue_load_queue">Wczytaj kolejkę</string>
 	<string name="player_queue_playing_next">Następne odtwarzane</string>
     <string name="player_queue_clear">Wyczyść</string>
     <string name="player_queue_shuffle_upcoming">Wymieszaj nadchodzące</string>
@@ -264,8 +251,6 @@
     <string name="player_queue_play">Odtwarzaj</string>
     <string name="player_queue_pause">Pauza</string>
     <string name="player_queue_all_downloaded">Pobrano już wszystkie piosenki</string>
-    <string name="player_queue_loaded">Kolejka załadowana</string>
-    <string name="player_queue_no_saved_queue">Nie znaleziono zapisanej kolejki</string>
     <string name="player_unknown_format">Nieznany format</string>
     <string name="player_transcoding">Transkodowanie</string>
     <string name="playlist_catalogue_title">Katalog Playlist</string>
@@ -311,7 +296,6 @@
     <string name="radio_editor_dialog_added">Dodano stację radiową</string>
     <string name="radio_editor_dialog_updated">Stacja radiowa uaktualniona</string>
     <string name="radio_editor_dialog_title">Internetowa Stacja Radiowa</string>
-    <string name="radio_station_info_empty_button">Naciśnij aby ukryć tę sekcję\nEfekty będą widoczne po restarcie</string>
     <string name="radio_station_info_empty_subtitle">Gdy dodasz stację radiową, znajdziesz ją tutaj</string>
     <string name="radio_station_info_empty_title">Nie znaleziono stacji!</string>
     <string name="radio_dialog_not_supported_snackbar">Zarządzanie internetowymi stacjami radiowymi nie jest obsługiwane przez ten serwer.</string>
@@ -391,10 +375,6 @@
     <string name="song_bottom_sheet_remove_from_playlist">Usuń z playlisty</string>
     <string name="song_bottom_sheet_undo">Cofnij</string>
     <string name="song_bottom_sheet_undo_failure">Nie udało się odłożyć piosenki na miejsce</string>
-    <string name="song_list_page_downloaded">Pobrane</string>
-    <string name="song_list_page_most_played">Najczęściej odtwarzane utwory</string>
-    <string name="song_list_page_recently_added">Utwory dodane ostatnio</string>
-    <string name="song_list_page_recently_played">Utwory odtwarzane ostatnio</string>
     <string name="song_list_page_starred">Utwory oznaczone gwiazdką</string>
     <string name="song_list_page_top">%1$s\ top utwory</string>
     <string name="song_list_page_year">Rok %1$d</string>
@@ -505,8 +485,6 @@
     <string name="la_server_field_server_name">Nazwa serwera</string>
     <string name="la_server_field_server_user">Nazwa użytkownika</string>
     <string name="la_server_field_server_pass">Hasło</string>
-    <string name="la_server_field_server_public_url">Publiczny adres URL</string>
-    <string name="la_server_field_server_local_url">Lokalny adres URL</string>
     <string name="la_server_field_server_cert">Certyfikat klienta (opcjonalny)</string>
     <string name="la_server_field_plaintext_password_checkbox">Hasło jako zwykłý tekst</string>
     <string name="la_server_button_create">Utwórz</string>
@@ -521,7 +499,6 @@
     <string name="la_server_toast_connection_success">Połączono pomyślnie!</string>
     <string name="la_server_toast_connection_failure">Niepowodzenie: Nieprawidłowy serwer, adres URL, lub dane logowania</string>
     <string name="la_server_toast_connection_error">Błąd sieci:</string>
-    <string name="la_server_switch_local_url">Ustaw lokalny adres URL</string>
     <string name="la_server_switch_cert">Certyfikat klienta (mTLS)</string>
     <string name="la_server_switch_headers">Niestandardowe nagłówki HTTP</string>
     <string name="la_server_field_server_headers">Jeden na linię, np. CF-Access-Client-Id: wartość</string>
@@ -544,5 +521,4 @@
 
     <string name="la_shortcut_label">Wprowadzenie</string>
 	
-    <string name="hello_blank_fragment">Witaj pusty fragmencie</string>
 </resources>
