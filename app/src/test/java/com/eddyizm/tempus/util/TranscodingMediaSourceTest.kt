@@ -11,6 +11,7 @@ import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.Allocator
+import androidx.media3.exoplayer.upstream.BandwidthMeter
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.Mockito.mockConstruction
@@ -52,7 +53,8 @@ class TranscodingMediaSourceTest {
     private fun prepared(factory: Factory): TranscodingMediaSource {
         val item = MediaItem.Builder().setMediaId("song-1").build()
         val source = TranscodingMediaSource(item, mock<DataSource.Factory>(), factory.mock)
-        source.prepareSource(mock<MediaSource.MediaSourceCaller>(), null, PlayerId.UNSET)
+        // Media3 1.11: la variante con TransferListener ya no la implementa BaseMediaSource.
+        source.prepareSource(mock<MediaSource.MediaSourceCaller>(), PlayerId.UNSET, mock<BandwidthMeter>())
         return source
     }
 
