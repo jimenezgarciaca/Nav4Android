@@ -53,7 +53,7 @@ androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name =
 androidx-activity = { group = "androidx.activity", name="activity", version.ref = "activity" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 androidx-coordinatorlayout = { group = "androidx.coordinatorlayout", name = "coordinatorlayout", version.ref = "coordinatorlayout" }
-# Antes llegaba de forma transitiva; con Material 1.14 ya no, y la usan las descargas en carpeta propia.
+# La usan las descargas en carpeta propia. Llegaba de forma transitiva y dejó de hacerlo en la fase 6.
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 androidx-preference-ktx = { group = "androidx.preference", name = "preference-ktx", version.ref = "preferenceKtx" }
 androidx-navigation-fragment-ktx = { group = "androidx.navigation", name = "navigation-fragment-ktx", version.ref = "navigation" }
