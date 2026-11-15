@@ -179,10 +179,13 @@ open class BaseSessionCallback(
     @OptIn(UnstableApi::class)
     // Reanudación de la reproducción desde el sistema y desde Android Auto. Media3 solo la
     // ofrece si el manifiesto declara MediaButtonReceiver. Devuelve la cola guardada con la
-    // pista y la posición en que se quedó, resueltas fuera del hilo principal.
+    // pista y la posición en que se quedó, resueltas fuera del hilo principal. Sin
+    // [isForPlayback] (p. ej. la tarjeta de reanudación que monta el sistema al arrancar) basta
+    // la pista en la que se quedó.
     override fun onPlaybackResumption(
         mediaSession: MediaSession,
-        controller: MediaSession.ControllerInfo
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         StartupTrace.mark("onPlaybackResumption ${controller.packageName}")
         val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
@@ -208,7 +211,10 @@ open class BaseSessionCallback(
                         position = MediaManager.resumePosition(lastPlayed)
                     }
                 }
-                future.set(MediaSession.MediaItemsWithStartPosition(items, index, position))
+                future.set(
+                    if (isForPlayback) MediaSession.MediaItemsWithStartPosition(items, index, position)
+                    else MediaSession.MediaItemsWithStartPosition(listOf(items[index]), 0, position)
+                )
             } catch (e: Exception) {
                 future.setException(e)
             }
@@ -240,7 +246,8 @@ open class BaseSessionCallback(
             session.isAutomotiveController(controller) ||
             session.isAutoCompanionController(controller)
         ) {
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+        return MediaSession.ConnectionResult.AcceptedResultBuilder()
+            .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
             .setAvailableSessionCommands(mediaNotificationSessionCommands)
             .setMediaButtonPreferences(buildMediaButtonPreferences(session.player))
             .build()
@@ -254,7 +261,8 @@ open class BaseSessionCallback(
                 .add(SessionCommand(Constants.CUSTOM_COMMAND_INSTANT_MIX_ON, Bundle.EMPTY))
                 .build()
 
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+        return MediaSession.ConnectionResult.AcceptedResultBuilder()
+            .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
             .setAvailableSessionCommands(sessionCommands)
             .build()
     }
