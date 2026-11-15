@@ -9,7 +9,8 @@ NDK_PATH="${NDK_PATH:-$ANDROID_SDK_ROOT/ndk/29.0.14206865}"
 HOST_PLATFORM="linux-x86_64"
 ANDROID_API=24
 ENABLED_DECODERS=(alac)
-MEDIA3_VERSION="1.9.2"
+# Debe coincidir con media3 en gradle/libs.versions.toml (el workflow ffmpeg.yml lo pasa de ahí).
+MEDIA3_VERSION="${MEDIA3_VERSION:-1.11.1}"
 # Full commit hash, and must match the FFmpeg srclib pin in the F-Droid recipe
 FFMPEG_COMMIT="bda1c6f1f9041910ec5b2c279a08861203a1c95c"
 
@@ -74,7 +75,9 @@ echo "✅ Gradle build finished"
 # ---------- 6. Strip build ID from .so files inside the AAR ----------
 step "🗑️ Stripping build ID from libraries inside AAR"
 
-AAR_PATH="media/libraries/decoder_ffmpeg/buildout/outputs/aar/lib-decoder-ffmpeg-release.aar"
+# La carpeta de salida depende de la versión de Gradle de androidx/media: se busca.
+AAR_PATH="$(find media/libraries/decoder_ffmpeg -path '*outputs/aar/*release.aar' | head -n 1)"
+if [ -z "$AAR_PATH" ]; then echo "No se encontró el AAR generado"; exit 1; fi
 TEMP_DIR="/tmp/aar_strip"
 mkdir -p /build/output
 

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Solo Android 15: con targetSdk 36 o superior, Android 16 ignora esta opción y la app
-         dibuja siempre de borde a borde. -->
-    <style name="AppTheme" parent="Base.AppTheme">
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
-    </style>
-</resources>

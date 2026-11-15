@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <!-- HTTP sin cifrar permitido para servidores en la red local. Con este fichero, Android
+         ignora android:usesCleartextTraffic del manifiesto, por eso ya no se declara allí. -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />

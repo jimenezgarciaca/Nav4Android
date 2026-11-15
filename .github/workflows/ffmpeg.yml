@@ -1,0 +1,100 @@
+name: FFmpeg
+
+# Recompila libs/lib-decoder-ffmpeg-release.aar (decodificador ALAC de Media3) con bin/build.sh
+# para la versión de media3 de gradle/libs.versions.toml y la sube a la misma rama, junto con
+# libs/ffmpeg-media3-version.txt. Build avisa (y en main falla) si las dos versiones no casan.
+#
+# En un push solo recompila si la versión de media3 cambió; tras tocar bin/build.sh hay que
+# lanzarlo a mano. El commit lo hace GITHUB_TOKEN, que no dispara Build: para compilar la app
+# con la librería nueva hace falta otro push o lanzar Build a mano.
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'gradle/libs.versions.toml'
+      - 'bin/build.sh'
+      - '.github/workflows/ffmpeg.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ffmpeg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check whether a rebuild is needed
+        id: need
+        run: |
+          want=$(sed -n 's/^media3 = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          have=$(cat libs/ffmpeg-media3-version.txt 2>/dev/null || echo ninguna)
+          ndk=$(grep -o 'ndk/[0-9.]*' bin/build.sh | head -n 1 | cut -d/ -f2)
+          echo "media3=$want" >> "$GITHUB_OUTPUT"
+          echo "ndk=$ndk" >> "$GITHUB_OUTPUT"
+          echo "AAR para Media3 $have; proyecto en $want; NDK $ndk"
+          if [ "$want" != "$have" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+            echo "La librería ya corresponde a Media3 $want."
+          fi
+
+      - name: Setup JDK 21
+        if: steps.need.outputs.rebuild == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Install NDK
+        if: steps.need.outputs.rebuild == 'true'
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "ndk;${{ steps.need.outputs.ndk }}" > /dev/null
+          test -f "$ANDROID_HOME/ndk/${{ steps.need.outputs.ndk }}/build/cmake/android.toolchain.cmake"
+
+      - name: Build AAR
+        if: steps.need.outputs.rebuild == 'true'
+        env:
+          MEDIA3_VERSION: ${{ steps.need.outputs.media3 }}
+        run: |
+          # build.sh está pensado para el contenedor de bin/: trabaja en /build.
+          sudo mkdir -p /build
+          sudo chown "$(id -u):$(id -g)" /build
+          cp bin/build.sh /build/build.sh
+          cd /build
+          ANDROID_SDK_ROOT="$ANDROID_HOME" \
+            NDK_PATH="$ANDROID_HOME/ndk/${{ steps.need.outputs.ndk }}" \
+            bash build.sh
+
+      - name: Upload AAR
+        if: steps.need.outputs.rebuild == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lib-decoder-ffmpeg-media3-${{ steps.need.outputs.media3 }}
+          path: /build/output/lib-decoder-ffmpeg-release.aar
+          if-no-files-found: error
+
+      - name: Commit AAR
+        if: steps.need.outputs.rebuild == 'true'
+        env:
+          MEDIA3: ${{ steps.need.outputs.media3 }}
+        run: |
+          cp /build/output/lib-decoder-ffmpeg-release.aar libs/
+          echo "$MEDIA3" > libs/ffmpeg-media3-version.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add libs/lib-decoder-ffmpeg-release.aar libs/ffmpeg-media3-version.txt
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "Recompila el decodificador FFmpeg para Media3 $MEDIA3"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin HEAD:"$GITHUB_REF_NAME"

@@ -8,7 +8,7 @@
     </style>
 
     <!-- Tema único: AppTheme hereda de Base.AppTheme, que se define aquí (claro) y en
-         values-night (oscuro). values-v35 solo añade lo propio de Android 15. -->
+         values-night (oscuro). -->
     <style name="AppTheme" parent="Base.AppTheme" />
 
     <style name="Base.AppTheme" parent="Theme.Material3.Light.NoActionBar">
