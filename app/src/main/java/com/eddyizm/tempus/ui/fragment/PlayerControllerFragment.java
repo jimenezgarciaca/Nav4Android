@@ -708,7 +708,7 @@ public class PlayerControllerFragment extends Fragment {
             sleepTimerLabel.setText(label);
             sleepTimerLabel.setVisibility(View.VISIBLE);
             int accentColor = com.google.android.material.color.MaterialColors.getColor(
-                    sleepTimerButton, com.google.android.material.R.attr.colorPrimary);
+                    sleepTimerButton, androidx.appcompat.R.attr.colorPrimary);
             ImageViewCompat.setImageTintList(sleepTimerButton,
                     ColorStateList.valueOf(accentColor));
         } else {
@@ -748,7 +748,7 @@ public class PlayerControllerFragment extends Fragment {
         if (playerOpenQueueButton == null)
             return;
         int colorAttr = isQueueActive
-                ? com.google.android.material.R.attr.colorPrimary
+                ? androidx.appcompat.R.attr.colorPrimary
                 : com.google.android.material.R.attr.colorOnSurface;
         int color = com.google.android.material.color.MaterialColors.getColor(playerOpenQueueButton, colorAttr);
         ImageViewCompat.setImageTintList(playerOpenQueueButton, ColorStateList.valueOf(color));

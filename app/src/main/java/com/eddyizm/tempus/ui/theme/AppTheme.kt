@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.util.Preferences
 import com.google.android.material.color.MaterialColors
+import androidx.appcompat.R as AR
 import com.google.android.material.R as MR
 
 /**
@@ -82,7 +83,7 @@ fun rememberAppColorScheme(): ColorScheme {
 
         // copy() con nombres: no depende del orden ni del número de parámetros del constructor.
         fallback.copy(
-            primary = c(MR.attr.colorPrimary, fallback.primary),
+            primary = c(AR.attr.colorPrimary, fallback.primary),
             onPrimary = c(MR.attr.colorOnPrimary, fallback.onPrimary),
             primaryContainer = c(MR.attr.colorPrimaryContainer, fallback.primaryContainer),
             onPrimaryContainer = c(MR.attr.colorOnPrimaryContainer, fallback.onPrimaryContainer),
@@ -101,10 +102,10 @@ fun rememberAppColorScheme(): ColorScheme {
             onSurface = c(MR.attr.colorOnSurface, fallback.onSurface),
             surfaceVariant = c(MR.attr.colorSurfaceVariant, fallback.surfaceVariant),
             onSurfaceVariant = c(MR.attr.colorOnSurfaceVariant, fallback.onSurfaceVariant),
-            surfaceTint = c(MR.attr.colorPrimary, fallback.surfaceTint),
+            surfaceTint = c(AR.attr.colorPrimary, fallback.surfaceTint),
             inverseSurface = c(MR.attr.colorSurfaceInverse, fallback.inverseSurface),
             inverseOnSurface = c(MR.attr.colorOnSurfaceInverse, fallback.inverseOnSurface),
-            error = c(MR.attr.colorError, fallback.error),
+            error = c(AR.attr.colorError, fallback.error),
             onError = c(MR.attr.colorOnError, fallback.onError),
             errorContainer = c(MR.attr.colorErrorContainer, fallback.errorContainer),
             onErrorContainer = c(MR.attr.colorOnErrorContainer, fallback.onErrorContainer),
