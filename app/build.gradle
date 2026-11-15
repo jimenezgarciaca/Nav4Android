@@ -122,6 +122,7 @@ dependencies {
     implementation libs.androidx.annotation
     implementation libs.androidx.constraintlayout
     implementation libs.androidx.coordinatorlayout
+    implementation libs.androidx.documentfile
     implementation libs.androidx.lifecycle.livedata.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
     implementation libs.androidx.preference.ktx

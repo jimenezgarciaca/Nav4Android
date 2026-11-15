@@ -8,6 +8,7 @@ reorderable = "3.1.0"
 activity = "1.13.0"
 constraintlayout = "2.2.0"
 coordinatorlayout = "1.2.0"
+documentfile = "1.1.0"
 preferenceKtx = "1.2.1"
 navigation = "2.10.2"
 recyclerview = "1.4.0"
@@ -52,6 +53,8 @@ androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name =
 androidx-activity = { group = "androidx.activity", name="activity", version.ref = "activity" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 androidx-coordinatorlayout = { group = "androidx.coordinatorlayout", name = "coordinatorlayout", version.ref = "coordinatorlayout" }
+# Antes llegaba de forma transitiva; con Material 1.14 ya no, y la usan las descargas en carpeta propia.
+androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 androidx-preference-ktx = { group = "androidx.preference", name = "preference-ktx", version.ref = "preferenceKtx" }
 androidx-navigation-fragment-ktx = { group = "androidx.navigation", name = "navigation-fragment-ktx", version.ref = "navigation" }
 androidx-navigation-ui-ktx = { group = "androidx.navigation", name = "navigation-ui-ktx", version.ref = "navigation" }
