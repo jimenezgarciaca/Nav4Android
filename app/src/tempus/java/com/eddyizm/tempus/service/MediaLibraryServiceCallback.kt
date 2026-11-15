@@ -431,7 +431,7 @@ class MediaLibrarySessionCallback(
         if (query.isBlank()) {
             // "Pon música": la cola guardada y, si no hay, canciones al azar.
             return Futures.catchingAsync(
-                onPlaybackResumption(session, controller),
+                onPlaybackResumption(session, controller, /* isForPlayback = */ true),
                 Throwable::class.java,
                 { randomQueue(session) },
                 ContextCompat.getMainExecutor(context)
