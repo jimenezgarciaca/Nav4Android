@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Rating
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -23,6 +24,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.mockito.kotlin.verify
@@ -151,6 +154,39 @@ class BaseSessionCallbackTest {
             }
         }
     }
+    @Test
+    fun notificationButtons_leaveBackAndForwardToTheStandardSkipActions() {
+        // Un botón propio en SLOT_BACK/SLOT_FORWARD hace que Media3 quite ACTION_SKIP_TO_PREVIOUS
+        // y ACTION_SKIP_TO_NEXT de la sesión de la plataforma: la notificación de Android 13+,
+        // Bluetooth y Android Auto se quedan sin "anterior"/"siguiente" estándar.
+        val context = mock<Context>()
+        val service = mock<BaseMediaService>()
+        val session = mock<MediaSession>()
+        val player = mock<Player>()
+        val controller = mock<ControllerInfo>()
+
+        whenever(context.getString(anyInt())).thenReturn("mock_string")
+        whenever(session.player).thenReturn(player)
+        whenever(player.mediaMetadata).thenReturn(MediaMetadata.EMPTY)
+        whenever(session.mediaNotificationControllerInfo).thenReturn(controller)
+
+        mockConstruction(SessionCommand::class.java).use {
+            val callback = object : BaseSessionCallback(context, service) {
+                fun triggerUpdate() = updateMediaNotificationCustomLayout(session)
+            }
+            callback.triggerUpdate()
+
+            val captor = argumentCaptor<List<CommandButton>>()
+            verify(session).setMediaButtonPreferences(eq(controller), captor.capture())
+            val buttons = captor.firstValue
+            assertFalse(buttons.isEmpty())
+            buttons.forEach { button ->
+                assertEquals(listOf(CommandButton.SLOT_OVERFLOW), button.slots.asList())
+                assertEquals(Player.COMMAND_INVALID, button.playerCommand)
+            }
+        }
+    }
+
     @Test
     fun heartTap_sendsUnstarWhenTheRegistrySaysStarredAndTheItemRatingIsStale() {
         val context = mock<Context>()

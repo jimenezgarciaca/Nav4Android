@@ -116,26 +116,6 @@ open class BaseSessionCallback(
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
-    // Standard transport controls. Kept pinned in setMediaButtonPreferences so the custom
-    // overflow buttons can't take their place on the last track (see #663).
-    private val previousButton =
-        CommandButton.Builder(CommandButton.ICON_PREVIOUS)
-            .setPlayerCommand(Player.COMMAND_SEEK_TO_PREVIOUS)
-            .setDisplayName("Previous")
-            .build()
-
-    private val playPauseButton =
-        CommandButton.Builder(CommandButton.ICON_PLAY)
-            .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
-            .setDisplayName("Play/Pause")
-            .build()
-
-    private val nextButton =
-        CommandButton.Builder(CommandButton.ICON_NEXT)
-            .setPlayerCommand(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-            .setDisplayName("Next")
-            .build()
-
     private val customLayoutCommandButtons = listOf(
         customCommandToggleShuffleModeOn,
         customCommandToggleShuffleModeOff,
@@ -295,18 +275,17 @@ open class BaseSessionCallback(
         )
     }
 
-    // Pinned transport controls + the custom buttons (each in SLOT_OVERFLOW), built as one
-    // media-button-preferences list so the custom buttons actually render in the notification on
-    // Android 13 (#787); the deprecated setCustomLayout stopped applying them there once
-    // setMediaButtonPreferences was introduced for #663.
+    // Solo los botones propios, todos en SLOT_OVERFLOW. Anterior, reproducir y siguiente NO van
+    // aquí: si se ponen en SLOT_BACK/SLOT_FORWARD, Media3 los publica en la sesión de la
+    // plataforma como acciones personalizadas y quita ACTION_SKIP_TO_PREVIOUS/NEXT del
+    // PlaybackState. La notificación de Android 13+, la pantalla de bloqueo, Bluetooth y Android
+    // Auto leen esas acciones estándar, así que se quedaban sin pasar de canción. Con los huecos
+    // vacíos Media3 pone los botones estándar según los comandos del reproductor, y con las
+    // reservas de hueco (EXTRAS_KEY_SLOT_RESERVATION_*) los botones propios no ocupan su sitio.
     private fun buildMediaButtonPreferences(
         player: Player,
         isRatingPending: Boolean = false
-    ): ImmutableList<CommandButton> {
-        val buttons = mutableListOf(previousButton, playPauseButton, nextButton)
-        buttons.addAll(buildCustomLayout(player, isRatingPending))
-        return ImmutableList.copyOf(buttons)
-    }
+    ): ImmutableList<CommandButton> = buildCustomLayout(player, isRatingPending)
 
     protected fun buildCustomLayout(
         player: Player,
