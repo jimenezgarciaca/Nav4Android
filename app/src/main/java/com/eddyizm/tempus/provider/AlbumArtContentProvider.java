@@ -4,6 +4,7 @@ import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.UriMatcher;
 import android.database.Cursor;
 import android.net.Uri;
@@ -17,6 +18,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.FutureTarget;
 import com.bumptech.glide.signature.ObjectKey;
+import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.BuildConfig;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
@@ -29,10 +31,18 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 public class AlbumArtContentProvider extends ContentProvider {
     public static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".albumart.provider";
@@ -44,6 +54,62 @@ public class AlbumArtContentProvider extends ContentProvider {
 
     static {
         uriMatcher.addURI(AUTHORITY, "albumArt/*", 1);
+    }
+
+    /** Tamaño de la firma de los identificadores "ir_" (bytes de HMAC-SHA256 que se conservan). */
+    private static final int SIGNATURE_BYTES = 16;
+    private static final String SIGNATURE_KEY_PREF = "artwork_link_key";
+
+    /**
+     * Identificador "ir_" para la carátula de una emisora que está en una URL externa. Va firmado
+     * con una clave de esta instalación: el proveedor está exportado y, sin firma, cualquier app
+     * podía pedirle que descargara la dirección que quisiera (también de la red local, sin el
+     * permiso que exige Android 17) y leer la respuesta.
+     */
+    public static String radioArtworkId(String url) {
+        String encodedUrl = Base64.encodeToString(url.getBytes(StandardCharsets.UTF_8),
+                Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        return "ir_" + encodedUrl + "." + sign(encodedUrl);
+    }
+
+    private static String sign(String value) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(signatureKey(), "HmacSHA256"));
+            byte[] full = mac.doFinal(value.getBytes(StandardCharsets.UTF_8));
+            return Base64.encodeToString(Arrays.copyOf(full, SIGNATURE_BYTES),
+                    Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static synchronized byte[] signatureKey() {
+        SharedPreferences prefs = App.getInstance().getPreferences();
+        String stored = prefs.getString(SIGNATURE_KEY_PREF, null);
+        if (stored != null) return Base64.decode(stored, Base64.NO_WRAP);
+        byte[] key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        prefs.edit().putString(SIGNATURE_KEY_PREF, Base64.encodeToString(key, Base64.NO_WRAP)).apply();
+        return key;
+    }
+
+    /** La URL de un identificador "ir_" con firma válida, o null. */
+    @Nullable
+    private static String verifiedRadioUrl(String signedId) {
+        int dot = signedId.lastIndexOf('.');
+        if (dot <= 0) return null;
+        String encodedUrl = signedId.substring(0, dot);
+        String signature = signedId.substring(dot + 1);
+        if (!MessageDigest.isEqual(sign(encodedUrl).getBytes(StandardCharsets.UTF_8),
+                signature.getBytes(StandardCharsets.UTF_8))) {
+            return null;
+        }
+        try {
+            return new String(Base64.decode(encodedUrl, Base64.URL_SAFE), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public static Uri contentUri(String artworkId) {
@@ -81,11 +147,8 @@ public class AlbumArtContentProvider extends ContentProvider {
                 throw new FileNotFoundException("Carátula fuera de su carpeta");
             }
         } else if (albumId.startsWith("ir_")) {
-            String encodedUrl = albumId.substring("ir_".length());
-            String decodedUrl;
-            try {
-                decodedUrl = new String(Base64.decode(encodedUrl, Base64.URL_SAFE | Base64.NO_WRAP));
-            } catch (IllegalArgumentException e) {
+            String decodedUrl = verifiedRadioUrl(albumId.substring("ir_".length()));
+            if (decodedUrl == null) {
                 throw new FileNotFoundException("Carátula no válida");
             }
             artworkUri = Uri.parse(decodedUrl);

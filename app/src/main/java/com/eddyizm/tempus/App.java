@@ -3,6 +3,7 @@ package com.eddyizm.tempus;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -10,6 +11,8 @@ import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.preference.PreferenceManager;
 
+import com.eddyizm.tempus.database.AppDatabase;
+import com.eddyizm.tempus.database.dao.ServerDao;
 import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.model.Server;
 import com.eddyizm.tempus.repository.PlaylistRepository;
@@ -66,6 +69,8 @@ public class App extends Application {
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
         Preferences.migrateSimplifiedSettings(context);
         Preferences.cleanObsoleteKeys();
+        // Room no se toca en el hilo principal.
+        new Thread(App::encryptLegacyServerSecrets, "encrypt-server-secrets").start();
 
         ClientCertManager.setupSslSocketFactory(context);
         StartupTrace.mark("App.onCreate fin");
@@ -104,8 +109,7 @@ public class App extends Application {
         SubsonicPreferences preferences = new SubsonicPreferences();
         preferences.setServerUrl(server.getAddress());
         preferences.setUsername(server.getUsername());
-        preferences.setAuthentication(CredentialCipher.decrypt(server.getPassword()), null, null,
-                server.isLowSecurity());
+        preferences.setAuthentication(CredentialCipher.decrypt(server.getPassword()), null, null);
         return new Subsonic(preferences);
     }
 
@@ -117,32 +121,55 @@ public class App extends Application {
     public static void signIn(@NonNull Server server) {
         if (!Objects.equals(server.getServerId(), Preferences.getServerId())) clearAccountCaches();
         writeSession(server.getServerId(), server.getAddress(), server.getUsername(),
-                CredentialCipher.decrypt(server.getPassword()), server.isLowSecurity(),
-                emptyToNull(server.getClientCert()), emptyToNull(server.getCustomHeaders()));
+                CredentialCipher.decrypt(server.getPassword()),
+                emptyToNull(server.getClientCert()),
+                emptyToNull(CredentialCipher.decrypt(server.getCustomHeaders())));
     }
 
     /** Cierra la sesión: sin servidor ni credenciales, y el cliente reconstruido sin ellos. */
     public static void signOut() {
         clearAccountCaches();
-        writeSession(null, null, null, null, false, null, null);
+        writeSession(null, null, null, null, null, null);
         RetrofitClient.evictCache();
     }
 
     private static void writeSession(String serverId, String server, String user, String password,
-                                     boolean isLowSecurity, String clientCert, String customHeaders) {
+                                     String clientCert, String customHeaders) {
         Preferences.setServerId(serverId);
         Preferences.setServer(server);
         Preferences.setUser(user);
         Preferences.setPassword(password);
         Preferences.setToken(null);
         Preferences.setSalt(null);
-        Preferences.setLowSecurity(isLowSecurity);
         Preferences.setClientCert(clientCert);
         Preferences.setCustomHeaders(customHeaders);
         // Se vuelven a averiguar con el ping y la petición de extensiones del inicio de sesión.
         Preferences.setOpenSubsonic(false);
         Preferences.setOpenSubsonicExtensions(Collections.emptyList());
         getSubsonicClientInstance(true);
+    }
+
+    /**
+     * Servidores guardados antes de cifrar sus secretos (contraseña de versiones antiguas, cabeceras
+     * personalizadas) o con la contraseña en claro activada: se reescriben una vez cifrados y sin
+     * esa opción, que ya no existe.
+     */
+    private static void encryptLegacyServerSecrets() {
+        try {
+            ServerDao dao = AppDatabase.getInstance().serverDao();
+            for (Server server : dao.getAllSync()) {
+                if (CredentialCipher.isEncrypted(server.getPassword())
+                        && CredentialCipher.isEncrypted(server.getCustomHeaders())
+                        && !server.isLowSecurity()) continue;
+                String password = CredentialCipher.encrypt(server.getPassword());
+                dao.update(new Server(server.getServerId(), server.getServerName(), server.getUsername(),
+                        password != null ? password : "", server.getAddress(), server.getLocalAddress(),
+                        server.getTimestamp(), false, server.getClientCert(),
+                        CredentialCipher.encrypt(server.getCustomHeaders())));
+            }
+        } catch (Exception e) {
+            Log.w("App", "No se pudieron cifrar los secretos de los servidores guardados", e);
+        }
     }
 
     // Datos de la cuenta anterior que no deben verse con otra.
@@ -187,12 +214,11 @@ public class App extends Application {
         String password = Preferences.getPassword();
         String token = Preferences.getToken();
         String salt = Preferences.getSalt();
-        boolean isLowSecurity = Preferences.isLowScurity();
 
         SubsonicPreferences preferences = new SubsonicPreferences();
         preferences.setServerUrl(server);
         preferences.setUsername(username);
-        preferences.setAuthentication(password, token, salt, isLowSecurity);
+        preferences.setAuthentication(password, token, salt);
 
         return preferences;
     }

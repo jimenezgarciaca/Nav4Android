@@ -140,4 +140,14 @@ public class MusicUtilTest {
         assertNull(MusicUtil.sourceSuffix(null));
         assertNull(MusicUtil.sourceSuffix(extrasWith(null, null)));
     }
+
+    @Test
+    public void isImageUrl_ignoresQueryAndFragment() {
+        assertTrue(MusicUtil.isImageUrl("https://radio.example/logo.png"));
+        assertTrue(MusicUtil.isImageUrl("https://radio.example/logo.JPG?size=300"));
+        // El fragmento no se envía al servidor: no puede hacer pasar por imagen otra dirección.
+        assertFalse(MusicUtil.isImageUrl("http://192.168.1.1/config#.jpg"));
+        assertFalse(MusicUtil.isImageUrl("http://192.168.1.1/config?x=1#.png"));
+        assertFalse(MusicUtil.isImageUrl("https://radio.example/"));
+    }
 }

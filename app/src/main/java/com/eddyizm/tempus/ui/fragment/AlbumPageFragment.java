@@ -1,8 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -47,6 +45,7 @@ import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.UIUtil;
 import com.eddyizm.tempus.util.ExternalAudioWriter;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.AlbumPageViewModel;
@@ -345,11 +344,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                     bind.albumNotesTextview.setText(MusicUtil.forceReadableString(albumInfo.getNotes()));
 
                 if (bind != null && albumInfo.getLastFmUrl() != null && !albumInfo.getLastFmUrl().isEmpty()) {
-                    bind.albumNotesTextview.setOnClickListener(v -> {
-                        Intent intent = new Intent(Intent.ACTION_VIEW);
-                        intent.setData(Uri.parse(albumInfo.getLastFmUrl()));
-                        startActivity(intent);
-                    });
+                    bind.albumNotesTextview.setOnClickListener(v ->
+                            UIUtil.openServerLink(requireContext(), albumInfo.getLastFmUrl()));
                 }
             } else {
                 if (bind != null) bind.albumNotesTextview.setVisibility(View.GONE);

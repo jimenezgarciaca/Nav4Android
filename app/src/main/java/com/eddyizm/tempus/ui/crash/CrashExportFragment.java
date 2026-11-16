@@ -19,6 +19,7 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.util.BugReportUtil;
+import com.eddyizm.tempus.subsonic.utils.StringUtil;
 
 public class CrashExportFragment extends Fragment {
 
@@ -49,7 +50,8 @@ public class CrashExportFragment extends Fragment {
         String stackTrace = activity.getStackTrace();
         String deviceInfo = BugReportUtil.getDeviceInformation(requireContext());
 
-        String report = deviceInfo + "\n\n" + stackTrace;
+        // Un mensaje de error puede incluir una dirección del servidor con u, t y s.
+        String report = StringUtil.redactCredentials(deviceInfo + "\n\n" + stackTrace);
 
         buttonCopy.setOnClickListener(v -> copyToClipboard(report));
         buttonShare.setOnClickListener(v -> shareText(report));

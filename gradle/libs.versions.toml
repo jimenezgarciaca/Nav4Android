@@ -1,6 +1,5 @@
 [versions]
 agp = "9.2.1"
-colorpickerview = "2.4.0"
 kotlin = "2.2.20"
 reorderable = "3.1.0"
 
@@ -17,13 +16,14 @@ splashscreen = "1.0.1"
 appcompat = "1.7.0"
 swiperefreshlayout = "1.2.0"
 material = "1.14.0"
-mediarouter = "1.8.1"
 
 # Third-party
 glide = "5.0.9"
 media3 = "1.11.1"
 retrofit = "2.11.0"
-okhttpLogging = "5.0.0-alpha.14"
+# Núcleo y registro fijados a la misma versión estable: el registro 5.0.0-alpha.14 arrastraba
+# su núcleo alfa (Gradle se queda con la versión más alta) a la app publicada.
+okhttp = "5.5.1"
 sdp = "1.1.1"
 customactivityoncrash = "2.4.0"
 shimmer = "0.5.0"
@@ -65,7 +65,6 @@ androidx-splashscreen = { group = "androidx.core", name = "core-splashscreen", v
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefreshlayout" }
 
-colorpickerview = { module = "com.github.skydoves:colorpickerview", version.ref = "colorpickerview" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 
@@ -75,7 +74,6 @@ glide-compiler = { group = "com.github.bumptech.glide", name = "compiler", versi
 # 1.0.0-beta10 se publicó junto a Glide 5.0.9 y depende de él: subir una exige subir la otra.
 glide-compose = { group = "com.github.bumptech.glide", name = "compose", version = "1.0.0-beta10" }
 
-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", version.ref = "mediarouter" }
 
 media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
 media3-common = { group = "androidx.media3", name = "media3-common", version.ref = "media3" }
@@ -88,7 +86,8 @@ media3-inspector = { group = "androidx.media3", name = "media3-inspector", versi
 
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
-okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttpLogging" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
 
 sdp-android = { group = "com.intuit.sdp", name = "sdp-android", version.ref = "sdp" }
 customactivityoncrash = { group = "cat.ereza", name = "customactivityoncrash", version.ref = "customactivityoncrash" }

@@ -9,6 +9,7 @@ import com.eddyizm.tempus.subsonic.api.playlist.PlaylistClient;
 import com.eddyizm.tempus.subsonic.api.searching.SearchingClient;
 import com.eddyizm.tempus.subsonic.api.system.SystemClient;
 import com.eddyizm.tempus.subsonic.base.Version;
+import com.eddyizm.tempus.subsonic.utils.StringUtil;
 import com.eddyizm.tempus.util.Util;
 
 import java.util.HashMap;
@@ -21,6 +22,7 @@ public class Subsonic {
 
     // Orden de los parámetros de autenticación en las direcciones construidas a mano.
     private static final String[] URL_PARAMS = {"u", "p", "s", "t", "v", "c"};
+    private static final String[] AUTH_PARAMS = {"u", "p", "s", "t"};
 
     private final Version apiVersion = API_MAX_VERSION;
     private final SubsonicPreferences preferences;
@@ -128,6 +130,27 @@ public class Subsonic {
             separator = '&';
         }
         return url;
+    }
+
+    /**
+     * [url], de este servidor, con la autenticación de la sesión en lugar de la que llevara. Las
+     * descargas se guardan sin credenciales (índice de Media3 y tabla de descargas) y se completan
+     * con esto al usarlas, así que un token viejo tampoco se reutiliza.
+     */
+    public String withAuth(String url) {
+        String base = StringUtil.withoutCredentials(url);
+        int fragment = base.indexOf('#');
+        String tail = fragment < 0 ? "" : base.substring(fragment);
+        StringBuilder result = new StringBuilder(fragment < 0 ? base : base.substring(0, fragment));
+        Map<String, String> params = getParams();
+        char separator = result.indexOf("?") >= 0 ? '&' : '?';
+        for (String name : AUTH_PARAMS) {
+            String value = params.get(name);
+            if (value == null) continue;
+            result.append(separator).append(name).append('=').append(Util.encode(value));
+            separator = '&';
+        }
+        return result.append(tail).toString();
     }
 
     public Map<String, String> getParams() {

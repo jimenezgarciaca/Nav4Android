@@ -233,15 +233,6 @@ object Preferences {
         App.getInstance().preferences.edit().putString(SALT, salt).apply()
     }
 
-    @JvmStatic
-    fun isLowScurity(): Boolean {
-        return App.getInstance().preferences.getBoolean(LOW_SECURITY, false)
-    }
-
-    @JvmStatic
-    fun setLowSecurity(isLowSecurity: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(LOW_SECURITY, isLowSecurity).apply()
-    }
 
     @JvmStatic
     fun getClientCert(): String? {
@@ -255,12 +246,13 @@ object Preferences {
 
     @JvmStatic
     fun getCustomHeaders(): String? {
-        return App.getInstance().preferences.getString(CUSTOM_HEADERS, null)
+        // Pueden llevar un Authorization o el token de un proxy: se guardan cifradas como la contraseña.
+        return CredentialCipher.decrypt(App.getInstance().preferences.getString(CUSTOM_HEADERS, null))
     }
 
     @JvmStatic
     fun setCustomHeaders(customHeaders: String?) {
-        App.getInstance().preferences.edit().putString(CUSTOM_HEADERS, customHeaders).apply()
+        App.getInstance().preferences.edit().putString(CUSTOM_HEADERS, CredentialCipher.encrypt(customHeaders)).apply()
     }
 
     @JvmStatic
@@ -695,6 +687,14 @@ object Preferences {
     @JvmStatic
     fun cleanObsoleteKeys() {
         val prefs = App.getInstance().preferences
+        // Fase 7: sin contraseña en claro. Fuera de la lista de abajo porque esa ya se aplicó.
+        if (prefs.contains(LOW_SECURITY)) prefs.edit().remove(LOW_SECURITY).apply()
+        // Cabeceras guardadas antes de cifrarlas: se cifran una vez.
+        prefs.getString(CUSTOM_HEADERS, null)?.let { stored ->
+            if (!CredentialCipher.isEncrypted(stored)) {
+                prefs.edit().putString(CUSTOM_HEADERS, CredentialCipher.encrypt(stored)).apply()
+            }
+        }
         if (prefs.getBoolean(OBSOLETE_KEYS_CLEANED, false)) return
         val obsolete = listOf(
             "local_address", "in_use_server_address", "next_server_switch",

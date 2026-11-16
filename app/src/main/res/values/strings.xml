@@ -486,7 +486,6 @@
     <string name="la_server_field_server_user">User name</string>
     <string name="la_server_field_server_pass">Password</string>
     <string name="la_server_field_server_cert">Client certificate (optional)</string>
-    <string name="la_server_field_plaintext_password_checkbox">Plaintext password</string>
     <string name="la_server_button_create">Create</string>
     <string name="la_server_button_update">Update</string>
     <string name="la_server_button_delete">Delete</string>
@@ -569,4 +568,8 @@
     <string name="home_mix_empty">Nothing to play</string>
     <string name="la_server_field_server_url">Server URL</string>
     <string name="aa_login_required">Sign in on your phone to use Nav4Android</string>
+    <string name="la_server_http_warning_title">Unencrypted connection</string>
+    <string name="la_server_http_warning_message">This address uses HTTP outside your local network. Your username and access token would travel unencrypted with every request, and anyone on the same network could use them to sign in to your account. Use HTTPS if your server supports it.</string>
+    <string name="la_server_http_warning_cancel">Cancel</string>
+    <string name="la_server_http_warning_continue">Save anyway</string>
 </resources>

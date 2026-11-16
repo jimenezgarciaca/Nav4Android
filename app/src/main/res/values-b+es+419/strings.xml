@@ -434,4 +434,8 @@
     <string name="home_mix_empty">No hay nada que reproducir</string>
     <string name="la_server_field_server_url">URL del servidor</string>
     <string name="aa_login_required">Inicia sesión en el teléfono para usar Nav4Android</string>
+    <string name="la_server_http_warning_title">Conexión sin cifrar</string>
+    <string name="la_server_http_warning_message">Esta dirección usa HTTP fuera de tu red local. El usuario y el token de acceso viajarían sin cifrar en cada petición, y cualquiera en la misma red podría usarlos para entrar en tu cuenta. Usa HTTPS si tu servidor lo admite.</string>
+    <string name="la_server_http_warning_cancel">Cancelar</string>
+    <string name="la_server_http_warning_continue">Guardar igualmente</string>
 </resources>

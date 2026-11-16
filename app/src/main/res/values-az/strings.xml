@@ -435,7 +435,6 @@
     <string name="la_server_field_server_user">İstifadəçi adı</string>
     <string name="la_server_field_server_pass">Parol</string>
     <string name="la_server_field_server_cert">Müştəri sertifikatı (istəyə bağlı)</string>
-    <string name="la_server_field_plaintext_password_checkbox">Açıq mətnli parol</string>
     <string name="la_server_button_create">Yarat</string>
     <string name="la_server_button_update">Yenilə</string>
     <string name="la_server_button_delete">Sil</string>

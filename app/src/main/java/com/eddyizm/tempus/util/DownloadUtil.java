@@ -37,6 +37,7 @@ import java.net.CookieHandler;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -94,13 +95,31 @@ public final class DownloadUtil {
                     .setAllowCrossProtocolRedirects(true);
             // Requests to the signed-in server that need its custom headers go through OkHttp,
             // which re-checks the host on every redirect; see CustomHeadersDataSource.
-            httpDataSourceFactory = new CustomHeadersDataSource.Factory(
+            DataSource.Factory routed = new CustomHeadersDataSource.Factory(
                     serverHttpFactory,
                     new OkHttpDataSource.Factory(buildCustomHeadersHttpClient()),
                     url -> !ServerHeaders.getHeadersForActiveServer(url).isEmpty());
+            httpDataSourceFactory = new ResolvingDataSource.Factory(routed, DownloadUtil::withServerAuth);
         }
 
         return httpDataSourceFactory;
+    }
+
+    /**
+     * Las descargas se piden y se guardan sin credenciales (DownloaderManager): aquí se completa la
+     * petición con las de la sesión actual. Solo para la API del servidor con sesión iniciada y
+     * solo si la dirección no las trae ya (el streaming las lleva puestas).
+     */
+    static DataSpec withServerAuth(DataSpec dataSpec) {
+        Uri uri = dataSpec.uri;
+        String scheme = uri.getScheme();
+        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) return dataSpec;
+        String path = uri.getPath();
+        if (path == null || !path.contains("/rest/") || uri.getQueryParameter("u") != null) return dataSpec;
+        String server = Preferences.getServer();
+        String url = uri.toString();
+        if (server == null || !CustomHeaders.isServerOrigin(url, Collections.singletonList(server))) return dataSpec;
+        return dataSpec.withUri(Uri.parse(App.getSubsonicClientInstance(false).withAuth(url)));
     }
 
     /**

@@ -5,7 +5,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
-import android.util.Base64;
 
 import androidx.annotation.OptIn;
 import androidx.lifecycle.LifecycleOwner;
@@ -31,7 +30,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.nio.charset.StandardCharsets;
 
 @OptIn(markerClass = UnstableApi.class)
 public class MappingUtil {
@@ -316,9 +314,7 @@ public class MappingUtil {
         if (artworkUri == null) {
             String homePageUrl = internetRadioStation.getHomePageUrl();
             if (homePageUrl != null && !homePageUrl.isEmpty() && MusicUtil.isImageUrl(homePageUrl)) {
-                    String encodedUrl = Base64.encodeToString(homePageUrl.getBytes(StandardCharsets.UTF_8),
-                                    Base64.URL_SAFE | Base64.NO_WRAP);
-                    coverArtId = "ir_" + encodedUrl;
+                    coverArtId = AlbumArtContentProvider.radioArtworkId(homePageUrl);
                     artworkUri = AlbumArtContentProvider.contentUri(coverArtId);
             }
         }

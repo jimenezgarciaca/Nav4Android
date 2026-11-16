@@ -19,6 +19,7 @@ import com.eddyizm.tempus.database.AppDatabase;
 import com.eddyizm.tempus.repository.DownloadRepository;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.subsonic.utils.StringUtil;
 
 import java.io.IOException;
 import java.util.List;
@@ -55,7 +56,10 @@ public class DownloaderManager {
     // renderizadores de cada canción sin liberarlos nunca.
     private static DownloadRequest buildDownloadRequest(MediaItem mediaItem, Uri uri) {
         String mimeType = mediaItem.localConfiguration != null ? mediaItem.localConfiguration.mimeType : null;
-        return new DownloadRequest.Builder(mediaItem.mediaId, uri)
+        // Sin credenciales: el índice de Media3 las guardaría en claro. DownloadUtil las añade al
+        // hacer la petición (withServerAuth).
+        Uri requestUri = Uri.parse(StringUtil.withoutCredentials(uri.toString()));
+        return new DownloadRequest.Builder(mediaItem.mediaId, requestUri)
                 .setMimeType(mimeType)
                 .setData(Util.getUtf8Bytes(mediaItem.mediaId))
                 .build();

@@ -253,6 +253,17 @@ open class BaseSessionCallback(
             .build()
         }
 
+        // Mandos no fiables (ControllerInfo.isTrusted: ni esta app, ni el sistema, ni con
+        // MEDIA_CONTENT_CONTROL o acceso a notificaciones): solo leen qué suena, sin biblioteca ni
+        // órdenes. Antes cualquier app instalada podía recorrer la biblioteca, reproducir sus
+        // propias direcciones y marcar favoritos en el servidor.
+        if (!controller.isTrusted) {
+            Log.w(TAG, "onConnect: mando no fiable, solo lectura: ${controller.packageName}")
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_SESSION_COMMANDS)
+                .build()
+        }
+
         val sessionCommands =
             MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                 .add(SessionCommand(Constants.CUSTOM_COMMAND_QUEUE_MOVE, Bundle.EMPTY))

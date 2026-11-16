@@ -29,6 +29,7 @@ import com.eddyizm.tempus.util.CustomHeaders
 import com.eddyizm.tempus.viewmodel.ServerViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.UUID
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 private const val ARG_SINGLE_PAGE_MODE = "single_page_mode"
 
@@ -149,7 +150,6 @@ class LoginServerFragment : Fragment() {
         binding.serverUserField.setText("")
         binding.serverPasswordField.setText("")
         binding.serverPublicUrlField.setText("")
-        binding.serverPlaintextPassowrd.isChecked = false
         binding.serverCertSwitch.isChecked = false
         binding.serverCertFieldContainer.visibility = View.GONE
         binding.serverCertField.setText("")
@@ -167,7 +167,6 @@ class LoginServerFragment : Fragment() {
         binding.serverPasswordField.setText(CredentialCipher.decrypt(serverList[position].password))
         binding.serverPublicUrlField.setText(serverList[position].address)
         // Sin esto, guardar un servidor editado le quitaba la baja seguridad.
-        binding.serverPlaintextPassowrd.isChecked = serverList[position].isLowSecurity
 
         /* Optional field */
         val clientCert: String? = serverList[position].clientCert
@@ -182,7 +181,7 @@ class LoginServerFragment : Fragment() {
         }
 
         /* Optional field */
-        val customHeaders: String? = serverList[position].customHeaders
+        val customHeaders: String? = CredentialCipher.decrypt(serverList[position].customHeaders)
         if (!customHeaders.isNullOrBlank()) {
             binding.serverHeadersSwitch.isChecked = true
             binding.serverHeadersFieldContainer.visibility = View.VISIBLE
@@ -266,7 +265,7 @@ class LoginServerFragment : Fragment() {
         binding.serverHeadersSwitch.setOnClickListener {
             if (binding.serverHeadersSwitch.isChecked) {
                 binding.serverHeadersFieldContainer.visibility = View.VISIBLE
-                binding.serverHeadersField.setText(serverList[selectedServerPosition].customHeaders ?: "")
+                binding.serverHeadersField.setText(CredentialCipher.decrypt(serverList[selectedServerPosition].customHeaders) ?: "")
             } else {
                 // Turning the switch off removes the headers when the server is saved
                 binding.serverHeadersFieldContainer.visibility = View.GONE
@@ -281,33 +280,54 @@ class LoginServerFragment : Fragment() {
 
             if (!inputSanitization()) return@setOnClickListener
 
-            // Id aleatorio para uno nuevo: con número de filas + 1 y REPLACE, borrar el servidor 2 y
-            // añadir otro sobrescribía el 3.
-            val serverId = if (selectedServerPosition == 0) {
-                UUID.randomUUID().toString()
-            } else {
-                serverList[selectedServerPosition].serverId
+            val address = binding.serverPublicUrlField.text.toString()
+            if (isUnencryptedRemote(address)) {
+                // HTTP fuera de la red local: usuario y token viajan en claro en cada petición.
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.la_server_http_warning_title)
+                    .setMessage(R.string.la_server_http_warning_message)
+                    .setNegativeButton(R.string.la_server_http_warning_cancel, null)
+                    .setPositiveButton(R.string.la_server_http_warning_continue) { _, _ -> saveServer() }
+                    .show()
+                return@setOnClickListener
             }
+            saveServer()
+        }
+    }
 
-            val newServer = formServer(serverId)
+    /** HTTP a un host que no es de la red local (ver [LocalNetworkUtil.isLocalUrl]). */
+    private fun isUnencryptedRemote(address: String): Boolean {
+        val url = address.trim().toHttpUrlOrNull() ?: return false
+        return !url.isHttps && !LocalNetworkUtil.isLocalUrl(address)
+    }
 
-            if (selectedServerPosition == 0) {
-                serverViewModel.insertServer(newServer)
-                Toast.makeText(
-                    context,
-                    getString(R.string.la_server_toast_created),
-                    Toast.LENGTH_SHORT
-                ).show()
-                updateSelectedServer(0)
-            } else {
-                serverViewModel.updateServer(newServer)
-                Toast.makeText(
-                    context,
-                    getString(R.string.la_server_toast_updated),
-                    Toast.LENGTH_SHORT
-                ).show()
-                updateSelectedServer(0)
-            }
+    private fun saveServer() {
+        // Id aleatorio para uno nuevo: con número de filas + 1 y REPLACE, borrar el servidor 2 y
+        // añadir otro sobrescribía el 3.
+        val serverId = if (selectedServerPosition == 0) {
+            UUID.randomUUID().toString()
+        } else {
+            serverList[selectedServerPosition].serverId
+        }
+
+        val newServer = formServer(serverId)
+
+        if (selectedServerPosition == 0) {
+            serverViewModel.insertServer(newServer)
+            Toast.makeText(
+                context,
+                getString(R.string.la_server_toast_created),
+                Toast.LENGTH_SHORT
+            ).show()
+            updateSelectedServer(0)
+        } else {
+            serverViewModel.updateServer(newServer)
+            Toast.makeText(
+                context,
+                getString(R.string.la_server_toast_updated),
+                Toast.LENGTH_SHORT
+            ).show()
+            updateSelectedServer(0)
         }
     }
 
@@ -321,9 +341,9 @@ class LoginServerFragment : Fragment() {
         // La columna sigue en la tabla por el esquema de Room, pero ya no se usa.
         localAddress = null,
         timestamp = System.currentTimeMillis(),
-        isLowSecurity = binding.serverPlaintextPassowrd.isChecked,
+        isLowSecurity = false,
         clientCert = binding.serverCertField.text.toString(),
-        customHeaders = binding.serverHeadersField.text.toString().trim().ifEmpty { null }
+        customHeaders = CredentialCipher.encrypt(binding.serverHeadersField.text.toString().trim().ifEmpty { null })
     )
 
     private fun inputSanitization(): Boolean {

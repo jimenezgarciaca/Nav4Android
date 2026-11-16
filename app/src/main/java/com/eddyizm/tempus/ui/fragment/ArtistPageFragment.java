@@ -2,9 +2,7 @@ package com.eddyizm.tempus.ui.fragment;
 
 import com.eddyizm.tempus.repository.SimilarRadio;
 import android.content.ComponentName;
-import android.content.Intent;
 import android.graphics.drawable.Drawable;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -47,6 +45,7 @@ import com.eddyizm.tempus.ui.adapter.ArtistCarouselAdapter;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.UIUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.TileSizeManager;
 import com.eddyizm.tempus.viewmodel.ArtistPageViewModel;
@@ -272,11 +271,8 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                     if (lastFmUrl == null) {
                         bind.bioMoreTextViewClickable.setVisibility(View.GONE);
                     } else {
-                        bind.bioMoreTextViewClickable.setOnClickListener(v -> {
-                            Intent intent = new Intent(Intent.ACTION_VIEW);
-                            intent.setData(Uri.parse(artistInfo.getLastFmUrl()));
-                            startActivity(intent);
-                        });
+                        bind.bioMoreTextViewClickable.setOnClickListener(v ->
+                                UIUtil.openServerLink(requireContext(), artistInfo.getLastFmUrl()));
                         bind.bioMoreTextViewClickable.setVisibility(View.VISIBLE);
                     }
 

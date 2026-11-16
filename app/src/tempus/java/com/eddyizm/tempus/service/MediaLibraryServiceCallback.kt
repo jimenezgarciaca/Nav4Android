@@ -3,6 +3,7 @@ package com.eddyizm.tempus.service
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -167,11 +168,12 @@ class MediaLibrarySessionCallback(
     override fun onSetMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
-        mediaItems: List<MediaItem>,
+        requestedItems: List<MediaItem>,
         startIndex: Int,
         startPositionMs: Long
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         Log.d(TAG, "onSetMediaItems")
+        val mediaItems = fromController(controller, requestedItems)
         val firstItem = mediaItems.firstOrNull()
             ?: return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
 
@@ -191,8 +193,8 @@ class MediaLibrarySessionCallback(
             return super.onSetMediaItems(mediaSession, controller, mediaItems, 0, 0)
         }
 
-        // Restauraciones: la lista ya viene ordenada y con sus partes.
-        if (QueueOps.isArranged(mediaItems)) {
+        // Restauraciones: la lista ya viene ordenada y con sus partes. Solo las hace esta app.
+        if (isOwnApp(controller) && QueueOps.isArranged(mediaItems)) {
             return Futures.immediateFuture(
                 MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
             )
@@ -212,14 +214,15 @@ class MediaLibrarySessionCallback(
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
-        mediaItems: List<MediaItem>
+        requestedItems: List<MediaItem>
     ): ListenableFuture<List<MediaItem>> {
         Log.d(TAG, "onAddMediaItems")
+        val mediaItems = fromController(controller, requestedItems)
         val firstItem = mediaItems.firstOrNull() ?: return Futures.immediateFuture(mediaItems)
 
         if (isRadio(firstItem)) {
             Log.d(TAG, "Radio")
-            return resolveRadio(firstItem)
+            return resolveRadio(firstItem, isOwnApp(controller))
         }
 
         // Añadir no cambia de origen: cada elemento se resuelve por sí solo.
@@ -248,6 +251,17 @@ class MediaLibrarySessionCallback(
                 item.mediaMetadata.extras?.getString("type", "") == Constants.MEDIA_TYPE_RADIO ||
                 item.requestMetadata.extras?.getString("type", "") == Constants.MEDIA_TYPE_RADIO
     }
+
+    private fun isOwnApp(controller: MediaSession.ControllerInfo): Boolean =
+        controller.packageName == context.packageName
+
+    /**
+     * Las direcciones solo se aceptan de esta aplicación. De otro mando (Android Auto, el sistema)
+     * el elemento se resuelve por su id: así nadie hace reproducir una dirección propia, ni un
+     * file:// ni un equipo de la red local.
+     */
+    private fun fromController(controller: MediaSession.ControllerInfo, items: List<MediaItem>): List<MediaItem> =
+        if (isOwnApp(controller)) items else items.map { it.buildUpon().setUri(null as Uri?).build() }
 
     private fun hasUri(item: MediaItem): Boolean =
         item.localConfiguration?.uri?.toString()?.isNotEmpty() == true
@@ -388,10 +402,12 @@ class MediaLibrarySessionCallback(
 
     // Emisora tocada: su dirección viene en los extras (o en la tabla de la sesión), sin depender
     // de que el servidor responda. Sin dirección, fallo: no se carga un elemento que no suena.
-    private fun resolveRadio(item: MediaItem): ListenableFuture<List<MediaItem>> {
-        if (hasUri(item)) return Futures.immediateFuture(listOf(item))
+    // La dirección de la emisora solo se toma del elemento si lo manda esta app; si no, de la
+    // emisora guardada con ese id.
+    private fun resolveRadio(item: MediaItem, fromOwnApp: Boolean): ListenableFuture<List<MediaItem>> {
+        if (fromOwnApp && hasUri(item)) return Futures.immediateFuture(listOf(item))
         return Futures.submit(Callable {
-            val station = radioFromExtras(item) ?: radioFromSession(item.mediaId)
+            val station = (if (fromOwnApp) radioFromExtras(item) else null) ?: radioFromSession(item.mediaId)
                 ?: throw NoSuchElementException("Emisora sin dirección: ${item.mediaId}")
             listOf(MappingUtil.mapInternetRadioStation(station))
         }, queueExecutor)

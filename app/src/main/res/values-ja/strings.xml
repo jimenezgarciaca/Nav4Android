@@ -441,7 +441,6 @@
     <string name="la_server_field_server_user">ユーザー名</string>
     <string name="la_server_field_server_pass">パスワード</string>
     <string name="la_server_field_server_cert">クライアント証明書（任意）</string>
-    <string name="la_server_field_plaintext_password_checkbox">プレーンテキストパスワード</string>
     <string name="la_server_button_create">作成</string>
     <string name="la_server_button_update">更新</string>
     <string name="la_server_button_delete">削除</string>

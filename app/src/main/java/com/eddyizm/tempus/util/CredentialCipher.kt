@@ -24,6 +24,10 @@ object CredentialCipher {
     private const val TAG_LENGTH_BITS = 128
     private const val PREFIX = "enc1:"
 
+    /** Si [value] ya está cifrado (o vacío): lo que no, es texto plano de una versión anterior. */
+    @JvmStatic
+    fun isEncrypted(value: String?): Boolean = value.isNullOrEmpty() || value.startsWith(PREFIX)
+
     @JvmStatic
     fun encrypt(plain: String?): String? {
         if (plain.isNullOrEmpty() || plain.startsWith(PREFIX)) return plain

@@ -420,7 +420,6 @@
     <string name="la_server_field_server_user">Användarnamn</string>
     <string name="la_server_field_server_pass">Lösenord</string>
     <string name="la_server_field_server_cert">Klientcertifikat (valfritt)</string>
-    <string name="la_server_field_plaintext_password_checkbox">Lösenord i klartext</string>
     <string name="la_server_button_create">Skapa</string>
     <string name="la_server_button_update">Uppdatera</string>
     <string name="la_server_button_delete">Radera</string>

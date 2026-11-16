@@ -26,6 +26,23 @@ import java.util.Locale;
 import java.util.Map;
 
 public class UIUtil {
+    /**
+     * Abre en el navegador un enlace que manda el servidor (Last.fm de álbumes y artistas). Solo
+     * http(s): con otro esquema, un servidor malicioso abría otras apps con sus propios enlaces, y
+     * sin navegador para el enlace la app se cerraba.
+     */
+    public static void openServerLink(Context context, String url) {
+        if (url == null) return;
+        android.net.Uri uri = android.net.Uri.parse(url.trim());
+        String scheme = uri.getScheme();
+        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) return;
+        try {
+            context.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, uri));
+        } catch (android.content.ActivityNotFoundException e) {
+            android.util.Log.w("UIUtil", "Sin aplicación para abrir el enlace");
+        }
+    }
+
     public static int getSpanCount(int itemCount, int maxSpan) {
         int itemSize = itemCount == 0 ? 1 : itemCount;
 

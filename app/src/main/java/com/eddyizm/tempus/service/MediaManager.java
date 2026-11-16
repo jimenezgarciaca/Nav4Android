@@ -286,15 +286,6 @@ public class MediaManager {
         startQueue(mediaBrowserListenableFuture, Collections.singletonList(media), 0, 0L);
     }
 
-    public static void playDownloadedMediaItem(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, MediaItem mediaItem) {
-        if (mediaBrowserListenableFuture == null || mediaItem == null) return;
-        withBrowser(mediaBrowserListenableFuture, browser -> {
-            browser.setMediaItem(mediaItem);
-            browser.prepare();
-            browser.play();
-        });
-    }
-
     /** Las radios ocupan la lista entera; el servicio guarda la cola de canciones (RadioQueueHolder). */
     public static void startRadio(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, InternetRadioStation internetRadioStation) {
         if (mediaBrowserListenableFuture == null || internetRadioStation == null) return;

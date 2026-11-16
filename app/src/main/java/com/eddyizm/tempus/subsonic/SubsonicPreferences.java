@@ -34,15 +34,14 @@ public class SubsonicPreferences {
         this.username = username;
     }
 
-    // En baja seguridad se manda la contraseña aunque quede un token guardado; si no, el token
-    // guardado (se borra en cada inicio de sesión, así que es de esta contraseña) o uno nuevo.
-    public void setAuthentication(String password, String token, String salt, boolean isLowSecurity) {
-        if (password != null && isLowSecurity) {
-            this.authentication = new SubsonicAuthentication(password, true);
-        } else if (token != null && salt != null) {
+    // Siempre token y sal: el token guardado (se borra en cada inicio de sesión, así que es de
+    // esta contraseña) o uno nuevo. La opción de mandar la contraseña en claro (p=) se quitó en la
+    // fase 7: iba en cada dirección, también en las de audio y carátulas.
+    public void setAuthentication(String password, String token, String salt) {
+        if (token != null && salt != null) {
             this.authentication = new SubsonicAuthentication(token, salt);
         } else if (password != null) {
-            this.authentication = new SubsonicAuthentication(password, false);
+            this.authentication = new SubsonicAuthentication(password);
         }
     }
 
@@ -51,12 +50,8 @@ public class SubsonicPreferences {
         private String salt;
         private String token;
 
-        public SubsonicAuthentication(String password, boolean isLowSecurity) {
-            if (isLowSecurity) {
-                this.password = password;
-            } else {
-                update(password);
-            }
+        public SubsonicAuthentication(String password) {
+            update(password);
         }
 
         public SubsonicAuthentication(String token, String salt) {

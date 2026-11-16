@@ -111,7 +111,8 @@ public class MusicUtil {
             uri.append(App.getSubsonicClientInstance(false).buildUrl("download"));
             uri.append("&id=").append(encodeId(id));
         } else {
-            uri.append(saved);
+            // Guardada sin credenciales (o con un token viejo): se le ponen las de ahora.
+            uri.append(App.getSubsonicClientInstance(false).withAuth(saved));
         }
 
         Log.d(TAG, "getDownloadUri: " + StringUtil.redactCredentials(uri));
@@ -515,7 +516,14 @@ public class MusicUtil {
     public static boolean isImageUrl(String url) {
         if (url == null || url.isEmpty())
             return false;
-        String path = url.toLowerCase().trim().split("\\?")[0];
+        // Se corta en ? y en #: con solo ?, "http://192.168.1.1/config#.jpg" pasaba por imagen.
+        String path = url.toLowerCase(Locale.ROOT).trim();
+        int cut = path.length();
+        int query = path.indexOf('?');
+        int fragment = path.indexOf('#');
+        if (query >= 0) cut = Math.min(cut, query);
+        if (fragment >= 0) cut = Math.min(cut, fragment);
+        path = path.substring(0, cut);
 
         return path.endsWith(".jpg") || path.endsWith(".jpeg") ||
                 path.endsWith(".png") || path.endsWith(".webp") ||

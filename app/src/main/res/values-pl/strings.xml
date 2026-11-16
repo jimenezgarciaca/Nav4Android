@@ -486,7 +486,6 @@
     <string name="la_server_field_server_user">Nazwa użytkownika</string>
     <string name="la_server_field_server_pass">Hasło</string>
     <string name="la_server_field_server_cert">Certyfikat klienta (opcjonalny)</string>
-    <string name="la_server_field_plaintext_password_checkbox">Hasło jako zwykłý tekst</string>
     <string name="la_server_button_create">Utwórz</string>
     <string name="la_server_button_update">Uaktualnij</string>
     <string name="la_server_button_delete">Usuń</string>

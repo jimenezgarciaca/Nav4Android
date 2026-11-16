@@ -12,16 +12,25 @@ import com.eddyizm.tempus.subsonic.utils.StringUtil;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
 public class RadioCoverArtDownloader {
     private static final String TAG = "RadioCoverArtDownloader";
     private static final String COVER_DIR = "radio_covers";
     private static final ExecutorService executor = Executors.newFixedThreadPool(2);
+    /** Una carátula mayor no es una carátula: se descarta en vez de llenar el almacenamiento. */
+    private static final long MAX_COVER_BYTES = 10L * 1024 * 1024;
+    /** Identificadores que ya son un nombre de fichero seguro (los de siempre: UUID, local_UUID). */
+    private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9_-]{1,100}");
 
     public static File getCoverDir() {
         Context context = App.getContext();
@@ -33,7 +42,54 @@ public class RadioCoverArtDownloader {
     }
 
     public static File getLocalCoverFile(String stationId) {
-        return new File(getCoverDir(), stationId);
+        return new File(getCoverDir(), coverFileName(stationId));
+    }
+
+    /**
+     * Nombre del fichero de la carátula de una emisora. El identificador lo manda el servidor:
+     * usado tal cual, uno como "../shared_prefs/…" escribía (y al cerrar sesión borraba) ficheros
+     * de la aplicación fuera de esta carpeta. Los identificadores seguros conservan su nombre, así
+     * que las carátulas ya guardadas siguen valiendo; el resto se sustituye por su SHA-256.
+     */
+    static String coverFileName(String stationId) {
+        if (stationId != null && SAFE_NAME.matcher(stationId).matches()) return stationId;
+        return "h_" + sha256Hex(stationId != null ? stationId : "");
+    }
+
+    private static String sha256Hex(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) hex.append(String.format("%02x", b));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Copia [in] a [target] pasando por un temporal de la misma carpeta, con límite de tamaño:
+     * una descarga cortada o demasiado grande no deja una carátula a medias.
+     */
+    private static void writeCover(InputStream in, File target) throws IOException {
+        File tmp = new File(target.getParentFile(), target.getName() + ".part");
+        long total = 0;
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = in.read(buffer)) != -1) {
+                total += bytesRead;
+                if (total > MAX_COVER_BYTES) throw new IOException("Carátula de más de " + MAX_COVER_BYTES + " bytes");
+                out.write(buffer, 0, bytesRead);
+            }
+        } catch (IOException e) {
+            tmp.delete();
+            throw e;
+        }
+        if (!tmp.renameTo(target)) {
+            tmp.delete();
+            throw new IOException("No se pudo guardar la carátula");
+        }
     }
 
     // Cache-bust Glide by the cover file's mtime so an edited cover (written to the same path)
@@ -89,13 +145,13 @@ public class RadioCoverArtDownloader {
                 return false;
             }
 
-            try (InputStream in = connection.getInputStream();
-                 FileOutputStream out = new FileOutputStream(targetFile)) {
-                byte[] buffer = new byte[8192];
-                int bytesRead;
-                while ((bytesRead = in.read(buffer)) != -1) {
-                    out.write(buffer, 0, bytesRead);
-                }
+            if (connection.getContentLengthLong() > MAX_COVER_BYTES) {
+                Log.w(TAG, "Cover too large: " + StringUtil.redactCredentials(urlString));
+                return false;
+            }
+
+            try (InputStream in = connection.getInputStream()) {
+                writeCover(in, targetFile);
             }
             return true;
         } catch (Exception e) {
@@ -119,13 +175,8 @@ public class RadioCoverArtDownloader {
                     .get();
 
             if (cachedFile != null && cachedFile.exists()) {
-                try (InputStream in = new java.io.FileInputStream(cachedFile);
-                     FileOutputStream out = new FileOutputStream(targetFile)) {
-                    byte[] buffer = new byte[8192];
-                    int bytesRead;
-                    while ((bytesRead = in.read(buffer)) != -1) {
-                        out.write(buffer, 0, bytesRead);
-                    }
+                try (InputStream in = new java.io.FileInputStream(cachedFile)) {
+                    writeCover(in, targetFile);
                 }
                 return true;
             }

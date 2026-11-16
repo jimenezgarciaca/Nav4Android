@@ -9,11 +9,9 @@ import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
 
@@ -27,9 +25,6 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.media3.common.MediaItem;
-import androidx.media3.common.MediaMetadata;
-import androidx.media3.common.MimeTypes;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.NavController;
@@ -83,7 +78,6 @@ public class MainActivity extends BaseActivity {
     private AssetLinkUtil.AssetLink pendingAssetLink;
 
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
-    private Intent pendingDownloadPlaybackIntent;
     private boolean pendingOpenNowPlaying = false;
     private boolean pingInFlight = false;
 
@@ -157,7 +151,6 @@ public class MainActivity extends BaseActivity {
         super.onStart();
         pingServer();
         initService();
-        consumePendingPlaybackIntent();
         consumePendingNowPlayingIntent();
     }
 
@@ -190,7 +183,6 @@ public class MainActivity extends BaseActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         maybeSchedulePlaybackIntent(intent);
-        consumePendingPlaybackIntent();
         consumePendingNowPlayingIntent();
     }
 
@@ -652,18 +644,9 @@ public class MainActivity extends BaseActivity {
             pendingOpenNowPlaying = true;
             intent.setAction(null);
         }
-        if (Constants.ACTION_PLAY_EXTERNAL_DOWNLOAD.equals(intent.getAction())
-                || intent.hasExtra(Constants.EXTRA_DOWNLOAD_URI)) {
-            pendingDownloadPlaybackIntent = new Intent(intent);
-        }
-        handleAssetLinkIntent(intent);
-    }
-
-    private void consumePendingPlaybackIntent() {
-        if (pendingDownloadPlaybackIntent == null) return;
-        Intent intent = pendingDownloadPlaybackIntent;
-        pendingDownloadPlaybackIntent = null;
-        playDownloadedMedia(intent);
+        // Fase 7: ni enlaces tempo:// ni EXTRA_DOWNLOAD_URI desde fuera. La actividad está exportada
+        // (es la del lanzador) y con ellos cualquier app la abría en una página o le hacía
+        // reproducir la dirección que quisiera. Nada de la app los enviaba ya.
     }
 
     private void consumePendingNowPlayingIntent() {
@@ -687,22 +670,6 @@ public class MainActivity extends BaseActivity {
         }
     }
 
-    private void handleAssetLinkIntent(Intent intent) {
-        AssetLinkUtil.AssetLink assetLink = AssetLinkUtil.parse(intent);
-        if (assetLink == null) {
-            return;
-        }
-        if (!isUserAuthenticated()) {
-            pendingAssetLink = assetLink;
-            intent.setData(null);
-            return;
-        }
-        if (assetLinkNavigator != null) {
-            assetLinkNavigator.open(assetLink);
-        }
-        intent.setData(null);
-    }
-
     private boolean isUserAuthenticated() {
         return Preferences.getPassword() != null
                 || (Preferences.getToken() != null && Preferences.getSalt() != null);
@@ -714,55 +681,6 @@ public class MainActivity extends BaseActivity {
         }
         assetLinkNavigator.open(pendingAssetLink);
         pendingAssetLink = null;
-    }
-
-    private void playDownloadedMedia(Intent intent) {
-        String uriString = intent.getStringExtra(Constants.EXTRA_DOWNLOAD_URI);
-        if (TextUtils.isEmpty(uriString)) {
-            return;
-        }
-
-        Uri uri = Uri.parse(uriString);
-        String mediaId = intent.getStringExtra(Constants.EXTRA_DOWNLOAD_MEDIA_ID);
-        if (TextUtils.isEmpty(mediaId)) {
-            mediaId = uri.toString();
-        }
-
-        String title = intent.getStringExtra(Constants.EXTRA_DOWNLOAD_TITLE);
-        String artist = intent.getStringExtra(Constants.EXTRA_DOWNLOAD_ARTIST);
-        String album = intent.getStringExtra(Constants.EXTRA_DOWNLOAD_ALBUM);
-        int duration = intent.getIntExtra(Constants.EXTRA_DOWNLOAD_DURATION, 0);
-
-        Bundle extras = new Bundle();
-        extras.putString("id", mediaId);
-        extras.putString("title", title);
-        extras.putString("artist", artist);
-        extras.putString("album", album);
-        extras.putString("uri", uri.toString());
-        extras.putString("type", Constants.MEDIA_TYPE_MUSIC);
-        extras.putInt("duration", duration);
-
-        MediaMetadata.Builder metadataBuilder = new MediaMetadata.Builder()
-                .setExtras(extras)
-                .setIsBrowsable(false)
-                .setIsPlayable(true);
-
-        if (!TextUtils.isEmpty(title)) metadataBuilder.setTitle(title);
-        if (!TextUtils.isEmpty(artist)) metadataBuilder.setArtist(artist);
-        if (!TextUtils.isEmpty(album)) metadataBuilder.setAlbumTitle(album);
-
-        MediaItem mediaItem = new MediaItem.Builder()
-                .setMediaId(mediaId)
-                .setMediaMetadata(metadataBuilder.build())
-                .setUri(uri)
-                .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
-                .setRequestMetadata(new MediaItem.RequestMetadata.Builder()
-                        .setMediaUri(uri)
-                        .setExtras(extras)
-                        .build())
-                .build();
-
-        MediaManager.playDownloadedMediaItem(getMediaBrowserListenableFuture(), mediaItem);
     }
 
     private void fixUpEdgeToEdge() {

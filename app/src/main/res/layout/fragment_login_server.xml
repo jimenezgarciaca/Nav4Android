@@ -130,15 +130,6 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Server password plaintext switch -->
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/serverPlaintextPassowrd"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:checked="false"
-                android:text="@string/la_server_field_plaintext_password_checkbox"/>
-
             <!-- Server cert switch -->
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/server_cert_switch"
