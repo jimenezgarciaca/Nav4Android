@@ -4,8 +4,8 @@ import android.content.Context
 import android.security.KeyChain
 import android.util.Log
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.internal.platform.Platform
 import java.net.Socket
+import java.security.KeyStore
 import java.security.KeyManagementException
 import java.security.NoSuchAlgorithmException
 import java.security.Principal
@@ -15,13 +15,21 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 import javax.net.ssl.X509KeyManager
 
 object ClientCertManager {
 
     private const val TAG = "ClientCertManager"
 
-    val trustManager = Platform.get().platformTrustManager()
+    // El de la plataforma, que aplica network_security_config. Antes salía de
+    // okhttp3.internal.platform, API interna que OkHttp 5 estable ya no deja usar.
+    val trustManager: X509TrustManager =
+        TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).run {
+            init(null as KeyStore?)
+            trustManagers.filterIsInstance<X509TrustManager>().first()
+        }
     var sslSocketFactory: SSLSocketFactory? = null
         private set
 

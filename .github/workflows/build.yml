@@ -5,11 +5,20 @@ name: Build
 # En todas las ramas: APK de depuración (artefacto), APK de release (comprueba que
 # R8 no rompe la compilación) y pruebas unitarias.
 #
-# En main, si existen los secretos NAV4_*: publica el APK de release firmado con la
-# clave del fork como GitHub Release. El enlace estable para descargar la última es
+# En main (y al lanzarlo a mano), si existen los secretos NAV4_*: firma el APK de release con la
+# clave del fork y, en main, lo publica como GitHub Release.
+#
+# Tres trabajos para que la clave y el permiso de escritura no estén donde corre código de
+# terceros (complementos de Gradle, dependencias, procesadores de anotaciones):
+# - build: compila sin secretos y con permiso de solo lectura; la release sale sin firmar.
+# - sign: solo apksigner, del SDK de Android, ve la clave.
+# - publish: solo gh y git, con permiso de escritura y sin la clave.
+# Las acciones van fijadas por el hash de su commit (el comentario dice la versión).
+#
+# El enlace estable para descargar la última es
 # https://github.com/<repo>/releases/latest/download/Nav4Android.apk
-# Sin secretos no se publica nada: un APK firmado con la clave temporal del runner no
-# se podría instalar encima del anterior.
+# Sin secretos no se publica nada: un APK firmado con otra clave no se podría instalar
+# encima del anterior.
 
 on:
   push:
@@ -25,14 +34,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: write
+      contents: read
     env:
       NAV4_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Check FFmpeg library matches Media3
         run: |
@@ -45,33 +52,17 @@ jobs:
           fi
 
       - name: Setup JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: 'zulu'
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
-      - name: Decode signing key
-        env:
-          NAV4_KEYSTORE_BASE64: ${{ secrets.NAV4_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$NAV4_KEYSTORE_BASE64" ]; then
-            echo "$NAV4_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nav4.jks"
-            echo "NAV4_KEYSTORE_FILE=$RUNNER_TEMP/nav4.jks" >> "$GITHUB_ENV"
-            echo "NAV4_SIGNED=true" >> "$GITHUB_ENV"
-            echo "Firmando con la clave del fork."
-          else
-            echo "NAV4_SIGNED=false" >> "$GITHUB_ENV"
-            echo "::warning::Sin secretos de firma NAV4_*: no se publicará release."
-          fi
-
+      # Sin NAV4_KEYSTORE_FILE, Gradle firma la depuración con la clave de depuración del runner
+      # (cambia en cada ejecución) y deja la release sin firmar.
       - name: Build APKs and run unit tests
-        env:
-          NAV4_KEYSTORE_PASSWORD: ${{ secrets.NAV4_KEYSTORE_PASSWORD }}
-          NAV4_KEY_ALIAS: ${{ secrets.NAV4_KEY_ALIAS }}
-          NAV4_KEY_PASSWORD: ${{ secrets.NAV4_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace \
@@ -90,17 +81,16 @@ jobs:
           release=$(pick release)
           if [ -z "$debug" ] || [ -z "$release" ]; then echo "Falta el APK de depuración o el de release"; exit 1; fi
           echo "Depuración: $debug"
-          echo "Release: $release"
+          echo "Release (sin firmar): $release"
           mkdir -p dist/debug dist/release
           cp "$debug" "dist/debug/Nav4Android-debug-$NAV4_BUILD_NUMBER.apk"
-          cp "$release" dist/release/Nav4Android.apk
-          (cd dist/release && sha256sum Nav4Android.apk > Nav4Android.apk.sha256)
+          cp "$release" dist/release/Nav4Android-unsigned.apk
 
       - name: Show permissions and components
         run: |
           aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort | tail -n 1)
           echo "== Permisos del APK de release =="
-          "$aapt2" dump permissions dist/release/Nav4Android.apk
+          "$aapt2" dump permissions dist/release/Nav4Android-unsigned.apk
           manifest=$(find app/build/intermediates -path '*tempusRelease*' -name AndroidManifest.xml \
             | grep -i merged | head -n 1)
           echo "== Componentes del manifiesto fusionado ($manifest) =="
@@ -115,15 +105,108 @@ jobs:
           PY
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Nav4Android-debug-${{ github.run_number }}
           path: dist/debug/*.apk
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload unsigned release APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-unsigned
+          path: dist/release/Nav4Android-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-reports-${{ github.run_number }}
+          path: '**/build/reports/tests/'
+          if-no-files-found: ignore
+
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - name: Download unsigned release APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-unsigned
+          path: in
+
+      - name: Sign with the fork key
+        id: sign
+        env:
+          NAV4_KEYSTORE_BASE64: ${{ secrets.NAV4_KEYSTORE_BASE64 }}
+          NAV4_KEYSTORE_PASSWORD: ${{ secrets.NAV4_KEYSTORE_PASSWORD }}
+          NAV4_KEY_ALIAS: ${{ secrets.NAV4_KEY_ALIAS }}
+          NAV4_KEY_PASSWORD: ${{ secrets.NAV4_KEY_PASSWORD }}
+        run: |
+          if [ -z "$NAV4_KEYSTORE_BASE64" ]; then
+            echo "::warning::Sin secretos de firma NAV4_*: no se publicará release."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "build-tools: $tools"
+          # apksigner no alinea: el APK de Gradle ya debe venir alineado.
+          "$tools/zipalign" -c -p 4 in/Nav4Android-unsigned.apk
+          umask 077
+          echo "$NAV4_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nav4.jks"
+          mkdir -p dist
+          "$tools/apksigner" sign \
+            --ks "$RUNNER_TEMP/nav4.jks" \
+            --ks-pass env:NAV4_KEYSTORE_PASSWORD \
+            --ks-key-alias "$NAV4_KEY_ALIAS" \
+            --key-pass env:NAV4_KEY_PASSWORD \
+            --out dist/Nav4Android.apk \
+            in/Nav4Android-unsigned.apk
+          rm -f "$RUNNER_TEMP/nav4.jks"
+          echo "== Certificado de firma (debe ser el mismo en todas las releases) =="
+          "$tools/apksigner" verify --print-certs dist/Nav4Android.apk | grep -E 'SHA-256|DN'
+          (cd dist && sha256sum Nav4Android.apk > Nav4Android.apk.sha256)
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed release APK
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Nav4Android-release-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: sign
+    if: github.ref == 'refs/heads/main' && needs.sign.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      NAV4_BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Download signed release APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Nav4Android-release-${{ github.run_number }}
+          path: dist/release
+
       - name: Publish release
-        if: github.ref == 'refs/heads/main' && env.NAV4_SIGNED == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -149,11 +232,3 @@ jobs:
           gh release list --limit 100 --json tagName --jq '.[10:][].tagName' | while read -r old; do
             gh release delete "$old" --yes --cleanup-tag
           done
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-reports-${{ github.run_number }}
-          path: '**/build/reports/tests/'
-          if-no-files-found: ignore

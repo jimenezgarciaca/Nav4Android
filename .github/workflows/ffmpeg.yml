@@ -7,6 +7,9 @@ name: FFmpeg
 # En un push solo recompila si la versión de media3 cambió; tras tocar bin/build.sh hay que
 # lanzarlo a mano. El commit lo hace GITHUB_TOKEN, que no dispara Build: para compilar la app
 # con la librería nueva hace falta otro push o lanzar Build a mano.
+#
+# La compilación (código de androidx/media y de FFmpeg) corre con permiso de solo lectura; solo
+# el trabajo commit, que no ejecuta nada de terceros, puede escribir en el repositorio.
 
 on:
   push:
@@ -26,10 +29,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      rebuild: ${{ steps.need.outputs.rebuild }}
+      media3: ${{ steps.need.outputs.media3 }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Check whether a rebuild is needed
         id: need
@@ -49,7 +55,7 @@ jobs:
 
       - name: Setup JDK 21
         if: steps.need.outputs.rebuild == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: 'zulu'
           java-version: '21'
@@ -78,18 +84,35 @@ jobs:
 
       - name: Upload AAR
         if: steps.need.outputs.rebuild == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: lib-decoder-ffmpeg-media3-${{ steps.need.outputs.media3 }}
+          name: lib-decoder-ffmpeg
           path: /build/output/lib-decoder-ffmpeg-release.aar
           if-no-files-found: error
+          retention-days: 7
+
+  commit:
+    needs: ffmpeg
+    if: needs.ffmpeg.outputs.rebuild == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Download AAR
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: lib-decoder-ffmpeg
+          path: aar
 
       - name: Commit AAR
-        if: steps.need.outputs.rebuild == 'true'
         env:
-          MEDIA3: ${{ steps.need.outputs.media3 }}
+          MEDIA3: ${{ needs.ffmpeg.outputs.media3 }}
         run: |
-          cp /build/output/lib-decoder-ffmpeg-release.aar libs/
+          cp aar/lib-decoder-ffmpeg-release.aar libs/
           echo "$MEDIA3" > libs/ffmpeg-media3-version.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

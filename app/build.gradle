@@ -61,8 +61,9 @@ android {
         }
     }
 
-    // Clave de firma del fork: solo se configura si la integración continua
-    // (o el entorno local) define NAV4_KEYSTORE_FILE y las contraseñas.
+    // Clave de firma del fork, solo para la release y solo si el entorno local define
+    // NAV4_KEYSTORE_FILE y las contraseñas. La integración continua no la pasa a Gradle: firma
+    // después con apksigner (ver .github/workflows/build.yml).
     def nav4Keystore = System.getenv("NAV4_KEYSTORE_FILE")
     if (nav4Keystore) {
         signingConfigs {
@@ -89,9 +90,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             debuggable = true
-            if (nav4Keystore) {
-                signingConfig = signingConfigs.nav4
-            }
+            // Nunca con la clave de la release: un APK depurable firmado con ella podría
+            // instalarse con su misma firma y leerse con run-as.
+            signingConfig = signingConfigs.debug
         }
     }
 
