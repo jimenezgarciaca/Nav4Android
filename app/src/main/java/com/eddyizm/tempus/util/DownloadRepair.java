@@ -18,7 +18,6 @@ import com.eddyizm.tempus.subsonic.Subsonic;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.ResponseStatus;
 import com.eddyizm.tempus.subsonic.models.SubsonicResponse;
-import com.eddyizm.tempus.subsonic.utils.StringUtil;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -146,7 +145,8 @@ public class DownloadRepair {
 
                 Download download = new Download(song);
                 download.setDownloadState(1);
-                download.setDownloadUri(StringUtil.withoutCredentials(entry.uri));
+                // Tal cual la del índice: es la clave de la canción en la caché de descargas.
+                download.setDownloadUri(entry.uri);
                 applyTranscodeFromUri(download, entry.uri);
 
                 batch.add(download);

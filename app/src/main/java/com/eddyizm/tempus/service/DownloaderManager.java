@@ -56,10 +56,7 @@ public class DownloaderManager {
     // renderizadores de cada canción sin liberarlos nunca.
     private static DownloadRequest buildDownloadRequest(MediaItem mediaItem, Uri uri) {
         String mimeType = mediaItem.localConfiguration != null ? mediaItem.localConfiguration.mimeType : null;
-        // Sin credenciales: el índice de Media3 las guardaría en claro. DownloadUtil las añade al
-        // hacer la petición (withServerAuth).
-        Uri requestUri = Uri.parse(StringUtil.withoutCredentials(uri.toString()));
-        return new DownloadRequest.Builder(mediaItem.mediaId, requestUri)
+        return new DownloadRequest.Builder(mediaItem.mediaId, uri)
                 .setMimeType(mimeType)
                 .setData(Util.getUtf8Bytes(mediaItem.mediaId))
                 .build();
@@ -122,8 +119,13 @@ public class DownloaderManager {
         }
 
         MusicUtil.applyTranscodedDownloadMetadata(download);
-        download.setDownloadUri(uri.toString());
-        DownloadRequest request = buildDownloadRequest(mediaItem, uri);
+        // Sin credenciales en los dos sitios: el índice de Media3 y la fila guardarían el token en
+        // claro. Tienen que coincidir: la dirección de la fila es la clave con la que se busca la
+        // canción en la caché de descargas al reproducirla. DownloadUtil.withServerAuth las añade
+        // al hacer la petición.
+        Uri requestUri = Uri.parse(StringUtil.withoutCredentials(uri.toString()));
+        download.setDownloadUri(requestUri.toString());
+        DownloadRequest request = buildDownloadRequest(mediaItem, requestUri);
         // Marked before the send so a completion racing this call cannot leave the id behind.
         if (!requested.add(id)) return true;
         getDownloadRepository().insertKeepingCompleted(download);
