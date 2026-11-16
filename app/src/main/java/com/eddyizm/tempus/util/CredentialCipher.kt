@@ -63,6 +63,10 @@ object CredentialCipher {
         }
     }
 
+    // Sincronizado: dos hilos sin clave aún generarían cada uno la suya con el mismo alias y lo
+    // cifrado con la primera no se podría descifrar (al arrancar cifran el hilo principal y el de
+    // los servidores guardados).
+    @Synchronized
     private fun key(): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
