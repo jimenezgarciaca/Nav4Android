@@ -814,13 +814,6 @@ object Preferences {
     }
 
     @JvmStatic
-    fun getSongPreloadBuffer(): Int {
-        return 60
-    }
-
-
-
-    @JvmStatic
     fun getMinStarRatingAccepted(): Int {
         return 0
     }

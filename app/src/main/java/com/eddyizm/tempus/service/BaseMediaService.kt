@@ -41,7 +41,6 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 private const val TAG = "BaseMediaService"
 
@@ -264,6 +263,13 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
     // Throttle for onPlayerError re-prepare recovery (see #682).
     private var lastPlayerErrorRecoveryMs = 0L
     private val playerErrorRecoveryThrottleMs = 5_000L
+    // Reintentos seguidos tras errores de red, con tope. Cada reintento vuelve a BUFFERING con
+    // playWhenReady, y ExoPlayer mantiene entonces el bloqueo de activación y el de Wi-Fi: sin
+    // tope, un servidor inalcanzable que falla por tiempo de espera (8 s, más que el intervalo
+    // de 5 s) se reintentaba sin fin, con la CPU y la radio despiertas todo el día. Se vuelve a
+    // intentar al cambiar la red (restartIfFailed) o al darle a reproducir.
+    private var consecutiveRecoveries = 0
+    private val maxConsecutiveRecoveries = 3
 
     internal var stoppedSinceError = false
     private var restartableUntilMs = 0L
@@ -297,7 +303,13 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
                 restartableUntilMs = now + restartAfterErrorWindowMs
                 if (!recoverable) return
 
-                if (!stoppedSinceError && now - lastPlayerErrorRecoveryMs >= playerErrorRecoveryThrottleMs) {
+                if (stoppedSinceError) return
+                if (consecutiveRecoveries >= maxConsecutiveRecoveries) {
+                    Log.w(TAG, "onPlayerError: sin más reintentos hasta que cambie la red")
+                    return
+                }
+                if (now - lastPlayerErrorRecoveryMs >= playerErrorRecoveryThrottleMs) {
+                    consecutiveRecoveries++
                     lastPlayerErrorRecoveryMs = now
                     player.prepare()
                 }
@@ -307,6 +319,12 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
                 Log.d(TAG, "onMediaItemTransition" + player.currentMediaItemIndex)
                 if (mediaItem == null) return
                 ReplayGainUtil.applyGain(player, mediaItem)
+                // La precarga de ganancias solo mira las próximas pistas: se mueve con la cola.
+                try {
+                    ReplayGainUtil.prefetchQueueGains(player)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "prefetchQueueGains failed: $t")
+                }
 
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                     MediaManager.setLastPlayedTimestamp(mediaItem)
@@ -466,6 +484,7 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
                 if (!isPlaying) {
                     saveCurrentResumePoint(player)
                 } else {
+                    consecutiveRecoveries = 0
                     MediaManager.scrobble(player.currentMediaItem, false)
                 }
                 if (isPlaying) {
@@ -822,16 +841,20 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
         updateMediaItems(mediaLibrarySession.player)
     }
 
+    // Carga a ráfagas: llena hasta 10 min o 32 MB por delante y no vuelve a pedir datos hasta
+    // bajar de 30 s. Con mínimo igual a máximo (60 s y 60 s) la carga era un goteo continuo que
+    // no dejaba dormir la radio Wi-Fi o móvil en toda la reproducción. Con ahorro de datos, las
+    // ráfagas son menores para no descargar de más si se salta la canción.
     private fun initializeLoadControl(): DefaultLoadControl {
-        val preloadSec = Preferences.getSongPreloadBuffer().toLong()
-        val preloadMs = TimeUnit.SECONDS.toMillis(preloadSec).toInt()
+        val dataSaving = Preferences.isDataSavingMode()
         return DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                preloadMs,
-                preloadMs,
+                MIN_BUFFER_MS,
+                if (dataSaving) MAX_BUFFER_DATA_SAVING_MS else MAX_BUFFER_MS,
                 DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
                 DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
             )
+            .setTargetBufferBytes(if (dataSaving) TARGET_BUFFER_BYTES_DATA_SAVING else TARGET_BUFFER_BYTES)
             .build()
     }
 
@@ -923,6 +946,7 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
 
     private fun restartIfFailed() {
         lastPlayerErrorRecoveryMs = 0L
+        consecutiveRecoveries = 0
 
         val player = mediaLibrarySession.player
         if (player.playbackState == Player.STATE_IDLE && player.playerError != null && !stoppedSinceError) {
@@ -931,7 +955,13 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
         }
     }
 }
-private const val WIDGET_UPDATE_INTERVAL_MS = 1000L
+// Cada 5 s: solo guarda la posición para reanudar (antes refrescaba también el widget cada segundo).
+private const val WIDGET_UPDATE_INTERVAL_MS = 5000L
+private const val MIN_BUFFER_MS = 30_000
+private const val MAX_BUFFER_MS = 600_000
+private const val MAX_BUFFER_DATA_SAVING_MS = 120_000
+private const val TARGET_BUFFER_BYTES = 32 * 1024 * 1024
+private const val TARGET_BUFFER_BYTES_DATA_SAVING = 8 * 1024 * 1024
 // How often to re-persist the resume point during playback, so a force-close or stop
 // mid-playback still lands within a few seconds of where you were.
 private const val RESUME_SAVE_INTERVAL_MS = 15000L

@@ -235,6 +235,7 @@ public class SleepTimerManager {
                 long duration = player.getDuration();
                 long position = player.getCurrentPosition();
 
+                long next = 500;
                 if (duration > 0 && duration != C.TIME_UNSET) {
                     long remaining = duration - position;
                     if (remaining >= 1 && remaining <= FADE_DURATION_MS) {
@@ -242,8 +243,18 @@ public class SleepTimerManager {
                         startFadeOutThenPause(player);
                         return;
                     }
+                    // Antes miraba cada 500 ms hasta el final, también en pausa: dos despertares
+                    // por segundo durante horas. Ahora espera hasta cerca del fundido (como mucho
+                    // 15 s, por si cambia la velocidad o se salta) y, en pausa, cada 5 s.
+                    if (!player.isPlaying()) {
+                        next = 5_000;
+                    } else {
+                        float speed = Math.max(0.25f, player.getPlaybackParameters().speed);
+                        long untilFade = (long) ((remaining - FADE_DURATION_MS) / speed);
+                        next = Math.max(500, Math.min(15_000, untilFade));
+                    }
                 }
-                handler.postDelayed(this, 500);
+                handler.postDelayed(this, next);
             }
         };
         handler.post(endOfTrackPoller);

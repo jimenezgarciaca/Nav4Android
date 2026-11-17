@@ -44,6 +44,7 @@ public class ReplayGainUtil {
 
     private static final Set<String> prefetchedIds = ConcurrentHashMap.newKeySet();
 
+    private static final int PREFETCH_AHEAD = 3;
     private static final ExecutorService prefetchExecutor =
             Executors.newFixedThreadPool(2);
 
@@ -71,7 +72,13 @@ public class ReplayGainUtil {
 
         playerRef = new WeakReference<>(player);
 
-        for (int i = 0; i < player.getMediaItemCount(); i++) {
+        // Solo la actual y las próximas: antes se recorría la cola entera y, para cada pista sin
+        // ganancia del servidor, MetadataRetriever abría su audio por la red. Con colas largas eran
+        // cientos de descargas parciales. Se vuelve a llamar en cada cambio de pista.
+        int count = player.getMediaItemCount();
+        int from = Math.max(0, player.getCurrentMediaItemIndex());
+        int to = Math.min(count, from + PREFETCH_AHEAD + 1);
+        for (int i = from; i < to; i++) {
             MediaItem item = player.getMediaItemAt(i);
 
             if (item.mediaId == null || item.localConfiguration == null) continue;
