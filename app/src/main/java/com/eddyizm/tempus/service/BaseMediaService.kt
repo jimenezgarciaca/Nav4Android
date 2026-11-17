@@ -479,6 +479,16 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // Radio en directo en pausa: se suelta la conexión. Si no, ExoPlayer seguía
+                // descargando una emisión que ya no se iba a oír, y al reanudar sonaba con
+                // retraso. Al darle a reproducir, la sesión la prepara de nuevo y entra en directo.
+                if (!playWhenReady && player.playbackState != Player.STATE_IDLE &&
+                    QueueSections.isRadio(player.currentMediaItem)) {
+                    player.stop()
+                }
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.d(TAG, "onIsPlayingChanged " + player.currentMediaItemIndex + " isPlaying=" + isPlaying)
                 if (!isPlaying) {
