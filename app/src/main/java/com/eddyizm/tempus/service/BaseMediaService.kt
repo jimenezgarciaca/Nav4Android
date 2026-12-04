@@ -29,6 +29,7 @@ import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
+import android.widget.Toast
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.repository.SimilarRadio
@@ -663,6 +664,9 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
         SimilarRadio.next(seed, exclude, extras?.getString("artistId")) { songs ->
             if (serviceDestroyed || songs.isEmpty()) {
                 finish()
+                if (!serviceDestroyed) {
+                    Toast.makeText(this, getString(R.string.radio_empty, title ?: ""), Toast.LENGTH_LONG).show()
+                }
                 return@next
             }
             // El mapeo consulta la base de datos por canción: fuera del hilo principal.
