@@ -98,6 +98,7 @@
             android:insetRight="0dp"
             android:insetBottom="0dp"
             app:cornerRadius="30dp"
+            android:contentDescription="@string/radio_current_song"
             app:icon="@drawable/ic_mix_from_here"
             app:layout_constraintEnd_toStartOf="@+id/vertical_guideline"
             app:layout_constraintTop_toBottomOf="@+id/horizontal_guideline" />

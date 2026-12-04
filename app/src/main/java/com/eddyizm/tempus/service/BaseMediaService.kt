@@ -678,7 +678,7 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
                 MediaManager.removeRange(this, firstContext, player.mediaItemCount)
                 Preferences.setLastInstantMix()
                 Preferences.setSimilarRadioSeed(encoded)
-                Preferences.setQueueContextTitle(getString(R.string.similar_radio_title, title ?: ""))
+                Preferences.setQueueContextTitle(getString(R.string.radio_title, title ?: ""))
                 QueueOps.appendContext(player, items)
             }
         }

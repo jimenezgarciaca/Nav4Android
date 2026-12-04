@@ -721,22 +721,15 @@ public class AutomotiveRepository {
                         List<AlbumID3> albums = artist != null ? orEmpty(artist.getAlbums()) : Collections.<AlbumID3>emptyList();
 
                         List<MediaItem> mediaItems = createAlbums(albums, prefix);
-                        int totalTracks = 0;
-                        for (AlbumID3 album : albums) {
-                            if (album.getSongCount() != null) totalTracks += album.getSongCount();
-                        }
 
-                        // Mezcla del artista (radio de música parecida) si tiene música suficiente.
-                        if (artist != null && albums.size() >= 2 && totalTracks >= ConstantsAA.MIN_TRACKS_SMALL_MIX) {
-                            int numberOfTracks =
-                                    totalTracks >= ConstantsAA.MIN_TRACKS_LARGE_MIX ? ConstantsAA.NUMBER_OF_TRACKS_IN_LARGE_MIX :
-                                            totalTracks >= ConstantsAA.MIN_TRACKS_MEDIUM_MIX ? ConstantsAA.NUMBER_OF_TRACKS_IN_MEDIUM_MIX :
-                                                    ConstantsAA.NUMBER_OF_TRACKS_IN_SMALL_MIX;
+                        // Radio del artista (música parecida), para cualquier artista: se llena
+                        // con otros, así que no depende de cuánta música suya haya.
+                        if (artist != null) {
                             mediaItems.add(0, createAlbum(
-                                    getString(R.string.aa_instant_mix),
-                                    "Nav4Android",
-                                    "Instant Mix",
-                                    ConstantsAA.INSTANTMIX_SOURCE + "[" + numberOfTracks + "]" + id,
+                                    getString(R.string.artist_page_radio_button),
+                                    artist.getName(),
+                                    null,
+                                    ConstantsAA.INSTANTMIX_SOURCE + "[" + SimilarRadio.BATCH + "]" + id,
                                     true,
                                     artist.getCoverArtId()));
                         }

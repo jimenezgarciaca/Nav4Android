@@ -13,7 +13,6 @@
     <string name="aa_starred_albums">★ Alben</string>
     <string name="aa_starred_artists">★ Interpreten</string>
     <string name="aa_starred_tracks">★ Titel</string>
-    <string name="aa_instant_mix">Sofort-Mix</string>
     <string name="aa_view_by_albums">Nach Alben anzeigen</string>
     <string name="aa_quick_mix">Schnell-Mix</string>
     <string name="aa_my_mix">Mein Mix</string>
@@ -27,7 +26,6 @@
     <string name="album_bottom_sheet_add_to_queue">Zu Warteschlange hinzufügen</string>
     <string name="album_bottom_sheet_download_all">Alle herunterladen</string>
     <string name="album_bottom_sheet_go_to_artist">Zum Interpreten</string>
-    <string name="album_bottom_sheet_instant_mix">Sofort-Mix</string>
     <string name="album_bottom_sheet_play_next">Als nächstes spielen</string>
     <string name="album_bottom_sheet_remove_all">Alle entfernen</string>
     <string name="album_bottom_sheet_shuffle">Zufällig wiedergeben</string>
@@ -50,7 +48,6 @@
     <string name="artist_bottom_sheet_add_to_playlist">Zu Wiedergabeliste hinzufügen</string>
     <string name="artist_bottom_sheet_loading_tracks">Lade Titel\u2026</string>
     <string name="artist_bottom_sheet_add_to_queue">Zu Warteschlange hinzufügen</string>
-    <string name="artist_bottom_sheet_instant_mix">Sofort-Mix</string>
     <string name="artist_bottom_sheet_play_next">Als nächstes spielen</string>
     <string name="artist_bottom_sheet_shuffle">Zufällig wiedergeben</string>
     <string name="artist_catalogue_title">Interpreten</string>
@@ -78,7 +75,6 @@
     <string name="battery_optimization_negative_button">Ignorieren</string>
     <string name="battery_optimization_neutral_button">Nicht mehr fragen</string>
     <string name="battery_optimization_positive_button">Deaktivieren</string>
-    <string name="bottom_sheet_generating_instant_mix">Erstelle Sofort-Mix…</string>
     <string name="content_description_more_options">Weitere Optionen</string>
     <string name="delete_download_storage_dialog_negative_button">Abbrechen</string>
     <string name="delete_download_storage_dialog_positive_button">Weiter</string>
@@ -325,7 +321,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">Fehler bei Abruf von Interpret</string>
     <string name="song_bottom_sheet_go_to_album">Zum Album</string>
     <string name="song_bottom_sheet_go_to_artist">Zum Interpreten</string>
-    <string name="song_bottom_sheet_instant_mix">Sofort-Mix</string>
     <string name="song_bottom_sheet_play_next">Als nächstes spielen</string>
     <string name="song_bottom_sheet_rate">Bewerten</string>
     <string name="song_bottom_sheet_remove">Von Gerät entfernen</string>

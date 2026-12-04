@@ -17,8 +17,9 @@ import kotlin.random.Random
  *
  * Reglas:
  *
- * - Desde una canción, la radio empieza por ella (la semilla); desde un álbum o un artista,
- *   por la primera parecida.
+ * - Desde una canción, la radio empieza por ella (la semilla); desde un artista, por una de sus
+ *   [LEAD_FROM_TOP] canciones más escuchadas según el servidor (getTopSongs) o, si no da ninguna,
+ *   por una suya de entre las parecidas; desde un álbum, por la primera parecida.
  *
  * - Se quitan la semilla, las canciones del álbum de partida y las repetidas (mismo id, o mismo
  *   título y artista en otra edición), y lo que ya está en la cola.
@@ -41,7 +42,9 @@ object SimilarRadio {
     const val SEED_ARTIST_MAX = 10
     const val OTHER_ARTIST_MAX = 4
     const val EXTEND_WHEN_LEFT = 5
+    const val LEAD_FROM_TOP = 5
     private const val FETCH = 150
+    private const val FETCH_TOP = 20
 
     /** Origen de la radio; se guarda en Preferences mientras la radio está activa. */
     data class Seed(val type: SeedType, val id: String, val artistId: String?, val title: String?) {
@@ -80,9 +83,41 @@ object SimilarRadio {
         val excluded = HashSet(exclude)
         excluded.add(seed.id)
         seedSong?.id?.let { excluded.add(it) }
+        if (seed.type == SeedType.ARTIST && seedSong == null) {
+            firstForArtist(seed, excluded, result)
+            return
+        }
         fetchCandidates(seed) { candidates ->
             val batch = select(candidates, seed, excluded, seedSong?.artistId)
             result.onSongs(if (seedSong != null) listOf(seedSong) + batch else batch)
+        }
+    }
+
+    /**
+     * Primera tanda de la radio de un artista: las parecidas y sus canciones más escuchadas se
+     * piden a la vez; la radio empieza por una de estas ([pickLead]).
+     */
+    private fun firstForArtist(seed: Seed, excluded: Set<String>, result: Result) {
+        var candidates: List<Child>? = null
+        var top: List<Child>? = if (seed.title.isNullOrBlank()) emptyList() else null
+        // Las respuestas de Retrofit llegan al hilo principal, una detrás de otra.
+        fun whenBoth() {
+            val c = candidates ?: return
+            val t = top ?: return
+            val lead = pickLead(t, c, seed.id, excluded)
+            if (lead == null) {
+                result.onSongs(select(c, seed, excluded, null))
+                return
+            }
+            val rest = HashSet(excluded)
+            lead.id?.let { rest.add(it) }
+            val leadKey = titleKey(lead.title, lead.artist)
+            val others = if (leadKey == null) c else c.filter { titleKey(it.title, it.artist) != leadKey }
+            result.onSongs(listOf(lead) + select(others, seed, rest, lead.artistId ?: lead.artist))
+        }
+        fetchCandidates(seed) { candidates = it; whenBoth() }
+        if (top == null) {
+            request(browsing().getTopSongs(seed.title, FETCH_TOP), "topSongs") { top = it; whenBoth() }
         }
     }
 
@@ -118,6 +153,41 @@ object SimilarRadio {
         previousArtist = previousArtistId,
         random = random
     )
+
+    /**
+     * Canción con la que empieza la radio del artista [artistId]: una al azar entre sus
+     * [LEAD_FROM_TOP] más escuchadas ([top], en el orden del servidor; primero las que son suyas
+     * por id) y, si no hay ninguna, una suya al azar entre las parecidas. Null si no hay nada suyo.
+     */
+    @JvmStatic
+    fun pickLead(
+        top: List<Child>,
+        candidates: List<Child>,
+        artistId: String,
+        exclude: Set<String>,
+        random: Random = Random.Default
+    ): Child? = pickLeadGeneric(top, candidates, { it.id }, { it.artistId }, artistId, exclude, random)
+
+    fun <T> pickLeadGeneric(
+        top: List<T>,
+        candidates: List<T>,
+        idOf: (T) -> String?,
+        artistOf: (T) -> String?,
+        artistId: String,
+        exclude: Set<String>,
+        random: Random = Random.Default
+    ): T? {
+        val usable = top.filter { idOf(it).let { id -> id != null && id !in exclude } }
+        val fromTop = (usable.filter { artistOf(it) == artistId }.ifEmpty { usable }).take(LEAD_FROM_TOP)
+        if (fromTop.isNotEmpty()) return fromTop.random(random)
+        val own = candidates.filter { artistOf(it) == artistId && idOf(it).let { id -> id != null && id !in exclude } }
+        return if (own.isEmpty()) null else own.random(random)
+    }
+
+    /** Nombre del artista de la radio: el de la semilla o, si falta, el de una canción suya. */
+    @JvmStatic
+    fun artistName(seed: Seed, songs: List<Child>): String? =
+        seed.title?.takeIf { it.isNotBlank() } ?: songs.firstOrNull { it.artistId == seed.id }?.artist
 
     fun <T> selectGeneric(
         candidates: List<T>,
@@ -224,7 +294,11 @@ object SimilarRadio {
         call.enqueue(object : Callback<ApiResponse> {
             override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
                 val body = response.body()?.subsonicResponse
-                val songs = if (kind == "similarSongs") body?.similarSongs?.songs else body?.similarSongs2?.songs
+                val songs = when (kind) {
+                    "similarSongs" -> body?.similarSongs?.songs
+                    "topSongs" -> body?.topSongs?.songs
+                    else -> body?.similarSongs2?.songs
+                }
                 done(songs ?: emptyList())
             }
 

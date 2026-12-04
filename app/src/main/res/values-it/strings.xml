@@ -7,7 +7,6 @@
     <string name="album_bottom_sheet_add_to_queue">Aggiungi alla coda</string>
     <string name="album_bottom_sheet_download_all">Scarica tutto</string>
     <string name="album_bottom_sheet_go_to_artist">Vai all\'artista</string>
-    <string name="album_bottom_sheet_instant_mix">Mix istantaneo</string>
     <string name="album_bottom_sheet_play_next">Riproduci dopo</string>
     <string name="album_bottom_sheet_remove_all">Rimuovi tutto</string>
     <string name="album_bottom_sheet_shuffle">Riproduzione casuale</string>
@@ -27,7 +26,6 @@
     <string name="album_page_shuffle_button">Riproduzione casuale</string>
     <string name="album_page_tracks_count_and_duration">%1$d brani  •  %2$d minuti</string>
     <string name="app_name">Nav4Android</string>
-    <string name="artist_bottom_sheet_instant_mix">Mix istantaneo</string>
     <string name="artist_bottom_sheet_shuffle">Riproduzione casuale</string>
     <string name="artist_catalogue_title">Artisti</string>
     <string name="artist_catalogue_title_expanded">Sfoglia Artisti</string>
@@ -205,7 +203,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">Errore nel recupero dell\'artista</string>
     <string name="song_bottom_sheet_go_to_album">Vai all\'album</string>
     <string name="song_bottom_sheet_go_to_artist">Vai all\'artista</string>
-    <string name="song_bottom_sheet_instant_mix">Mix istantaneo</string>
     <string name="song_bottom_sheet_play_next">Riproduci dopo</string>
     <string name="song_bottom_sheet_rate">Valuta</string>
     <string name="song_bottom_sheet_remove">Rimuovi dal dispositivo</string>

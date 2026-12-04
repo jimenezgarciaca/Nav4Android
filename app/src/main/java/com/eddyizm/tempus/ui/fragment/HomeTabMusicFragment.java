@@ -263,7 +263,7 @@ public class HomeTabMusicFragment extends Fragment implements HomeItem.Listener 
                 MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
                         SimilarRadio.Seed.of(Constants.SeedType.ARTIST, item.artistId, item.artistId, item.artistName),
                         null,
-                        this::showNothingToPlay);
+                        null);
                 activity.setBottomSheetInPeek(true);
                 break;
         }

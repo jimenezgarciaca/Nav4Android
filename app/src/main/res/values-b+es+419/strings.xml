@@ -13,7 +13,6 @@
     <string name="aa_starred_albums">★ Álbumes</string>
     <string name="aa_starred_artists">★ Artistas</string>
     <string name="aa_starred_tracks">★ Canciones</string>
-    <string name="aa_instant_mix">Mix instantáneo</string>
     <string name="aa_view_by_albums">Ver álbumes</string>
     <string name="aa_quick_mix">Mix rápido</string>
     <string name="aa_my_mix">Mi mix</string>
@@ -27,7 +26,6 @@
     <string name="album_bottom_sheet_add_to_queue">Añadir a la cola de reproducción</string>
     <string name="album_bottom_sheet_download_all">Descargar todo</string>
     <string name="album_bottom_sheet_go_to_artist">Ir al artista</string>
-    <string name="album_bottom_sheet_instant_mix">Mix instántaneo</string>
     <string name="album_bottom_sheet_play_next">Reproducir siguiente</string>
     <string name="album_bottom_sheet_remove_all">Quitar todo</string>
     <string name="album_bottom_sheet_shuffle">Reproducir aleatoriamente</string>
@@ -47,7 +45,6 @@
     <string name="album_page_shuffle_button">Aleatorio</string>
     <string name="album_page_tracks_count_and_duration">%1$d canciones  •  %2$d minutos</string>
     <string name="app_name">Nav4Android</string>
-    <string name="artist_bottom_sheet_instant_mix">Mix instantáneo</string>
     <string name="artist_bottom_sheet_shuffle">Reproducir Aleatoriamente</string>
     <string name="artist_catalogue_title">Artistas</string>
     <string name="artist_catalogue_title_expanded">Explorar Artistas</string>
@@ -74,7 +71,6 @@
     <string name="battery_optimization_negative_button">Ignorar</string>
     <string name="battery_optimization_neutral_button">No preguntar de nuevo</string>
     <string name="battery_optimization_positive_button">Desactivar</string>
-    <string name="bottom_sheet_generating_instant_mix">Generando mix instantáneo…</string>
     <string name="delete_download_storage_dialog_negative_button">Cancelar</string>
     <string name="delete_download_storage_dialog_positive_button">Continuar</string>
     <string name="delete_download_storage_dialog_summary">Ten en cuenta que al continuar todas las canciones que hayas descargado se eliminarán permanentemente de todos los servidores.</string>
@@ -274,7 +270,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">Hubo un error obteniendo el artista</string>
     <string name="song_bottom_sheet_go_to_album">Ir al álbum</string>
     <string name="song_bottom_sheet_go_to_artist">Ir al artista</string>
-    <string name="song_bottom_sheet_instant_mix">Mix instantáneo</string>
     <string name="song_bottom_sheet_play_next">Reproducir siguiente</string>
     <string name="song_bottom_sheet_rate">Valorar</string>
     <string name="song_bottom_sheet_remove">Borrar del dispositivo</string>
@@ -384,7 +379,6 @@
     <string name="player_queue_section_context_generic">A continuación</string>
     <string name="player_queue_resume_songs">Volver a la cola</string>
     <string name="player_queue_radio_playing">Suena una radio. Tu cola de canciones se conserva debajo.</string>
-    <string name="similar_radio_title">Parecido a %1$s</string>
     <string name="player_seek_back">Retroceder 10 segundos</string>
     <string name="player_stop">Parar</string>
     <string name="player_seek_forward">Avanzar 10 segundos</string>
@@ -438,4 +432,11 @@
     <string name="la_server_http_warning_message">Esta dirección usa HTTP fuera de tu red local. El usuario y el token de acceso viajarían sin cifrar en cada petición, y cualquiera en la misma red podría usarlos para entrar en tu cuenta. Usa HTTPS si tu servidor lo admite.</string>
     <string name="la_server_http_warning_cancel">Cancelar</string>
     <string name="la_server_http_warning_continue">Guardar igualmente</string>
+    <string name="radio_song">Radio de la canción</string>
+    <string name="radio_album">Radio del álbum</string>
+    <string name="radio_artist">Radio del artista</string>
+    <string name="radio_current_song">Radio de esta canción</string>
+    <string name="radio_preparing">Preparando la radio…</string>
+    <string name="radio_title">Radio de %1$s</string>
+    <string name="radio_empty">Navidrome no ha devuelto música parecida a %1$s</string>
 </resources>

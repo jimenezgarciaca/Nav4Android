@@ -97,7 +97,7 @@
             android:paddingTop="12dp"
             android:paddingEnd="20dp"
             android:paddingBottom="12dp"
-            android:text="@string/song_bottom_sheet_instant_mix" />
+            android:text="@string/radio_song" />
 
         <TextView
             android:id="@+id/play_next_text_view"

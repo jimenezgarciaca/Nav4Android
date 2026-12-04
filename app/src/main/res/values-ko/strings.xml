@@ -7,7 +7,6 @@
     <string name="album_bottom_sheet_add_to_queue">재생목록에 추가</string>
     <string name="album_bottom_sheet_download_all">모두 다운로드</string>
     <string name="album_bottom_sheet_go_to_artist">아티스트로 이동</string>
-    <string name="album_bottom_sheet_instant_mix">인스턴트 믹스</string>
     <string name="album_bottom_sheet_play_next">다음 재생</string>
     <string name="album_bottom_sheet_remove_all">모두 제거</string>
     <string name="album_bottom_sheet_shuffle">셔플</string>
@@ -26,7 +25,6 @@
     <string name="album_page_shuffle_button">셔플</string>
     <string name="album_page_tracks_count_and_duration">%1$d 곡  •  %2$d 분</string>
     <string name="app_name">Nav4Android</string>
-    <string name="artist_bottom_sheet_instant_mix">인스턴트 믹스</string>
     <string name="artist_bottom_sheet_shuffle">셔플</string>
     <string name="artist_catalogue_title">아티스트</string>
     <string name="artist_catalogue_title_expanded">아티스트 찾아보기</string>
@@ -157,7 +155,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">아티스트 검색 중 오류가 발생했습니다.</string>
     <string name="song_bottom_sheet_go_to_album">앨범으로 이동</string>
     <string name="song_bottom_sheet_go_to_artist">아티스트로 이동</string>
-    <string name="song_bottom_sheet_instant_mix">인스턴트 믹스</string>
     <string name="song_bottom_sheet_play_next">다음 재생</string>
     <string name="song_bottom_sheet_rate">별점</string>
     <string name="song_bottom_sheet_remove">제거</string>

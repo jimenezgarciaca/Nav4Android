@@ -110,7 +110,7 @@ open class BaseSessionCallback(
     @Suppress("DEPRECATION")
     private val customCommandInstantMixOn =
         CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setDisplayName("instantmix on")
+            .setDisplayName(context.getString(R.string.radio_current_song))
             .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_INSTANT_MIX_ON, Bundle.EMPTY))
             .setIconResId(R.drawable.ic_instantmix_on)
             .setSlots(CommandButton.SLOT_OVERFLOW)

@@ -8,7 +8,6 @@
     <string name="album_bottom_sheet_add_to_queue">Adăugați la coadă</string>
     <string name="album_bottom_sheet_download_all">Descărcați tot</string>
     <string name="album_bottom_sheet_go_to_artist">Mergeți la artist</string>
-    <string name="album_bottom_sheet_instant_mix">Mix instant</string>
     <string name="album_bottom_sheet_play_next">Redați următoarea</string>
     <string name="album_bottom_sheet_remove_all">Eliminați tot</string>
     <string name="album_bottom_sheet_shuffle">Amestecare</string>
@@ -28,7 +27,6 @@
     <string name="album_page_shuffle_button">Amestecare</string>
     <string name="album_page_tracks_count_and_duration">%1$d cântece  •  %2$d minute</string>
     <string name="app_name">Nav4Android</string>
-    <string name="artist_bottom_sheet_instant_mix">Mix instant</string>
     <string name="artist_bottom_sheet_shuffle">Amestecare</string>
     <string name="artist_catalogue_title">Artiști</string>
     <string name="artist_catalogue_title_expanded">Răsfoiți Artiști</string>
@@ -47,7 +45,6 @@
     <string name="battery_optimization_negative_button">Ignoraţi</string>
     <string name="battery_optimization_neutral_button">Nu mai întreba</string>
     <string name="battery_optimization_positive_button">Dezactivaţi</string>
-    <string name="bottom_sheet_generating_instant_mix">Se generează mix instant...</string>
     <string name="delete_download_storage_dialog_negative_button">Anulati</string>
     <string name="delete_download_storage_dialog_positive_button">Continuaţi</string>
     <string name="delete_download_storage_dialog_summary">Vă rugăm să fiți conștienți că continuarea cu această acțiune va duce la ștergerea permanentă a tuturor articolelor salvate descărcate de pe toți serverele.</string>
@@ -210,7 +207,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">Eroare la preluarea artistului</string>
     <string name="song_bottom_sheet_go_to_album">Mergeți la album</string>
     <string name="song_bottom_sheet_go_to_artist">Mergeți la artist</string>
-    <string name="song_bottom_sheet_instant_mix">Mix instant</string>
     <string name="song_bottom_sheet_play_next">Redați următoarea</string>
     <string name="song_bottom_sheet_rate">Evaluaţi</string>
     <string name="song_bottom_sheet_remove">Eliminaţi</string>

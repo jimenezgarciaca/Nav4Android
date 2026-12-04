@@ -358,17 +358,20 @@ class MediaLibrarySessionCallback(
         // La mezcla de artista de Android Auto es la misma radio de música parecida que
         // la de la aplicación: se amplía sola desde el artista (BaseMediaService).
         val artistId = firstItem.mediaId.removePrefix(ConstantsAA.INSTANTMIX_SOURCE).substringAfter("]")
-        val seed = SimilarRadio.Seed(
-            Constants.SeedType.ARTIST, artistId, artistId, firstItem.mediaMetadata.title?.toString()
+        // El nombre va en el campo de artista del elemento (el título es "Radio"); si el coche no
+        // lo devuelve, se toma de una canción suya.
+        val given = SimilarRadio.Seed(
+            Constants.SeedType.ARTIST, artistId, artistId, firstItem.mediaMetadata.artist?.toString()
         )
         val future = SettableFuture.create<List<MediaItem>>()
-        SimilarRadio.first(seed, null, emptySet()) { songs ->
+        SimilarRadio.first(given, null, emptySet()) { songs ->
+            val seed = given.copy(title = SimilarRadio.artistName(given, songs))
             queueExecutor.execute {
                 try {
                     automotiveRepository.setChildrenMetadata(songs)
                     val items = MappingUtil.mapMediaItems(songs).toMutableList()
                     if (items.isNotEmpty()) {
-                        val title = context.getString(R.string.similar_radio_title, seed.title ?: "")
+                        val title = context.getString(R.string.radio_title, seed.title ?: "")
                         items[0] = QueueSections.withRadioSeed(
                             QueueSections.withContextTitle(items[0], title), seed.encode()
                         )

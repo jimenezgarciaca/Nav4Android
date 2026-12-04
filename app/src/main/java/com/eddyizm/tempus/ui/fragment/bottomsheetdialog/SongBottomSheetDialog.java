@@ -148,7 +148,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             }
 
             isFirstBatch = true;
-            Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.radio_preparing, Toast.LENGTH_SHORT).show();
 
             MediaManager.startSimilarRadio(activityBrowserFuture,
                     SimilarRadio.Seed.of(Constants.SeedType.TRACK, song.getId(), song.getArtistId(), song.getTitle()),

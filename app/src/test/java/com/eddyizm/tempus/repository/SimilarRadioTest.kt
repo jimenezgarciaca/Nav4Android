@@ -68,6 +68,37 @@ class SimilarRadioTest {
         assertEquals(listOf("2"), select(candidates, seed).map { it.id })
     }
 
+    private fun lead(top: List<Song>, candidates: List<Song>, exclude: Set<String> = emptySet(), random: Random = Random(1)) =
+        SimilarRadio.pickLeadGeneric(top, candidates, { it.id }, { it.artist }, "A", exclude, random)
+
+    @Test
+    fun artistRadioStartsWithOneOfTheArtistTopSongs() {
+        val top = (1..8).map { Song("t$it", "A") }
+        val candidates = listOf(Song("c1", "A"), Song("c2", "B"))
+        repeat(20) { n ->
+            val picked = lead(top, candidates, random = Random(n))!!
+            assertTrue("${picked.id} no está entre las ${SimilarRadio.LEAD_FROM_TOP} primeras",
+                picked.id in top.take(SimilarRadio.LEAD_FROM_TOP).map { it.id })
+        }
+    }
+
+    @Test
+    fun leadPrefersTheArtistOwnTopSongsAndSkipsExcluded() {
+        val top = listOf(Song("x", "Z"), Song("t1", "A"), Song("t2", "A"))
+        repeat(10) { n ->
+            assertEquals("t2", lead(top, emptyList(), exclude = setOf("t1"), random = Random(n))!!.id)
+        }
+        // Si ninguna es suya por id (colaboraciones, otro identificador), vale cualquiera de la lista.
+        assertEquals("x", lead(listOf(Song("x", "Z")), emptyList())!!.id)
+    }
+
+    @Test
+    fun withoutTopSongsTheLeadIsOneOfTheArtistAmongSimilar() {
+        val candidates = listOf(Song("c1", "B"), Song("c2", "A"), Song("c3", "C"))
+        assertEquals("c2", lead(emptyList(), candidates)!!.id)
+        assertNull(lead(emptyList(), listOf(Song("c1", "B"))))
+    }
+
     @Test
     fun seedRoundTrip() {
         val seed = SimilarRadio.Seed(SeedType.TRACK, "id-1", null, "Título | con separadores")

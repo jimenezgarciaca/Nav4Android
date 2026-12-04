@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
+import android.widget.Toast;
 
 import com.eddyizm.tempus.model.Chronology;
 import com.eddyizm.tempus.model.Queue;
@@ -237,7 +238,8 @@ public class MediaManager {
 
     /**
      * Radio de música parecida (SimilarRadio) desde una canción, un álbum o un artista. Desde
-     * una canción, [seedSong] suena primero. [onEmpty] se llama si no hay nada que reproducir.
+     * una canción, [seedSong] suena primero. Si no hay nada que reproducir se llama a [onEmpty]
+     * o, si es null, se avisa de que el servidor no ha devuelto nada.
      */
     @OptIn(markerClass = UnstableApi.class)
     public static void startSimilarRadio(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture,
@@ -248,12 +250,19 @@ public class MediaManager {
         SimilarRadio.first(seed, seedSong, Collections.emptySet(), songs -> {
             List<Child> playable = new ArrayList<>(songs);
             MusicUtil.ratingFilter(playable);
+            String name = seed.getType() == Constants.SeedType.ARTIST
+                    ? SimilarRadio.artistName(seed, songs) : seed.getTitle();
+            if (name == null) name = "";
             if (playable.isEmpty()) {
-                if (onEmpty != null) onEmpty.run();
+                if (onEmpty != null) {
+                    onEmpty.run();
+                } else {
+                    Toast.makeText(App.getContext(),
+                            App.getContext().getString(R.string.radio_empty, name), Toast.LENGTH_LONG).show();
+                }
                 return;
             }
-            String title = App.getContext().getString(R.string.similar_radio_title,
-                    seed.getTitle() != null ? seed.getTitle() : "");
+            String title = App.getContext().getString(R.string.radio_title, name);
             startQueue(mediaBrowserListenableFuture, playable, 0, 0L, title, seed.encode());
         });
     }

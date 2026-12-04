@@ -13,7 +13,6 @@
     <string name="aa_starred_albums">★ Albumy</string>
     <string name="aa_starred_artists">★ Wykonawcy</string>
     <string name="aa_starred_tracks">★ Utwory</string>
-	<string name="aa_instant_mix">Natychmiastowy mix</string>
     <string name="aa_view_by_albums">Wyświetlaj według albumów</string>
 	<string name="aa_quick_mix">Szybki mix</string>
     <string name="aa_my_mix">Mój mix</string>
@@ -26,7 +25,6 @@
     <string name="album_bottom_sheet_add_to_queue">Dodaj do kolejki</string>
     <string name="album_bottom_sheet_download_all">Pobierz wszystkie</string>
     <string name="album_bottom_sheet_go_to_artist">Przejdź do wykonawcy</string>
-    <string name="album_bottom_sheet_instant_mix">Natychmiastowy mix</string>
     <string name="album_bottom_sheet_play_next">Odtwórz jako następne</string>
     <string name="album_bottom_sheet_remove_all">Usuń wszystkie</string>
     <string name="album_bottom_sheet_shuffle">Odtwórz losowo</string>
@@ -46,7 +44,6 @@
     <string name="album_page_shuffle_button">Odtwarzaj losowo</string>
     <string name="album_page_tracks_count_and_duration">%1$d utworów  •  %2$d minut</string>
     <string name="app_name">Nav4Android</string>
-    <string name="artist_bottom_sheet_instant_mix">Natychmiastowy mix mix</string>
     <string name="artist_bottom_sheet_shuffle">Odtwórz losowo</string>
 	<string name="artist_bottom_sheet_play_next">Odtwórz następne</string>
     <string name="artist_bottom_sheet_add_to_queue">Dodaj do kolejki</string>
@@ -77,7 +74,6 @@
     <string name="battery_optimization_negative_button">Ignoruj</string>
     <string name="battery_optimization_neutral_button">Nie pytaj ponownie</string>
     <string name="battery_optimization_positive_button">Wyłącz</string>
-    <string name="bottom_sheet_generating_instant_mix">Generowanie natychmiastowego mixu...</string>
 	<string name="content_description_more_options">Więcej opcji</string>
     <string name="delete_download_storage_dialog_negative_button">Anuluj</string>
     <string name="delete_download_storage_dialog_positive_button">Kontynuuj</string>
@@ -368,7 +364,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">Błąd podczas pobierania wykonawcy</string>
     <string name="song_bottom_sheet_go_to_album">Przejdź do albumu</string>
     <string name="song_bottom_sheet_go_to_artist">Przejdź do wykonawcy</string>
-    <string name="song_bottom_sheet_instant_mix">Natychmiastowy miks</string>
     <string name="song_bottom_sheet_play_next">Odtwarzaj jako następne</string>
     <string name="song_bottom_sheet_rate">Oceń</string>
     <string name="song_bottom_sheet_remove">Usuń z urządzenia</string>

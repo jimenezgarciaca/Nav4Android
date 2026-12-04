@@ -14,7 +14,6 @@
     <string name="aa_starred_albums">Àlbums amb ★</string>
     <string name="aa_starred_artists">Artistes amb ★</string>
     <string name="aa_starred_tracks">Pistes amb ★</string>
-    <string name="aa_instant_mix">Mescla instantània</string>
     <string name="aa_view_by_albums">Visualitza per àlbums</string>
     <string name="aa_quick_mix">Mescla ràpida</string>
     <string name="aa_my_mix">La meva mescla</string>
@@ -28,7 +27,6 @@
     <string name="album_bottom_sheet_add_to_queue">Afegeix a la cua</string>
     <string name="album_bottom_sheet_download_all">Baixa-ho tot</string>
     <string name="album_bottom_sheet_go_to_artist">Ves a l\'artista</string>
-    <string name="album_bottom_sheet_instant_mix">Mescla instantània</string>
     <string name="album_bottom_sheet_play_next">Reprodueix a continuació</string>
     <string name="album_bottom_sheet_remove_all">Suprimeix-ho tot</string>
     <string name="album_bottom_sheet_shuffle">Reprodueix aleatòriament</string>
@@ -48,7 +46,6 @@
     <string name="album_page_shuffle_button">Reprodueix aleatòriament</string>
     <string name="album_page_tracks_count_and_duration">%1$d cançons  •  %2$d minuts</string>
     <string name="app_name">Nav4Android</string>
-    <string name="artist_bottom_sheet_instant_mix">Mescla instantània</string>
     <string name="artist_bottom_sheet_shuffle">Reprodueix aleatòriament</string>
     <string name="artist_catalogue_title">Artistes</string>
     <string name="artist_catalogue_title_expanded">Exploració d\'artistes</string>
@@ -75,7 +72,6 @@
     <string name="battery_optimization_negative_button">Ignora</string>
     <string name="battery_optimization_neutral_button">No ho tornis a preguntar</string>
     <string name="battery_optimization_positive_button">Inhabilita</string>
-    <string name="bottom_sheet_generating_instant_mix">S\'està generant la mescla instantània...</string>
     <string name="delete_download_storage_dialog_negative_button">Cancel·la</string>
     <string name="delete_download_storage_dialog_positive_button">Continua</string>
     <string name="delete_download_storage_dialog_summary">Tingueu en compte que, si continueu, se suprimiran permanentment tots els elements baixats de tots els servidors.</string>
@@ -276,7 +272,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">S\'ha produït un error en recuperar l\'artista</string>
     <string name="song_bottom_sheet_go_to_album">Ves a l\'àlbum</string>
     <string name="song_bottom_sheet_go_to_artist">Ves a l\'artista</string>
-    <string name="song_bottom_sheet_instant_mix">Mescla instantània</string>
     <string name="song_bottom_sheet_play_next">Reprodueix a continuació</string>
     <string name="song_bottom_sheet_rate">Valoració</string>
     <string name="song_bottom_sheet_remove">Suprimeix del dispositiu</string>

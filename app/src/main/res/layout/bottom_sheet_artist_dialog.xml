@@ -77,7 +77,7 @@
             android:paddingTop="12dp"
             android:paddingEnd="20dp"
             android:paddingBottom="12dp"
-            android:text="@string/artist_bottom_sheet_instant_mix" />
+            android:text="@string/radio_artist" />
 
         <TextView
             android:id="@+id/play_random_text_view"

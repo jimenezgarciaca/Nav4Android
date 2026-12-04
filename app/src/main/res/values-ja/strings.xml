@@ -13,7 +13,6 @@
     <string name="aa_starred_albums">★ アルバム</string>
     <string name="aa_starred_artists">★ アーティスト</string>
     <string name="aa_starred_tracks">★ トラック</string>
-    <string name="aa_instant_mix">インスタントミックス</string>
     <string name="aa_view_by_albums">アルバムで表示</string>
     <string name="aa_quick_mix">クイックミックス</string>
     <string name="aa_my_mix">マイミックス</string>
@@ -26,7 +25,6 @@
     <string name="album_bottom_sheet_add_to_queue">キューに追加</string>
     <string name="album_bottom_sheet_download_all">すべてダウンロード</string>
     <string name="album_bottom_sheet_go_to_artist">アーティストページを表示</string>
-    <string name="album_bottom_sheet_instant_mix">インスタントミックス</string>
     <string name="album_bottom_sheet_play_next">次に再生</string>
     <string name="album_bottom_sheet_remove_all">すべて削除</string>
     <string name="album_bottom_sheet_shuffle">シャッフル</string>
@@ -46,7 +44,6 @@
     <string name="album_page_shuffle_button">シャッフル再生</string>
     <string name="album_page_tracks_count_and_duration">%1$d 曲 • %2$d 分</string>
     <string name="app_name">Nav4Android</string>
-    <string name="artist_bottom_sheet_instant_mix">インスタントミックス</string>
     <string name="artist_bottom_sheet_shuffle">シャッフル</string>
     <string name="artist_bottom_sheet_play_next">次に再生</string>
     <string name="artist_bottom_sheet_add_to_queue">キューに追加</string>
@@ -77,7 +74,6 @@
     <string name="battery_optimization_negative_button">無視する</string>
     <string name="battery_optimization_neutral_button">今後表示しない</string>
     <string name="battery_optimization_positive_button">無効にする</string>
-    <string name="bottom_sheet_generating_instant_mix">インスタントミックスを生成中...</string>
     <string name="content_description_more_options">その他のオプション</string>
     <string name="delete_download_storage_dialog_negative_button">キャンセル</string>
     <string name="delete_download_storage_dialog_positive_button">続行</string>
@@ -347,7 +343,6 @@
     <string name="song_bottom_sheet_error_retrieving_artist">アーティスト情報の取得に失敗しました</string>
     <string name="song_bottom_sheet_go_to_album">アルバムを表示</string>
     <string name="song_bottom_sheet_go_to_artist">アーティストを表示</string>
-    <string name="song_bottom_sheet_instant_mix">インスタントミックス</string>
     <string name="song_bottom_sheet_play_next">次に再生</string>
     <string name="song_bottom_sheet_rate">評価</string>
     <string name="song_bottom_sheet_remove">削除</string>
