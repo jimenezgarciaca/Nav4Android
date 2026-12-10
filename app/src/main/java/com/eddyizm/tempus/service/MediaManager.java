@@ -567,7 +567,7 @@ public class MediaManager {
         SimilarRadio.next(seed, queued, artistId, media -> {
             // Lo que ya está en la cola puede haber cambiado mientras llegaba la tanda.
             if (media != null && !media.isEmpty()) {
-                List<Child> filtered = dedupAgainstQueue(media, queueTarget);
+                List<Child> filtered = dedupAgainstQueue(new ArrayList<>(media), queueTarget);
                 if (!filtered.isEmpty()) {
                     Log.d(TAG, "Continuous Play: adding " + filtered.size() + " similar tracks");
                     // Sigue en marcha hasta que se añaden (el mapeo va en segundo plano).
