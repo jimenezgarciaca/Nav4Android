@@ -20,7 +20,7 @@ El código se distribuye bajo la licencia GPL-3.0, la misma que el proyecto orig
 
 Cada push a cualquier rama ejecuta `.github/workflows/build.yml`, que compila la variante `tempus` en modo depuración, ejecuta las pruebas unitarias y publica el APK universal como artefacto de la ejecución.
 
-Si el repositorio tiene definidos los secretos `NAV4_KEYSTORE_BASE64`, `NAV4_KEYSTORE_PASSWORD`, `NAV4_KEY_ALIAS` y `NAV4_KEY_PASSWORD`, el APK se firma con la clave del fork. Sin ellos se firma con una clave de depuración que cambia en cada ejecución, y cada APK nuevo exige desinstalar el anterior.
+El APK de release se firma con los secretos `SIGNING_KEYSTORE_BASE64` (almacén en base64) y `SIGNING_STORE_PASSWORD` (contraseña del almacén y de la clave, alias `nav4android`). Sin ellos la firma falla y no se publica nada.
 
 En local se puede compilar con Android Studio o con `./gradlew assembleTempusDebug`.
 

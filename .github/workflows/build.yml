@@ -5,7 +5,7 @@ name: Build
 # En todas las ramas: APK de depuración (artefacto), APK de release (comprueba que
 # R8 no rompe la compilación) y pruebas unitarias.
 #
-# En main (y al lanzarlo a mano), si existen los secretos NAV4_*: firma el APK de release con la
+# En main (y al lanzarlo a mano), con los secretos SIGNING_*: firma el APK de release con la
 # clave del fork y, en main, lo publica como GitHub Release.
 #
 # Tres trabajos para que la clave y el permiso de escritura no estén donde corre código de
@@ -17,7 +17,7 @@ name: Build
 #
 # El enlace estable para descargar la última es
 # https://github.com/<repo>/releases/latest/download/Nav4Android.apk
-# Sin secretos no se publica nada: un APK firmado con otra clave no se podría instalar
+# Sin secretos la firma falla y no se publica nada: un APK firmado con otra clave no se podría instalar
 # encima del anterior.
 
 on:
@@ -143,38 +143,40 @@ jobs:
           name: release-unsigned
           path: in
 
+      # Secretos comunes a todas las apps: el almacén en base64 y su contraseña, que sirve también
+      # para la clave (alias "nav4android"). Sin ellos la firma falla: no se publica nada con otra clave.
       - name: Sign with the fork key
         id: sign
         env:
-          NAV4_KEYSTORE_BASE64: ${{ secrets.NAV4_KEYSTORE_BASE64 }}
-          NAV4_KEYSTORE_PASSWORD: ${{ secrets.NAV4_KEYSTORE_PASSWORD }}
-          NAV4_KEY_ALIAS: ${{ secrets.NAV4_KEY_ALIAS }}
-          NAV4_KEY_PASSWORD: ${{ secrets.NAV4_KEY_PASSWORD }}
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
-          if [ -z "$NAV4_KEYSTORE_BASE64" ]; then
-            echo "::warning::Sin secretos de firma NAV4_*: no se publicará release."
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ] || [ -z "$SIGNING_STORE_PASSWORD" ]; then
+            echo "::error::Faltan los secretos SIGNING_KEYSTORE_BASE64 y SIGNING_STORE_PASSWORD."
+            exit 1
           fi
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           echo "build-tools: $tools"
           # apksigner no alinea: el APK de Gradle ya debe venir alineado.
           "$tools/zipalign" -c -p 4 in/Nav4Android-unsigned.apk
           umask 077
-          echo "$NAV4_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nav4.jks"
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/firma.jks"
           mkdir -p dist
           "$tools/apksigner" sign \
-            --ks "$RUNNER_TEMP/nav4.jks" \
-            --ks-pass env:NAV4_KEYSTORE_PASSWORD \
-            --ks-key-alias "$NAV4_KEY_ALIAS" \
-            --key-pass env:NAV4_KEY_PASSWORD \
+            --ks "$RUNNER_TEMP/firma.jks" \
+            --ks-pass env:SIGNING_STORE_PASSWORD \
+            --ks-key-alias nav4android \
+            --key-pass env:SIGNING_STORE_PASSWORD \
             --out dist/Nav4Android.apk \
             in/Nav4Android-unsigned.apk
-          rm -f "$RUNNER_TEMP/nav4.jks"
           echo "== Certificado de firma (debe ser el mismo en todas las releases) =="
           "$tools/apksigner" verify --print-certs dist/Nav4Android.apk | grep -E 'SHA-256|DN'
           (cd dist && sha256sum Nav4Android.apk > Nav4Android.apk.sha256)
           echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firma.jks"
 
       - name: Upload signed release APK
         if: steps.sign.outputs.signed == 'true'
