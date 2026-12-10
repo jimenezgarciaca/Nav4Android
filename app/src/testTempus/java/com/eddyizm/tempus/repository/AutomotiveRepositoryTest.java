@@ -15,6 +15,7 @@ import androidx.media3.common.MediaMetadata;
 import androidx.media3.session.MediaConstants;
 
 import com.eddyizm.tempus.R;
+import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.AlbumWithSongsID3;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.DiscTitle;
@@ -133,5 +134,50 @@ public class AutomotiveRepositoryTest {
 
         assertEquals("Disc 1 - Dawn to Dusk", result.get(1));
         assertEquals("Disc 2 - Twilight to Starlight", result.get(2));
+    }
+    @Test
+    public void groupLetterIgnoresAccentsAndCase() {
+        assertEquals("A", AutomotiveRepository.groupLetter("álvaro"));
+        assertEquals("E", AutomotiveRepository.groupLetter("Extremoduro"));
+        assertEquals("N", AutomotiveRepository.groupLetter("ñu"));
+    }
+
+    @Test
+    public void groupLetterSendsNonLettersToHash() {
+        assertEquals("#", AutomotiveRepository.groupLetter("2 Minutos"));
+        assertEquals("#", AutomotiveRepository.groupLetter(""));
+        assertEquals("#", AutomotiveRepository.groupLetter(null));
+    }
+
+    private static AlbumID3 album(String artistId, String artist, Boolean compilation) {
+        AlbumID3 album = new AlbumID3();
+        album.setArtistId(artistId);
+        album.setArtist(artist);
+        album.setCompilation(compilation);
+        return album;
+    }
+
+    @Test
+    public void artistMixesTakeOneAlbumPerArtistWithoutCompilations() {
+        List<AlbumID3> frequent = Arrays.asList(
+                album("a1", "Fito", null),
+                album("a1", "Fito", null),
+                album("va", "Various Artists", null),
+                album("c1", "Recopilatorio", true));
+        List<AlbumID3> recent = Arrays.asList(
+                album("a2", "Estopa", null),
+                album("a3", "Pereza", false),
+                album("a4", "Marea", null),
+                album("a5", "Extremoduro", null));
+
+        List<AlbumID3> picked = AutomotiveRepository.artistMixSources(frequent, recent);
+
+        assertEquals(Arrays.asList("a1", "a2", "a3", "a4"),
+                picked.stream().map(AlbumID3::getArtistId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void artistMixesToleratesMissingLists() {
+        assertTrue(AutomotiveRepository.artistMixSources(null, null).isEmpty());
     }
 }

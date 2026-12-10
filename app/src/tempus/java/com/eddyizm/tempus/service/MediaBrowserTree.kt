@@ -20,7 +20,6 @@ import com.eddyizm.tempus.R
 import com.eddyizm.tempus.util.ConstantsAA
 import androidx.core.net.toUri
 import androidx.media3.session.SessionError
-import com.eddyizm.tempus.util.Preferences.getServerId
 
 @UnstableApi
 object MediaBrowserTree {
@@ -115,293 +114,63 @@ object MediaBrowserTree {
         appContext = context.applicationContext
     }
 
-    // Cuatro pestañas fijas (Inicio, Recientes, Álbumes, Artistas); el resto de secciones va en Inicio.
+    // Tres pestañas: Inicio (todo suena con un toque), Biblioteca (cuadrícula de entradas que se
+    // abren) y Descargas (lo único que funciona sin conexión).
     fun buildTree() {
-        // clear before rebuild
         treeNodes.clear()
 
-        // Root level
-        treeNodes[ConstantsAA.ROOT_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = "Root Folder",
-                    mediaId = ConstantsAA.ROOT_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
+        treeNodes[ConstantsAA.ROOT_ID] = MediaItemNode(
+            buildMediaItem(
+                gridView = true,
+                title = "Root Folder",
+                mediaId = ConstantsAA.ROOT_ID,
+                isPlayable = false,
+                isBrowsable = true,
+                mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
             )
+        )
 
-        treeNodes[ConstantsAA.HOME_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_home),
-                    mediaId = ConstantsAA.HOME_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_home),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
+        tab(ConstantsAA.HOME_ID, R.string.aa_home, R.drawable.ic_aa_home, gridView = true)
+        tab(ConstantsAA.LIBRARY_ID, R.string.aa_library, R.drawable.ic_aa_library, gridView = true)
+        tab(ConstantsAA.DOWNLOADED_ID, R.string.download_title_section, R.drawable.ic_aa_downloaded, gridView = false)
 
-        treeNodes[ConstantsAA.LAST_PLAYED_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = appContext.getString(R.string.aa_recent_albums),
-                    mediaId = ConstantsAA.LAST_PLAYED_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_recent),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS
-                )
-            )
-			
-        treeNodes[ConstantsAA.ALBUMS_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = appContext.getString(R.string.aa_albums),
-                    mediaId = ConstantsAA.ALBUMS_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_albums),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS
-                )
-            )
-			
-        treeNodes[ConstantsAA.ARTISTS_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = appContext.getString(R.string.aa_artists),
-                    mediaId = ConstantsAA.ARTISTS_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_artists),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS
-                )
-            )
-			
-        treeNodes[ConstantsAA.PLAYLIST_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_playlists),
-                    mediaId = ConstantsAA.PLAYLIST_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_playlist),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS
-                )
-            )
-
-        treeNodes[ConstantsAA.RADIO_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_radio),
-                    mediaId = ConstantsAA.RADIO_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_radio),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_RADIO_STATIONS
-                )
-            )
-
-        treeNodes[ConstantsAA.MOST_PLAYED_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = appContext.getString(R.string.aa_album_most_played),
-                    mediaId = ConstantsAA.MOST_PLAYED_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_mostplayed),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS
-                )
-            )
-        treeNodes[ConstantsAA.RECENTLY_ADDED_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = appContext.getString(R.string.aa_album_recently_added),
-                    mediaId = ConstantsAA.RECENTLY_ADDED_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_added_album),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS
-                )
-            )
-		
-        treeNodes[ConstantsAA.RECENT_TRACKS_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_song_recently_played),
-                    mediaId = ConstantsAA.RECENT_TRACKS_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_recent_title),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
-
-        treeNodes[ConstantsAA.STARRED_TRACKS_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_starred_tracks),
-                    mediaId = ConstantsAA.STARRED_TRACKS_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_star_title),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
-
-        treeNodes[ConstantsAA.STARRED_ALBUMS_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = appContext.getString(R.string.aa_starred_albums),
-                    mediaId = ConstantsAA.STARRED_ALBUMS_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_star_album),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS
-                )
-            )
-
-        treeNodes[ConstantsAA.STARRED_ARTISTS_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = true,
-                    title = appContext.getString(R.string.aa_starred_artists),
-                    mediaId = ConstantsAA.STARRED_ARTISTS_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_artists),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS
-                )
-            )
-
-        treeNodes[ConstantsAA.RANDOM_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_random),
-                    mediaId = ConstantsAA.RANDOM_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_random),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
-
-        treeNodes[ConstantsAA.GENRES_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_genres),
-                    mediaId = ConstantsAA.GENRES_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_genres),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
-
-        treeNodes[ConstantsAA.DOWNLOADED_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.download_title_section),
-                    mediaId = ConstantsAA.DOWNLOADED_ID,
-                    isPlayable = false,
-                    isBrowsable = true,
-                    imageUri = iconUri(R.drawable.ic_aa_downloaded),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
-
-        treeNodes[ConstantsAA.QUICKMIX_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_quick_mix),
-                    artist = "Nav4Android",
-                    mediaId = ConstantsAA.MADE_FOR_YOU_SOURCE
-                            + "[" +ConstantsAA.NUMBER_OF_TRACKS_IN_SMALL_MIX + "]"
-                            + ConstantsAA.QUICKMIX_ID,
-                    isPlayable = true,
-                    isBrowsable = false,
-                    imageUri = iconUri(R.drawable.ic_aa_quickmix),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
-
-        treeNodes[ConstantsAA.MYMIX_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_my_mix),
-                    artist = "Nav4Android",
-                    mediaId = ConstantsAA.MADE_FOR_YOU_SOURCE
-                            + "[" + ConstantsAA.NUMBER_OF_TRACKS_IN_MEDIUM_MIX + "]"
-                            + ConstantsAA.MYMIX_ID,
-                    isPlayable = true,
-                    isBrowsable = false,
-                    imageUri = iconUri(R.drawable.ic_aa_mymix),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
-
-        treeNodes[ConstantsAA.DISCOVERYMIX_ID] =
-            MediaItemNode(
-                buildMediaItem(
-                    gridView = false,
-                    title = appContext.getString(R.string.aa_discovery_mix),
-                    artist = "Nav4Android",
-                    mediaId = ConstantsAA.MADE_FOR_YOU_SOURCE
-                            + "[" + ConstantsAA.NUMBER_OF_TRACKS_IN_LARGE_MIX + "]"
-                            + ConstantsAA.DISCOVERYMIX_ID,
-                    isPlayable = true,
-                    isBrowsable = false,
-                    imageUri = iconUri(R.drawable.ic_aa_discoverymix),
-                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
-                )
-            )
+        // Entradas de Biblioteca: el estilo indica cómo se ve lo que hay dentro.
+        entry(ConstantsAA.STARRED_TRACKS_ID, R.string.aa_starred_songs, R.drawable.ic_aa_lib_favorites, gridView = false)
+        entry(ConstantsAA.PLAYLIST_ID, R.string.aa_lists, R.drawable.ic_aa_lib_playlists, gridView = false)
+        entry(ConstantsAA.LIBRARY_ARTISTS_ID, R.string.aa_artists, R.drawable.ic_aa_lib_artists, gridView = false)
+        entry(ConstantsAA.LIBRARY_ALBUMS_ID, R.string.aa_albums, R.drawable.ic_aa_lib_albums, gridView = true)
+        entry(ConstantsAA.GENRES_ID, R.string.aa_genres, R.drawable.ic_aa_lib_genres, gridView = false)
+        entry(ConstantsAA.RADIO_ID, R.string.aa_stations, R.drawable.ic_aa_lib_stations, gridView = false)
 
         val root = treeNodes[ConstantsAA.ROOT_ID]!!
-        listOf(
-            ConstantsAA.HOME_ID,
-            ConstantsAA.LAST_PLAYED_ID,
-            ConstantsAA.ALBUMS_ID,
-            ConstantsAA.ARTISTS_ID
-        ).forEach { root.addChild(it) }
+        listOf(ConstantsAA.HOME_ID, ConstantsAA.LIBRARY_ID, ConstantsAA.DOWNLOADED_ID).forEach { root.addChild(it) }
 
-        // Descargas primero: es la única sección que funciona sin conexión.
-        val home = treeNodes[ConstantsAA.HOME_ID]!!
+        val library = treeNodes[ConstantsAA.LIBRARY_ID]!!
         listOf(
-            ConstantsAA.DOWNLOADED_ID,
-            ConstantsAA.PLAYLIST_ID,
-            ConstantsAA.RADIO_ID,
-            ConstantsAA.MOST_PLAYED_ID,
-            ConstantsAA.RECENTLY_ADDED_ID,
-            ConstantsAA.QUICKMIX_ID,
-            ConstantsAA.MYMIX_ID,
-            ConstantsAA.DISCOVERYMIX_ID,
-            ConstantsAA.STARRED_ARTISTS_ID,
-            ConstantsAA.STARRED_ALBUMS_ID,
             ConstantsAA.STARRED_TRACKS_ID,
-            ConstantsAA.RANDOM_ID,
-            ConstantsAA.RECENT_TRACKS_ID,
-            ConstantsAA.GENRES_ID
-        ).forEach { home.addChild(it) }
+            ConstantsAA.PLAYLIST_ID,
+            ConstantsAA.LIBRARY_ARTISTS_ID,
+            ConstantsAA.LIBRARY_ALBUMS_ID,
+            ConstantsAA.GENRES_ID,
+            ConstantsAA.RADIO_ID
+        ).forEach { library.addChild(it) }
     }
+
+    private fun tab(id: String, title: Int, icon: Int, gridView: Boolean) {
+        treeNodes[id] = MediaItemNode(
+            buildMediaItem(
+                gridView = gridView,
+                title = appContext.getString(title),
+                mediaId = id,
+                isPlayable = false,
+                isBrowsable = true,
+                imageUri = iconUri(icon),
+                mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
+            )
+        )
+    }
+
+    private fun entry(id: String, title: Int, icon: Int, gridView: Boolean) = tab(id, title, icon, gridView)
 
     fun getRootItem(): MediaItem {
         return treeNodes[ConstantsAA.ROOT_ID]!!.item
@@ -418,88 +187,40 @@ object MediaBrowserTree {
     fun getChildren(
         id: String
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        val repo = automotiveRepository
         return when (id) {
             ConstantsAA.ROOT_ID -> nodeChildren(ConstantsAA.ROOT_ID)
+            ConstantsAA.LIBRARY_ID -> nodeChildren(ConstantsAA.LIBRARY_ID)
+            ConstantsAA.HOME_ID -> repo.getHome()
+            ConstantsAA.DOWNLOADED_ID -> repo.withActions(repo.getDownloadedSongs(), null, ConstantsAA.SHUFFLE_DOWNLOADS)
+            ConstantsAA.STARRED_TRACKS_ID -> repo.withActions(repo.getStarredSongs(), null, ConstantsAA.SHUFFLE_STARRED)
+            ConstantsAA.PLAYLIST_ID -> repo.getPlaylists(ConstantsAA.PLAYLIST_ID)
+            ConstantsAA.LIBRARY_ARTISTS_ID -> repo.getArtistsGrouped(ConstantsAA.ARTIST_ID)
+            ConstantsAA.LIBRARY_ALBUMS_ID -> repo.getAlbumsGrouped(ConstantsAA.ALBUM_ID)
+            ConstantsAA.GENRES_ID -> repo.getGenres(ConstantsAA.SHUFFLE_GENRE)
+            ConstantsAA.RADIO_ID -> repo.getInternetRadioStations()
 
-            ConstantsAA.HOME_ID -> nodeChildren(ConstantsAA.HOME_ID)
-
-            ConstantsAA.LAST_PLAYED_ID -> automotiveRepository.getAlbums(
-                ConstantsAA.ALBUM_ID,
-                "recent",
-                ConstantsAA.NUMBER_OF_DISPLAYED_ALBUMS,
-                false)
-            ConstantsAA.ALBUMS_ID -> automotiveRepository.getAlbums(
-                ConstantsAA.ALBUM_ID,
-                "alphabeticalByName",
-                ConstantsAA.MAX_ITEMS,
-                true)
-            ConstantsAA.ARTISTS_ID -> automotiveRepository.getArtists(
-                ConstantsAA.ARTIST_ID,
-                true)
-            ConstantsAA.PLAYLIST_ID -> automotiveRepository.getPlaylists(ConstantsAA.PLAYLIST_ID)
-            ConstantsAA.RADIO_ID -> automotiveRepository.getInternetRadioStations()
-            ConstantsAA.MOST_PLAYED_ID -> automotiveRepository.getAlbums(
-                ConstantsAA.ALBUM_ID,
-                "frequent",
-                ConstantsAA.NUMBER_OF_DISPLAYED_ALBUMS,
-                false)
-            ConstantsAA.RECENT_TRACKS_ID -> automotiveRepository.getRecentlyPlayedSongs(
-                getServerId(),
-                ConstantsAA.NUMBER_OF_DISPLAYED_RECENT_TRACKS)
-            ConstantsAA.RECENTLY_ADDED_ID -> automotiveRepository.getAlbums(
-                ConstantsAA.ALBUM_ID,
-                "newest",
-                ConstantsAA.NUMBER_OF_DISPLAYED_ALBUMS,
-                false)
-            ConstantsAA.DOWNLOADED_ID -> automotiveRepository.getDownloadedSongs()
-            ConstantsAA.STARRED_TRACKS_ID -> automotiveRepository.getStarredSongs()
-            ConstantsAA.STARRED_ALBUMS_ID -> automotiveRepository.getStarredAlbums(
-                ConstantsAA.ALBUM_ID,
-                true)
-            ConstantsAA.STARRED_ARTISTS_ID -> automotiveRepository.getStarredArtists(
-                ConstantsAA.ARTIST_ID,
-                true)
-            ConstantsAA.RANDOM_ID -> automotiveRepository.getRandomSongs(ConstantsAA.MAX_SHUFFLE_ITEMS)
-            ConstantsAA.GENRES_ID -> automotiveRepository.getGenres(ConstantsAA.GENRES_ID)
-
-            ConstantsAA.JUMP_TO_ALBUMS_ID -> automotiveRepository.getAlbums(
-                ConstantsAA.ALBUM_ID,
-                "alphabeticalByName",
-                ConstantsAA.MAX_ITEMS,
-                false)
-            ConstantsAA.JUMP_TO_STARRED_ALBUMS_ID -> automotiveRepository.getStarredAlbums(
-                ConstantsAA.ALBUM_ID,
-                false)
-            ConstantsAA.JUMP_TO_ARTISTS_ID -> automotiveRepository.getArtists(
-                ConstantsAA.ARTIST_ID,
-                false)
-            ConstantsAA.JUMP_TO_STARRED_ARTISTS_ID -> automotiveRepository.getStarredArtists(
-                ConstantsAA.ARTIST_ID,
-                false)
-            ConstantsAA.ARTISTS_BY_ALBUMS_ID -> automotiveRepository.getAlbums(
-                ConstantsAA.ALBUM_ID,
-                "alphabeticalByArtist",
-                ConstantsAA.MAX_ITEMS,
-                false)
-
-            else -> {
-                if (id.startsWith(ConstantsAA.GENRES_ID)) {
-                    return automotiveRepository.getSongsByGenre(id.removePrefix(ConstantsAA.GENRES_ID), ConstantsAA.MAX_ITEMS)
+            else -> when {
+                id.startsWith(ConstantsAA.PLAYLIST_ID) -> {
+                    val playlistId = id.removePrefix(ConstantsAA.PLAYLIST_ID)
+                    repo.withActions(
+                        repo.getPlaylistSongs(playlistId),
+                        ConstantsAA.PLAY_PLAYLIST + playlistId,
+                        ConstantsAA.SHUFFLE_PLAYLIST + playlistId
+                    )
                 }
-
-                if (id.startsWith(ConstantsAA.PLAYLIST_ID)) {
-                    return automotiveRepository.getPlaylistSongs(id.removePrefix(ConstantsAA.PLAYLIST_ID))
+                id.startsWith(ConstantsAA.ALBUM_ID) -> {
+                    val albumId = id.removePrefix(ConstantsAA.ALBUM_ID)
+                    repo.withActions(
+                        repo.getAlbumTracks(albumId),
+                        ConstantsAA.PLAY_ALBUM + albumId,
+                        ConstantsAA.SHUFFLE_ALBUM + albumId
+                    )
                 }
-
-                if (id.startsWith(ConstantsAA.ALBUM_ID)) {
-                    return automotiveRepository.getAlbumTracks(id.removePrefix(ConstantsAA.ALBUM_ID))
-                }
-
-                if (id.startsWith(ConstantsAA.ARTIST_ID)) {
-                    return automotiveRepository.getArtistAlbum(ConstantsAA.ALBUM_ID,id.removePrefix(ConstantsAA.ARTIST_ID))
-                }
-
-                return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
+                id.startsWith(ConstantsAA.ARTIST_ID) ->
+                    repo.getArtistAlbum(ConstantsAA.ALBUM_ID, id.removePrefix(ConstantsAA.ARTIST_ID))
+                // Nodos de versiones anteriores que Android Auto pudiera tener guardados.
+                else -> Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
             }
         }
     }

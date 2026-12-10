@@ -722,16 +722,22 @@ public class AutomotiveRepository {
 
                         List<MediaItem> mediaItems = createAlbums(albums, prefix);
 
-                        // Radio del artista (música parecida), para cualquier artista: se llena
-                        // con otros, así que no depende de cuánta música suya haya.
+                        // Arriba, dos filas que suenan: la radio del artista (música parecida, se
+                        // llena con otros) y sus canciones al azar. Después, sus álbumes.
                         if (artist != null) {
-                            mediaItems.add(0, createAlbum(
-                                    getString(R.string.artist_page_radio_button),
-                                    artist.getName(),
-                                    null,
+                            String name = artist.getName() != null ? artist.getName() : "";
+                            mediaItems.add(0, createAction(
+                                    App.getContext().getString(R.string.home_mix_artist_title, name),
+                                    name,
                                     ConstantsAA.INSTANTMIX_SOURCE + "[" + SimilarRadio.BATCH + "]" + id,
-                                    true,
-                                    artist.getCoverArtId()));
+                                    iconUri(R.drawable.ic_aa_action_radio),
+                                    true));
+                            mediaItems.add(1, createAction(
+                                    getString(R.string.aa_shuffle),
+                                    null,
+                                    ConstantsAA.SHUFFLE_ARTIST + id,
+                                    iconUri(R.drawable.ic_aa_action_shuffle),
+                                    true));
                         }
 
                         future.set(itemsResult(mediaItems));
@@ -853,6 +859,292 @@ public class AutomotiveRepository {
     }
 
     // ─────────────────────────────────────────────────────────────
+    // Inicio, Biblioteca y filas de acción
+    // ─────────────────────────────────────────────────────────────
+
+    // Pantallas que necesitan varias peticiones: se hacen seguidas en este hilo.
+    private static final ExecutorService browseExecutor = Executors.newSingleThreadExecutor();
+
+    // Clave de Android Auto para el estilo de un solo elemento (lista o cuadrícula).
+    private static final String CONTENT_STYLE_SINGLE_ITEM = "android.media.browse.CONTENT_STYLE_SINGLE_ITEM_HINT";
+
+    private static Bundle extrasOf(MediaItem item) {
+        return item.mediaMetadata.extras != null ? new Bundle(item.mediaMetadata.extras) : new Bundle();
+    }
+
+    private static MediaItem withExtras(MediaItem item, Bundle extras) {
+        return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build()).build();
+    }
+
+    /** Pone el elemento bajo un título de grupo (los del mismo título deben ir seguidos). */
+    static MediaItem withGroup(MediaItem item, String title) {
+        Bundle extras = extrasOf(item);
+        extras.putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, title);
+        return withExtras(item, extras);
+    }
+
+    private static MediaItem asListRow(MediaItem item) {
+        Bundle extras = extrasOf(item);
+        extras.putInt(CONTENT_STYLE_SINGLE_ITEM, MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM);
+        return withExtras(item, extras);
+    }
+
+    /** Elemento que suena al tocarlo; lo resuelve MediaLibrarySessionCallback por su id. */
+    private MediaItem createAction(String title, @Nullable String subtitle, String id, Uri artworkUri, boolean listRow) {
+        MediaMetadata mediaMetadata = new MediaMetadata.Builder()
+                .setTitle(title)
+                .setArtist(subtitle)
+                .setIsBrowsable(false)
+                .setIsPlayable(true)
+                .setMediaType(MediaMetadata.MEDIA_TYPE_PLAYLIST)
+                .setArtworkUri(artworkUri)
+                .build();
+        MediaItem item = new MediaItem.Builder()
+                .setMediaId(id)
+                .setMediaMetadata(mediaMetadata)
+                .setUri("")
+                .build();
+        return listRow ? asListRow(item) : item;
+    }
+
+    /**
+     * Antepone a una lista de canciones las filas "Reproducir" (si hay id) y "Aleatorio". Las filas
+     * no llevan dirección: no entran en la lista guardada para reproducir desde una canción.
+     */
+    public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> withActions(
+            ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> songs,
+            @Nullable String playId,
+            String shuffleId) {
+        return com.google.common.util.concurrent.Futures.transform(songs, result -> {
+            if (result == null || result.value == null || result.value.isEmpty()) return result;
+            List<MediaItem> items = new ArrayList<>();
+            if (playId != null) {
+                items.add(createAction(getString(R.string.aa_play), null, playId, iconUri(R.drawable.ic_aa_action_play), true));
+            }
+            items.add(createAction(getString(R.string.aa_shuffle), null, shuffleId, iconUri(R.drawable.ic_aa_action_shuffle), true));
+            items.addAll(result.value);
+            return LibraryResult.ofItemList(ImmutableList.copyOf(items), result.params);
+        }, com.google.common.util.concurrent.MoreExecutors.directExecutor());
+    }
+
+    // Petición síncrona (solo fuera del hilo principal): respuesta válida o null.
+    @Nullable
+    private static SubsonicResponse fetch(Call<ApiResponse> call) {
+        try {
+            return okResponseOrNull(withTimeout(call).execute());
+        } catch (Exception e) {
+            Log.w(TAG, "Petición fallida: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static List<AlbumID3> albumList(String type, int size) {
+        SubsonicResponse response = fetch(App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getAlbumList2(type, size, 0, null, null));
+        if (response == null) return null;
+        return response.getAlbumList2() != null ? orEmpty(response.getAlbumList2().getAlbums()) : Collections.emptyList();
+    }
+
+    /**
+     * Inicio, con las secciones del inicio del móvil: Seguir escuchando, Tus mezclas y Añadido
+     * recientemente. Todo suena al tocarlo. Una sección que falla se omite; si fallan todas, error.
+     */
+    public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getHome() {
+        final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> future = SettableFuture.create();
+        browseExecutor.execute(() -> {
+            try {
+                List<AlbumID3> recent = albumList("recent", ConstantsAA.HOME_ALBUMS_PER_SECTION);
+                List<AlbumID3> frequent = albumList("frequent", ConstantsAA.NUMBER_OF_DISPLAYED_ALBUMS);
+                List<AlbumID3> newest = albumList("newest", ConstantsAA.HOME_ALBUMS_PER_SECTION);
+                if (recent == null && frequent == null && newest == null) {
+                    future.setException(new IllegalStateException("Inicio: el servidor no responde"));
+                    return;
+                }
+
+                List<MediaItem> items = new ArrayList<>();
+                String continueTitle = getString(R.string.aa_continue_listening);
+                for (AlbumID3 album : orEmpty(recent)) {
+                    items.add(withGroup(playableAlbum(album), continueTitle));
+                }
+
+                String mixesTitle = getString(R.string.home_section_mixes);
+                items.add(withGroup(createAction(getString(R.string.home_mix_favorites_title), null,
+                        ConstantsAA.SHUFFLE_STARRED, iconUri(R.drawable.ic_aa_lib_favorites), false), mixesTitle));
+                items.add(withGroup(createAction(getString(R.string.home_mix_discovery_title), null,
+                        ConstantsAA.MIX_DISCOVERY, iconUri(R.drawable.ic_aa_mix_discovery), false), mixesTitle));
+                for (AlbumID3 album : artistMixSources(frequent, recent)) {
+                    String artist = album.getArtist() != null ? album.getArtist() : "";
+                    items.add(withGroup(createAction(
+                            App.getContext().getString(R.string.home_mix_artist_title, artist),
+                            artist,
+                            ConstantsAA.INSTANTMIX_SOURCE + "[" + SimilarRadio.BATCH + "]" + album.getArtistId(),
+                            coverOrIcon(album.getCoverArtId(), R.drawable.ic_aa_artists),
+                            false), mixesTitle));
+                }
+
+                String newestTitle = getString(R.string.home_title_recently_added);
+                for (AlbumID3 album : orEmpty(newest)) {
+                    items.add(withGroup(playableAlbum(album), newestTitle));
+                }
+
+                future.set(itemsResult(items));
+            } catch (Exception e) {
+                future.setException(e);
+            }
+        });
+        return future;
+    }
+
+    private MediaItem playableAlbum(AlbumID3 album) {
+        return createAlbum(album.getName(), album.getArtist(), album.getGenre(),
+                ConstantsAA.PLAY_ALBUM + album.getId(), true, album.getCoverArtId());
+    }
+
+    private static Uri coverOrIcon(@Nullable String coverArtId, int iconRes) {
+        return (coverArtId != null && !coverArtId.isEmpty())
+                ? AlbumArtContentProvider.contentUri(coverArtId)
+                : iconUri(iconRes);
+    }
+
+    // Un álbum por artista, de los más escuchados y luego de los recientes, sin recopilatorios
+    // (mismo criterio que el inicio del móvil).
+    static List<AlbumID3> artistMixSources(@Nullable List<AlbumID3> frequent, @Nullable List<AlbumID3> recent) {
+        List<AlbumID3> picked = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (List<AlbumID3> source : java.util.Arrays.asList(frequent, recent)) {
+            if (source == null) continue;
+            for (AlbumID3 album : source) {
+                if (picked.size() >= ConstantsAA.HOME_ARTIST_MIXES) return picked;
+                String artistId = album.getArtistId();
+                if (artistId == null || artistId.isEmpty()) continue;
+                if (Boolean.TRUE.equals(album.isCompilation()) || SimilarRadio.isVariousArtists(album.getArtist())) continue;
+                if (seen.add(artistId)) picked.add(album);
+            }
+        }
+        return picked;
+    }
+
+    /** Letra de grupo de un nombre: primera letra sin tilde, en mayúscula; si no es letra, "#". */
+    static String groupLetter(@Nullable String name) {
+        if (name == null || name.isEmpty()) return "#";
+        String first = java.text.Normalizer.normalize(name.substring(0, 1), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        if (first.isEmpty() || !Character.isLetter(first.charAt(0))) return "#";
+        return first.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private static String sortKey(AlbumID3 album) {
+        String key = album.getSortName() != null && !album.getSortName().isEmpty() ? album.getSortName() : album.getName();
+        return key != null ? key : "";
+    }
+
+    /** Artistas: favoritos arriba y después todos, agrupados por la letra del servidor. */
+    public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getArtistsGrouped(String prefix) {
+        final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> future = SettableFuture.create();
+        browseExecutor.execute(() -> {
+            try {
+                SubsonicResponse starred = fetch(App.getSubsonicClientInstance(false).getAlbumSongListClient().getStarred2());
+                SubsonicResponse all = fetch(App.getSubsonicClientInstance(false).getBrowsingClient().getArtists());
+                if (all == null) {
+                    future.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
+                    return;
+                }
+
+                List<MediaItem> items = new ArrayList<>();
+                List<ArtistID3> favorites = new ArrayList<>(starred != null && starred.getStarred2() != null
+                        ? orEmpty(starred.getStarred2().getArtists()) : Collections.<ArtistID3>emptyList());
+                favorites.sort((a, b) -> String.valueOf(a.getName()).compareToIgnoreCase(String.valueOf(b.getName())));
+                String favoritesTitle = getString(R.string.aa_favorites_group);
+                for (ArtistID3 artist : firstItems(favorites, ConstantsAA.MAX_ITEMS)) {
+                    items.add(withGroup(createArtist(artist.getName(), prefix + artist.getId(), artist.getCoverArtId()), favoritesTitle));
+                }
+
+                int count = 0;
+                List<IndexID3> indices = all.getArtists() != null ? orEmpty(all.getArtists().getIndices()) : Collections.<IndexID3>emptyList();
+                for (IndexID3 index : indices) {
+                    for (ArtistID3 artist : orEmpty(index.getArtists())) {
+                        if (count++ >= ConstantsAA.MAX_ITEMS) break;
+                        // La letra la da el servidor (ya ordena y agrupa, con sus artículos ignorados).
+                        String letter = index.getName() != null && !index.getName().isEmpty()
+                                ? index.getName() : groupLetter(artist.getName());
+                        items.add(withGroup(createArtist(artist.getName(), prefix + artist.getId(), artist.getCoverArtId()),
+                                letter));
+                    }
+                }
+                future.set(itemsResult(items));
+            } catch (Exception e) {
+                future.setException(e);
+            }
+        });
+        return future;
+    }
+
+    /** Álbumes: favoritos arriba y después todos de la A a la Z, agrupados por letra. */
+    public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getAlbumsGrouped(String prefix) {
+        final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> future = SettableFuture.create();
+        browseExecutor.execute(() -> {
+            try {
+                SubsonicResponse starred = fetch(App.getSubsonicClientInstance(false).getAlbumSongListClient().getStarred2());
+                List<AlbumID3> all = albumList("alphabeticalByName", ConstantsAA.MAX_ITEMS);
+                if (all == null) {
+                    future.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
+                    return;
+                }
+
+                List<MediaItem> items = new ArrayList<>();
+                List<AlbumID3> favorites = starred != null && starred.getStarred2() != null
+                        ? orEmpty(starred.getStarred2().getAlbums()) : Collections.<AlbumID3>emptyList();
+                String favoritesTitle = getString(R.string.aa_favorites_group);
+                for (MediaItem item : createAlbums(firstItems(favorites, ConstantsAA.MAX_ITEMS), prefix)) {
+                    items.add(withGroup(item, favoritesTitle));
+                }
+                // Android Auto solo agrupa elementos seguidos: se ordena por letra y nombre aquí, por
+                // si el orden del servidor (artículos, nombre de ordenación) separa una letra.
+                List<AlbumID3> sorted = new ArrayList<>(all);
+                sorted.sort((a, b) -> {
+                    int byLetter = groupLetter(sortKey(a)).compareTo(groupLetter(sortKey(b)));
+                    return byLetter != 0 ? byLetter : sortKey(a).compareToIgnoreCase(sortKey(b));
+                });
+                for (AlbumID3 album : sorted) {
+                    items.add(withGroup(createAlbum(album.getName(), album.getArtist(), album.getGenre(),
+                            prefix + album.getId(), false, album.getCoverArtId()), groupLetter(sortKey(album))));
+                }
+                future.set(itemsResult(items));
+            } catch (Exception e) {
+                future.setException(e);
+            }
+        });
+        return future;
+    }
+
+    /** Canciones de un artista (hasta 20 álbumes), para su "Aleatorio". */
+    public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getArtistSongs(String artistId) {
+        final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> future = SettableFuture.create();
+        browseExecutor.execute(() -> {
+            try {
+                SubsonicResponse response = fetch(App.getSubsonicClientInstance(false).getBrowsingClient().getArtist(artistId));
+                ArtistWithAlbumsID3 artist = response != null ? response.getArtist() : null;
+                if (artist == null) {
+                    future.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
+                    return;
+                }
+                List<Child> songs = new ArrayList<>();
+                for (AlbumID3 album : firstItems(orEmpty(artist.getAlbums()), ConstantsAA.ARTIST_SHUFFLE_MAX_ALBUMS)) {
+                    SubsonicResponse albumResponse = fetch(App.getSubsonicClientInstance(false).getBrowsingClient().getAlbum(album.getId()));
+                    if (albumResponse != null && albumResponse.getAlbum() != null) {
+                        songs.addAll(orEmpty(albumResponse.getAlbum().getSongs()));
+                    }
+                }
+                future.set(songsResult(firstItems(songs, ConstantsAA.MAX_ITEMS), false, null));
+            } catch (Exception e) {
+                future.setException(e);
+            }
+        });
+        return future;
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // Búsqueda
     // ─────────────────────────────────────────────────────────────
 
@@ -932,19 +1224,11 @@ public class AutomotiveRepository {
                         });
 
                         List<MediaItem> mediaItems = new ArrayList<>();
+                        // Cada género suena al tocarlo: canciones suyas al azar.
                         for (Genre genre : genres) {
-                            MediaMetadata mediaMetadata = new MediaMetadata.Builder()
-                                    .setTitle(genre.getGenre())
-                                    .setIsBrowsable(true)
-                                    .setIsPlayable(false)
-                                    .setMediaType(MediaMetadata.MEDIA_TYPE_PLAYLIST)
-                                    .build();
-
-                            mediaItems.add(new MediaItem.Builder()
-                                    .setMediaId(prefix + genre.getGenre())
-                                    .setMediaMetadata(mediaMetadata)
-                                    .setUri("")
-                                    .build());
+                            if (genre.getGenre() == null || genre.getGenre().isEmpty()) continue;
+                            mediaItems.add(createAction(genre.getGenre(), null, prefix + genre.getGenre(),
+                                    iconUri(R.drawable.ic_aa_action_shuffle), true));
                         }
 
                         future.set(itemsResult(mediaItems));

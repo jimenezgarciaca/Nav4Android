@@ -40,6 +40,28 @@ object ConstantsAA {
     const val MYMIX_ID = "[mymixID]"
     const val DISCOVERYMIX_ID = "[discoverymixID]"
 
+    // Pestañas y entradas de Biblioteca
+    const val LIBRARY_ID = "[libraryID]"
+    const val LIBRARY_ALBUMS_ID = "[libraryAlbumsID]"
+    const val LIBRARY_ARTISTS_ID = "[libraryArtistsID]"
+
+    // Elementos que suenan al tocarlos: prefijo + id. Los resuelve MediaLibrarySessionCallback.
+    const val PLAY_ALBUM = "[playAlbum]"
+    const val SHUFFLE_ALBUM = "[shuffleAlbum]"
+    const val PLAY_PLAYLIST = "[playPlaylist]"
+    const val SHUFFLE_PLAYLIST = "[shufflePlaylist]"
+    const val SHUFFLE_ARTIST = "[shuffleArtist]"
+    const val SHUFFLE_GENRE = "[shuffleGenre]"
+    const val SHUFFLE_STARRED = "[shuffleStarred]"
+    const val SHUFFLE_DOWNLOADS = "[shuffleDownloads]"
+    const val MIX_DISCOVERY = "[mixDiscovery]"
+
+    // Inicio
+    const val HOME_ALBUMS_PER_SECTION = 6
+    const val HOME_ARTIST_MIXES = 4
+    const val DISCOVERY_SIZE = 50
+    const val ARTIST_SHUFFLE_MAX_ALBUMS = 20
+
     // Android Auto Source tag
     const val QUEUE_CACHED_SOURCE = "[aaQueueCachedSource]"
     const val INSTANTMIX_SOURCE = "[instantMixSource]"

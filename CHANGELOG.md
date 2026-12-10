@@ -1,5 +1,13 @@
 # Changelog
 
+## Nav4Android (rama aa-navegacion)
+
+* Android Auto: tres pestañas, Inicio, Biblioteca y Descargas.
+* Inicio con las secciones del inicio del móvil (Seguir escuchando, Tus mezclas, Añadido recientemente); todo suena con un toque. Fuera Mix rápido, Mi mix, Mix de descubrimiento, Aleatorio, Última canción reproducida, Ver por álbumes, Álbumes más reproducidos y los accesos ★ repetidos.
+* Biblioteca en cuadrícula (Canciones favoritas, Listas, Artistas, Álbumes, Géneros, Emisoras), con iconos sobre un color por categoría. Artistas y Álbumes con los favoritos arriba y agrupados por letra.
+* Álbumes, listas, favoritas y descargas llevan arriba "Reproducir" y "Aleatorio"; un artista, su radio y "Aleatorio". Cada género suena al azar con un toque.
+* Botones del reproductor por prioridad: favorito, radio de esta canción, aleatorio, repetir. En radios y emisoras, sin aleatorio ni repetir.
+
 ## Nav4Android (rama radio-similares)
 
 * Radio de música parecida hecha en la app a partir de los artistas similares del servidor: más peso a los más parecidos, como mucho 3 canciones por artista y tanda, el artista de partida 1 de cada 4 y sin repetir canciones en toda la radio. También la usan la reproducción continua y la radio de Android Auto.

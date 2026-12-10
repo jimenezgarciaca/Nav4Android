@@ -285,6 +285,7 @@ class MediaLibrarySessionCallback(
         mediaItems: List<MediaItem>
     ): ListenableFuture<List<MediaItem>> {
         Log.d(TAG, "Resolve queue for item")
+        playAction(firstItem.mediaId)?.let { return it }
         return when {
             firstItem.mediaId.startsWith(ConstantsAA.INSTANTMIX_SOURCE) -> nonEmpty(similarRadio(firstItem))
             firstItem.mediaId.startsWith(ConstantsAA.MADE_FOR_YOU_SOURCE) -> nonEmpty(madeForYou(firstItem))
@@ -296,6 +297,43 @@ class MediaLibrarySessionCallback(
             else -> resolveEach(mediaItems)
         }
     }
+
+    /**
+     * Elementos de Android Auto que suenan al tocarlos (álbumes de Inicio, mezclas, filas
+     * "Reproducir" y "Aleatorio", géneros): la lista entera, en orden o barajada. Null si el id no
+     * es de estos.
+     */
+    private fun playAction(id: String): ListenableFuture<List<MediaItem>>? {
+        val repo = automotiveRepository
+        fun after(prefix: String) = id.removePrefix(prefix)
+        return when {
+            id.startsWith(ConstantsAA.PLAY_ALBUM) -> songsOf(repo.getAlbumTracks(after(ConstantsAA.PLAY_ALBUM)))
+            id.startsWith(ConstantsAA.SHUFFLE_ALBUM) -> shuffled(songsOf(repo.getAlbumTracks(after(ConstantsAA.SHUFFLE_ALBUM))))
+            id.startsWith(ConstantsAA.PLAY_PLAYLIST) -> songsOf(repo.getPlaylistSongs(after(ConstantsAA.PLAY_PLAYLIST)))
+            id.startsWith(ConstantsAA.SHUFFLE_PLAYLIST) -> shuffled(songsOf(repo.getPlaylistSongs(after(ConstantsAA.SHUFFLE_PLAYLIST))))
+            id.startsWith(ConstantsAA.SHUFFLE_ARTIST) -> shuffled(songsOf(repo.getArtistSongs(after(ConstantsAA.SHUFFLE_ARTIST))))
+            id.startsWith(ConstantsAA.SHUFFLE_GENRE) ->
+                shuffled(songsOf(repo.getSongsByGenre(after(ConstantsAA.SHUFFLE_GENRE), ConstantsAA.DISCOVERY_SIZE)))
+            id == ConstantsAA.SHUFFLE_STARRED ->
+                titled(shuffled(songsOf(repo.getStarredSongs())), context.getString(R.string.home_mix_favorites_title))
+            id == ConstantsAA.SHUFFLE_DOWNLOADS ->
+                titled(shuffled(songsOf(repo.getDownloadedSongs())), context.getString(R.string.download_title_section))
+            id == ConstantsAA.MIX_DISCOVERY ->
+                titled(songsOf(repo.getRandomSongs(ConstantsAA.DISCOVERY_SIZE)), context.getString(R.string.home_mix_discovery_title))
+            else -> null
+        }
+    }
+
+    private fun shuffled(future: ListenableFuture<List<MediaItem>>): ListenableFuture<List<MediaItem>> =
+        Futures.transform(future, { it.shuffled() }, MoreExecutors.directExecutor())
+
+    // Nombre del origen en la cola ("Siguiente de: …").
+    private fun titled(future: ListenableFuture<List<MediaItem>>, title: String): ListenableFuture<List<MediaItem>> =
+        Futures.transform(
+            future,
+            { items -> items.mapIndexed { i, item -> if (i == 0) QueueSections.withContextTitle(item, title) else item } },
+            MoreExecutors.directExecutor()
+        )
 
     // Lo de la aplicación ya trae su dirección; lo demás se busca uno a uno, fuera del hilo
     // principal (consulta la base de datos).

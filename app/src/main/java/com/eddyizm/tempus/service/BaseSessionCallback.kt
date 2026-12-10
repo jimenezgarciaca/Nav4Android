@@ -312,19 +312,23 @@ open class BaseSessionCallback(
     ): ImmutableList<CommandButton> {
         val customLayout = mutableListOf<CommandButton>()
 
-        val allButtons = listOf(
+        // Por prioridad: Android Auto los muestra en este orden y manda al menú "más" los que
+        // no caben. En una radio la cola no termina: aleatorio y repetir no aportan.
+        val endless = isEndlessQueue(player)
+        val allButtons = listOfNotNull(
             "[heartID]",
-            "[repeatID]",
-            "[shuffleID]",
-            "[instantMixID]")
+            "[instantMixID]",
+            "[shuffleID]".takeUnless { endless },
+            "[repeatID]".takeUnless { endless })
         val tabButton = listOfNotNull(
             Preferences.getCustomCommandFirstButton(),
             Preferences.getCustomCommandSecondButton()
         ).distinct()
 
-        val remainingButtons = allButtons.filter { it !in tabButton }
+        val firstButtons = tabButton.filter { it in allButtons }
+        val remainingButtons = allButtons.filter { it !in firstButtons }
 
-        tabButton.forEach { id ->
+        firstButtons.forEach { id ->
             getCommandButton(id, player, isRatingPending)?.let { customLayout.add(it) }
         }
 
@@ -334,6 +338,15 @@ open class BaseSessionCallback(
 
         return ImmutableList.copyOf(customLayout)
     }
+
+    // Radio de música parecida o emisora de internet.
+    private fun isEndlessQueue(player: Player): Boolean =
+        QueueSections.isRadio(player.currentMediaItem) ||
+            try {
+                Preferences.getSimilarRadioSeed() != null
+            } catch (e: RuntimeException) {
+                false
+            }
 
     private fun getCommandButton(id: String, player: Player, isRatingPending: Boolean): CommandButton? {
         return when (id) {

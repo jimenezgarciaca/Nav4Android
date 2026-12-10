@@ -602,7 +602,7 @@ object Preferences {
 
     @JvmStatic
     fun getCustomCommandSecondButton(): String? {
-        return "[repeatID]"
+        return "[instantMixID]"
     }
 
     @JvmStatic

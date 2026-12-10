@@ -553,4 +553,12 @@
     <string name="radio_preparing">Preparando la radio…</string>
     <string name="radio_title">Radio de %1$s</string>
     <string name="radio_empty">Navidrome no ha devuelto música parecida a %1$s</string>
+    <string name="aa_library">Biblioteca</string>
+    <string name="aa_continue_listening">Seguir escuchando</string>
+    <string name="aa_starred_songs">Canciones favoritas</string>
+    <string name="aa_lists">Listas</string>
+    <string name="aa_stations">Emisoras</string>
+    <string name="aa_play">Reproducir</string>
+    <string name="aa_shuffle">Aleatorio</string>
+    <string name="aa_favorites_group">★ Favoritos</string>
 </resources>

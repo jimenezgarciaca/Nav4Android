@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Casilla de Android Auto: icono blanco sobre el color de la categoría. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFB3261E"
+        android:pathData="M0,0h24v24h-24z" />
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:scaleX="0.55"
+        android:scaleY="0.55">
+    <path
+            android:fillColor="@android:color/white"
+            android:pathData="M12,21s-8.5,-5.2 -8.5,-11.3A4.7,4.7 0,0 1,12 7a4.7,4.7 0,0 1,8.5 2.7C20.5,15.8 12,21 12,21z" />
+    </group>
+</vector>
