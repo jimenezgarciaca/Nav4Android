@@ -229,7 +229,10 @@ public class HomeTabMusicFragment extends Fragment implements HomeItem.Listener 
             for (AlbumID3 album : source) {
                 if (seen.size() >= MAX_ARTIST_MIXES) break;
                 String artistId = album.getArtistId();
-                if (artistId == null || artistId.isEmpty() || !seen.add(artistId)) continue;
+                if (artistId == null || artistId.isEmpty()) continue;
+                // Los recopilatorios no son de un artista: su radio no tendría sentido.
+                if (Boolean.TRUE.equals(album.isCompilation()) || SimilarRadio.isVariousArtists(album.getArtist())) continue;
+                if (!seen.add(artistId)) continue;
                 String artist = album.getArtist() != null ? album.getArtist() : "";
                 items.add(HomeItem.artistMix(
                         getString(R.string.home_mix_artist_title, artist),

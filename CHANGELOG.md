@@ -1,5 +1,10 @@
 # Changelog
 
+## Nav4Android (rama radio-similares)
+
+* Radio de música parecida hecha en la app a partir de los artistas similares del servidor: más peso a los más parecidos, como mucho 3 canciones por artista y tanda, el artista de partida 1 de cada 4 y sin repetir canciones en toda la radio. También la usan la reproducción continua y la radio de Android Auto.
+* Los mixes de artista del inicio no incluyen recopilatorios ni "Varios artistas".
+
 ## [4.31.0](https://github.com/eddyizm/tempus/releases/tag/v4.31.0) (2026-10-25)
 ## What's Changed
 * feat: first pass at generating a aab google play bundle release by @eddyizm in https://github.com/eddyizm/tempus/pull/1056

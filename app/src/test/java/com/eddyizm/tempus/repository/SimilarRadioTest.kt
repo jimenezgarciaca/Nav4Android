@@ -99,6 +99,83 @@ class SimilarRadioTest {
         assertNull(lead(emptyList(), listOf(Song("c1", "B"))))
     }
 
+    // ── Radio por artistas similares ──
+
+    @Test
+    fun quotasFillTheBatchWithoutPassingTheCap() {
+        repeat(20) { n ->
+            val q = SimilarRadio.planQuotas(12, 23, SimilarRadio.PER_ARTIST_MAX, Random(n))
+            assertEquals(23, q.sum())
+            assertTrue(q.all { it <= SimilarRadio.PER_ARTIST_MAX })
+        }
+        // Con pocos similares no se pasa del tope: la tanda sale más corta.
+        assertTrue(SimilarRadio.planQuotas(2, 23, 3, Random(1)).all { it == 3 })
+        assertEquals(0, SimilarRadio.planQuotas(0, 23, 3).size)
+    }
+
+    @Test
+    fun higherRankedArtistsGetMoreSongs() {
+        val totals = IntArray(12)
+        repeat(500) { n ->
+            SimilarRadio.planQuotas(12, 23, SimilarRadio.PER_ARTIST_MAX, Random(n)).forEachIndexed { i, v -> totals[i] += v }
+        }
+        assertTrue("el primero (${totals[0]}) debe superar al último (${totals[11]})", totals[0] > 2 * totals[11])
+        assertTrue(totals[2] > totals[9])
+    }
+
+    private fun artistOf(s: Song): String = s.artist
+
+    @Test
+    fun anchorGoesEveryFourSongsStartingWithIt() {
+        val others = listOf("B", "C", "D", "E", "F", "G").flatMap { a -> (1..3).map { Song("$a$it", a) } }
+        val anchor = (1..8).map { Song("a$it", "A") }
+        val result = SimilarRadio.composeGeneric(others, anchor, true, null, ::artistOf, Random(3))
+        result.forEachIndexed { i, song ->
+            assertEquals("posición $i", i % SimilarRadio.ANCHOR_EVERY == 0, song.artist == "A")
+        }
+        assertEquals(others.size + result.count { it.artist == "A" }, result.size)
+    }
+
+    @Test
+    fun followingBatchesPutTheAnchorFourthAndAvoidThePreviousArtist() {
+        val others = listOf("B", "C", "D", "E").flatMap { a -> (1..3).map { Song("$a$it", a) } }
+        val anchor = (1..5).map { Song("a$it", "A") }
+        repeat(20) { n ->
+            val result = SimilarRadio.composeGeneric(others, anchor, false, "B", ::artistOf, Random(n))
+            assertTrue(result.first().artist != "B")
+            assertEquals("A", result[3].artist)
+            assertTrue(result.indices.filter { result[it].artist == "A" }.all { (it - 3) % SimilarRadio.ANCHOR_EVERY == 0 })
+            for (i in 1 until result.size) {
+                assertTrue("dos seguidas de ${result[i].artist}", result[i].artist != result[i - 1].artist)
+            }
+        }
+    }
+
+    @Test
+    fun withoutOthersTheBatchIsOnlyTheAnchor() {
+        val anchor = listOf(Song("a1", "A"), Song("a2", "A"))
+        assertEquals(anchor, SimilarRadio.composeGeneric(emptyList(), anchor, true, null, ::artistOf))
+    }
+
+    @Test
+    fun spreadSeparatesSongsOfTheSameArtist() {
+        val songs = (1..3).map { Song("b$it", "B") } + (1..3).map { Song("c$it", "C") } + (1..3).map { Song("d$it", "D") }
+        repeat(30) { n ->
+            val result = SimilarRadio.spreadGeneric(songs, ::artistOf, null, Random(n))
+            assertEquals(songs.toSet(), result.toSet())
+            for (i in 1 until result.size) assertTrue(result[i].artist != result[i - 1].artist)
+        }
+    }
+
+    @Test
+    fun variousArtistsIsNotAnArtist() {
+        assertTrue(SimilarRadio.isVariousArtists("Various Artists"))
+        assertTrue(SimilarRadio.isVariousArtists("Varios Artistas"))
+        assertTrue(SimilarRadio.isVariousArtists("V.A."))
+        assertFalse(SimilarRadio.isVariousArtists("Fito & Fitipaldis"))
+        assertFalse(SimilarRadio.isVariousArtists(null))
+    }
+
     @Test
     fun seedRoundTrip() {
         val seed = SimilarRadio.Seed(SeedType.TRACK, "id-1", null, "Título | con separadores")

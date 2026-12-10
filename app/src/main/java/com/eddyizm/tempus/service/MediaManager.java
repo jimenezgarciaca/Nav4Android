@@ -8,8 +8,6 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.Observer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
@@ -556,30 +554,30 @@ public class MediaManager {
                 ? mediaItem.mediaMetadata.extras.getString("artistId")
                 : null;
 
-        LiveData<List<Child>> instantMix =
-                getSongRepository().getContinuousMix(trackId, artistId, 25);
-
-        instantMix.observeForever(new Observer<List<Child>>() {
-            @Override
-            public void onChanged(List<Child> media) {
-                instantMix.removeObserver(this);
-
-                // Filter against current queue before deciding if we need fallback.
-                // getSimilarSongs2 doesn't know what's already queued, so it may
-                // return tracks we already have. Filter first, then decide.
-                if (media != null && !media.isEmpty()) {
-                    List<Child> filtered = dedupAgainstQueue(media, queueTarget);
-                    if (!filtered.isEmpty()) {
-                        Log.d(TAG, "Continuous Play: adding " + filtered.size() + " similar tracks");
-                        // Sigue en marcha hasta que se añaden (el mapeo va en segundo plano).
-                        appendContext(queueTarget, filtered, () -> continuousPlayIsRunning.set(false));
-                        return;
-                    }
+        // La misma radio por artistas similares, desde la última canción de la cola.
+        SimilarRadio.Seed seed = SimilarRadio.Seed.of(Constants.SeedType.TRACK, trackId, artistId, null);
+        if (seed == null) {
+            continuousPlayIsRunning.set(false);
+            return;
+        }
+        Set<String> queued = new HashSet<>();
+        for (int i = 0; i < player.getMediaItemCount(); i++) {
+            queued.add(player.getMediaItemAt(i).mediaId);
+        }
+        SimilarRadio.next(seed, queued, artistId, media -> {
+            // Lo que ya está en la cola puede haber cambiado mientras llegaba la tanda.
+            if (media != null && !media.isEmpty()) {
+                List<Child> filtered = dedupAgainstQueue(media, queueTarget);
+                if (!filtered.isEmpty()) {
+                    Log.d(TAG, "Continuous Play: adding " + filtered.size() + " similar tracks");
+                    // Sigue en marcha hasta que se añaden (el mapeo va en segundo plano).
+                    appendContext(queueTarget, filtered, () -> continuousPlayIsRunning.set(false));
+                    return;
                 }
-
-                Log.w(TAG, "Continuous Play: no new similar tracks");
-                continuousPlayIsRunning.set(false);
             }
+
+            Log.w(TAG, "Continuous Play: no new similar tracks");
+            continuousPlayIsRunning.set(false);
         });
     }
 
