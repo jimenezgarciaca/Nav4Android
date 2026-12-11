@@ -164,6 +164,16 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
     private val queueMirror by lazy { QueueMirror(mediaLibrarySession.player, widgetUpdateHandler) }
 
     // Guarda la última cola de canciones para volver a ella después de una radio.
+    // Nombre de la cola que muestran Android Auto y la notificación: el origen (álbum, lista,
+    // radio…) o "Cola". Sin él, Android Auto pone su propio texto.
+    private fun updateQueueTitle(player: Player) {
+        val items = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
+        val title = QueueSections.contextTitleOf(items) ?: getString(R.string.aa_queue_title)
+        if (player.playlistMetadata.title?.toString() != title) {
+            player.playlistMetadata = androidx.media3.common.MediaMetadata.Builder().setTitle(title).build()
+        }
+    }
+
     private fun rememberSongQueue(player: Player) {
         if (player.mediaItemCount == 0) return
         val items = QueueSections.itemsOf(player)
@@ -363,6 +373,7 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
                 if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                     queueMirror.schedule()
                     rememberSongQueue(player)
+                    updateQueueTitle(player)
                 }
                 try {
                     ReplayGainUtil.prefetchQueueGains(player)

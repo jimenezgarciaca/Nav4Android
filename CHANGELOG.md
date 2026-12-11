@@ -7,6 +7,7 @@
 * Biblioteca en cuadrícula (Canciones favoritas, Listas, Artistas, Álbumes, Géneros, Emisoras), con iconos sobre un color por categoría. Artistas y Álbumes con los favoritos arriba y agrupados por letra.
 * Álbumes, listas, favoritas y descargas llevan arriba "Reproducir" y "Aleatorio"; un artista, su radio y "Aleatorio". Cada género suena al azar con un toque.
 * Botones del reproductor por prioridad: favorito, radio de esta canción, aleatorio, repetir. En radios y emisoras, sin aleatorio ni repetir.
+* La cola lleva nombre: el del origen (álbum, lista, radio…) o "Cola", en lugar del texto que pone Android Auto por defecto.
 
 ## Nav4Android (rama radio-similares)
 

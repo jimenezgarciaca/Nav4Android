@@ -447,4 +447,5 @@
     <string name="aa_play">Reproducir</string>
     <string name="aa_shuffle">Aleatorio</string>
     <string name="aa_favorites_group">★ Favoritos</string>
+    <string name="aa_queue_title">Cola</string>
 </resources>
