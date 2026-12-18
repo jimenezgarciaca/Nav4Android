@@ -192,7 +192,7 @@ open class BaseSessionCallback(
         Thread {
             try {
                 val queueRepository = QueueRepository()
-                val items = QueueSections.mapStoredRows(queueRepository.queueRows)
+                val items = QueueSections.mapStoredRows(queueRepository.getQueueRows())
                 if (items.isEmpty()) {
                     future.setException(IllegalStateException("No hay cola guardada que reanudar"))
                     return@Thread
@@ -200,7 +200,7 @@ open class BaseSessionCallback(
                 var index = 0
                 var position = 0L
                 val lastPlayed = try {
-                    queueRepository.lastPlayedMedia
+                    queueRepository.getLastPlayedMedia()
                 } catch (_: Exception) {
                     null
                 }

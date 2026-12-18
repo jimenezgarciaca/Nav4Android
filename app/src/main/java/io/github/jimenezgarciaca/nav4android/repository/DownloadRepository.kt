@@ -11,24 +11,11 @@ class DownloadRepository {
 
     fun getLiveDownload(): LiveData<List<Download>> = downloadDao.getAll()
 
-    // Lecturas en otro hilo y esperando el resultado: los llamantes las usan desde el principal.
-    private fun <T> readOffMain(default: T, read: () -> T): T {
-        var result = default
-        val thread = Thread { result = read() }
-        thread.start()
-        try {
-            thread.join()
-        } catch (e: InterruptedException) {
-            e.printStackTrace()
-        }
-        return result
-    }
+    fun getAllDownloads(): List<Download> = readBlocking(emptyList()) { downloadDao.getAllSync() }
 
-    fun getAllDownloads(): List<Download> = readOffMain(emptyList()) { downloadDao.getAllSync() }
+    fun getDownload(id: String?): Download? = readBlocking(null) { downloadDao.getOne(id) }
 
-    fun getDownload(id: String?): Download? = readOffMain(null) { downloadDao.getOne(id) }
-
-    fun getFailedDownloads(): List<Download> = readOffMain(emptyList()) { downloadDao.getFailedSync() }
+    fun getFailedDownloads(): List<Download> = readBlocking(emptyList()) { downloadDao.getFailedSync() }
 
     fun insert(download: Download) {
         DOWNLOAD_WRITE_EXECUTOR.execute { downloadDao.insert(download) }

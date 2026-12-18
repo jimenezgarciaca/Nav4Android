@@ -51,17 +51,7 @@ class FavoriteRepository {
         }
     }
 
-    fun getFavorites(): List<Favorite> {
-        var favorites: List<Favorite> = emptyList()
-        val thread = Thread { favorites = favoriteDao.getAll() }
-        thread.start()
-        try {
-            thread.join()
-        } catch (e: InterruptedException) {
-            e.printStackTrace()
-        }
-        return favorites
-    }
+    fun getFavorites(): List<Favorite> = readBlocking(emptyList()) { favoriteDao.getAll() }
 
     fun starLater(id: String?, albumId: String?, artistId: String?, toStar: Boolean) {
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.SONG, id, toStar)

@@ -87,10 +87,10 @@ object RadioQueueHolder {
     // Tras reiniciarse el proceso con una radio sonando, la copia en memoria se ha perdido.
     private fun loadFromDatabase(): Snapshot? {
         val repository = QueueRepository()
-        val items = QueueSections.mapStoredRows(repository.queueRows)
+        val items = QueueSections.mapStoredRows(repository.getQueueRows())
         if (items.isEmpty()) return null
         val lastPlayed = try {
-            repository.lastPlayedMedia
+            repository.getLastPlayedMedia()
         } catch (_: Exception) {
             null
         }

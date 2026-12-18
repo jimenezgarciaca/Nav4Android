@@ -36,7 +36,7 @@ class AlbumRepository {
 
     /** Respuesta única: la lista, o null si la petición falla. */
     fun interface AlbumListCallback {
-        fun onResult(albums: List<AlbumID3>?)
+        fun onResult(albums: List<@JvmSuppressWildcards AlbumID3>?)
     }
 
     /**
@@ -70,7 +70,7 @@ class AlbumRepository {
     }
 
     /** Callback-based album fetch that always reports (empty list on failure). */
-    fun getAlbumTracks(id: String?, onResult: Consumer<List<Child>>) {
+    fun getAlbumTracks(id: String?, onResult: Consumer<List<@JvmSuppressWildcards Child>>) {
         browsingClient.getAlbum(id).enqueueSubsonic(onFailure = { onResult.accept(emptyList()) }) { response ->
             onResult.accept(response?.album?.songs.orEmpty())
         }

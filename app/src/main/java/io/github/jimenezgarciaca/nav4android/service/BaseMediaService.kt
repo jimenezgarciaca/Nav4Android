@@ -227,11 +227,11 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
             }
 
             val queueRepository = QueueRepository()
-            val mediaItems = QueueSections.mapStoredRows(queueRepository.queueRows)
+            val mediaItems = QueueSections.mapStoredRows(queueRepository.getQueueRows())
             if (mediaItems.isEmpty()) return@Thread
 
             val lastPlayed = try {
-                queueRepository.lastPlayedMedia
+                queueRepository.getLastPlayedMedia()
             } catch (_: Exception) {
                 null
             }
