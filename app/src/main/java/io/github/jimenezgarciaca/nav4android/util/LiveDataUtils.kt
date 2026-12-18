@@ -22,7 +22,7 @@ object LiveDataUtils {
         playlistId: String,
         action: Consumer<List<Child>>,
     ) {
-        val live: LiveData<List<Child>> = repo.getPlaylistSongs(playlistId)
+        val live: LiveData<List<Child>?> = repo.getPlaylistSongs(playlistId)
         val observer = object : Observer<List<Child>?> {
             override fun onChanged(value: List<Child>?) {
                 // The songs live data has no initial value, so the first emission is the real
