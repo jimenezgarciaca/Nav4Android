@@ -27,8 +27,12 @@ open class Playlist(
 ) : Parcelable {
     var comment: String? = null
     var owner: String? = null
+    // Room con KSP no encuentra el setter de una propiedad que empieza por "is" (setUniversal):
+    // la propiedad se llama universal, con la misma columna y el mismo getter para Java.
     @SerializedName("public")
-    var isUniversal: Boolean? = null
+    @ColumnInfo(name = "isUniversal")
+    @get:JvmName("isUniversal")
+    var universal: Boolean? = null
     @ColumnInfo(name = "songCount", defaultValue = "0")
     var songCount: Int = 0
     @ColumnInfo(name = "created")
