@@ -138,6 +138,9 @@ jobs:
               pkg + '.service.MediaService',
               'androidx.media3.session.MediaButtonReceiver',
               pkg + '.provider.AlbumArtContentProvider',
+              # De bibliotecas, protegidos por permisos que solo tiene el sistema.
+              'androidx.media3.session.BluetoothValidationActivity',  # BLUETOOTH_PRIVILEGED
+              'androidx.profileinstaller.ProfileInstallReceiver',     # DUMP
           }
           errores = []
           if 'application-debuggable' in badging:
@@ -157,9 +160,9 @@ jobs:
                   nombre = c.get(A + 'name')
                   if c.get(A + 'exported') == 'true':
                       exportados.add(nombre)
+                      print('Exportado:', nombre, 'permiso=' + str(c.get(A + 'permission')))
                   if lanzador and nombre == lanzador.group(1) and c.get(A + 'enabled') == 'false':
                       errores.append('la actividad de lanzador está desactivada')
-          print('Componentes exportados:', *sorted(exportados), sep='\n  ')
           if exportados - esperados_exportados:
               errores.append('componentes exportados no previstos: ' + ', '.join(sorted(exportados - esperados_exportados)))
           for e in errores:
