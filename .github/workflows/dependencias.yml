@@ -43,8 +43,12 @@ jobs:
       - name: Write verification metadata
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --write-verification-metadata sha256 \
-            assembleDebug assembleRelease testDebugUnitTest lintDebug -PlintCompleto
+          # El fichero se escribe aunque la compilación falle: sirve para fijar dependencias
+          # nuevas mientras el código aún no compila.
+          status=0
+          ./gradlew --no-daemon --continue --write-verification-metadata sha256 \
+            assembleDebug assembleRelease testDebugUnitTest lintDebug -PlintCompleto || status=$?
           echo "INICIO"
           gzip -9c gradle/verification-metadata.xml | base64 -w 1000
           echo "FIN"
+          exit $status

@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -23,14 +24,6 @@ android {
         versionName '0.2.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
-        javaCompileOptions {
-            annotationProcessorOptions {
-                arguments += [
-                        "room.schemaLocation": "$projectDir/schemas".toString(),
-                        "room.incremental"   : "true"
-                ]
-            }
-        }
     }
 
     // Solo inglés y español, también en los textos que traen las bibliotecas.
@@ -163,7 +156,7 @@ dependencies {
     implementation libs.media3.inspector
 
     // Room Compiler
-    annotationProcessor libs.androidx.room.compiler
+    ksp libs.androidx.room.compiler
 
     // Retrofit
     implementation libs.retrofit
@@ -189,6 +182,11 @@ dependencies {
 
     androidTestImplementation libs.androidx.test.ext.junit
     androidTestImplementation libs.androidx.test.runner
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.incremental", "true")
 }
 
 java {

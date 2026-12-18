@@ -1,86 +1,83 @@
-package io.github.jimenezgarciaca.nav4android.database.dao;
+package io.github.jimenezgarciaca.nav4android.database.dao
 
-import androidx.lifecycle.LiveData;
-import androidx.room.Dao;
-import androidx.room.Insert;
-import androidx.room.OnConflictStrategy;
-import androidx.room.Query;
-import androidx.room.Transaction;
-
-import io.github.jimenezgarciaca.nav4android.model.Download;
-
-import java.util.List;
+import androidx.lifecycle.LiveData
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import io.github.jimenezgarciaca.nav4android.model.Download
 
 @Dao
-public interface DownloadDao {
+interface DownloadDao {
     @Query("SELECT * FROM download WHERE download_state = 1 ORDER BY IFNULL(NULLIF(album_artist, ''), album), album, album_id, disc_number, track ASC")
-    LiveData<List<Download>> getAll();
+    fun getAll(): LiveData<List<Download>>
 
     @Query("SELECT * FROM download WHERE download_state = 1 ORDER BY IFNULL(NULLIF(album_artist, ''), album), album, album_id, disc_number, track ASC")
-    List<Download> getAllSync();
+    fun getAllSync(): List<Download>
 
     @Query("SELECT * FROM download WHERE id = :id")
-    Download getOne(String id);
+    fun getOne(id: String?): Download?
 
     @Query("SELECT * FROM download WHERE download_state = 0")
-    List<Download> getFailedSync();
+    fun getFailedSync(): List<Download>
 
     @Query("SELECT COUNT(*) FROM download WHERE download_state = 1")
-    int countDownloaded();
+    fun countDownloaded(): Int
 
     // Otra canción con el mismo fichero: dos canciones con el mismo "artista - título (álbum)".
     @Query("SELECT COUNT(*) FROM download WHERE download_uri = :uri AND id <> :id")
-    int countOthersWithUri(String uri, String id);
+    fun countOthersWithUri(uri: String?, id: String?): Int
 
     @Query("SELECT DISTINCT album_id FROM download WHERE NULLIF(album_artist, '') IS NULL AND NULLIF(album_id, '') IS NOT NULL AND download_state = 1")
-    List<String> getAlbumIdsWithoutAlbumArtist();
+    fun getAlbumIdsWithoutAlbumArtist(): List<String>
 
     @Query("SELECT COUNT(*) FROM download WHERE album_id = :albumId AND NULLIF(album_artist, '') IS NULL AND NULLIF(album, '') <> :albumTitle AND download_state = 1")
-    int countUnfilledUnderAnotherTitle(String albumId, String albumTitle);
+    fun countUnfilledUnderAnotherTitle(albumId: String?, albumTitle: String?): Int
 
     // No download_state here on purpose. A song still downloading has no album artist yet, and
     // skipping it would leave it to finish later and sort away from its own album.
     @Query("UPDATE download SET album_artist = :albumArtist WHERE album_id = :albumId AND album = :albumTitle AND NULLIF(album_artist, '') IS NULL")
-    int setAlbumArtist(String albumId, String albumTitle, String albumArtist);
+    fun setAlbumArtist(albumId: String?, albumTitle: String?, albumArtist: String?): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    void insert(Download download);
+    fun insert(download: Download)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    void insertAllKeepingExisting(List<Download> downloads);
+    fun insertAllKeepingExisting(downloads: List<Download>)
 
     @Query("SELECT COUNT(*) FROM download WHERE id = :id AND download_state = 1")
-    int countCompleted(String id);
+    fun countCompleted(id: String?): Int
 
     // Una fila completa no se pisa: volver a pedir una descarga la dejaba en estado 0, fuera de
     // Descargas y sin su lista.
     @Transaction
-    default void insertKeepingCompleted(Download download) {
-        if (countCompleted(download.getId()) == 0) insert(download);
+    fun insertKeepingCompleted(download: Download) {
+        if (countCompleted(download.id) == 0) insert(download)
     }
 
     @Query("UPDATE download SET playlist_id = :playlistId, playlist_name = :playlistName WHERE id = :id AND playlist_id IS NULL")
-    void setPlaylistIfMissing(String id, String playlistId, String playlistName);
+    fun setPlaylistIfMissing(id: String?, playlistId: String?, playlistName: String?)
 
     @Query("UPDATE download SET download_state = 1 WHERE id = :id")
-    void update(String id);
+    fun update(id: String?)
 
     @Query("DELETE FROM download WHERE id = :id")
-    void delete(String id);
+    fun delete(id: String?)
 
     @Query("DELETE FROM download WHERE id = :id AND download_state = 0")
-    void deleteFailed(String id);
+    fun deleteFailed(id: String?)
 
     @Query("DELETE FROM download WHERE id IN (:ids)")
-    void deleteByIds(List<String> ids);
+    fun deleteByIds(ids: List<String>)
 
     @Query("DELETE FROM download")
-    void deleteAll();
+    fun deleteAll()
 
     // Las filas de la carpeta propia apuntan a content://; el resto son del gestor de descargas.
     @Query("DELETE FROM download WHERE download_uri IS NULL OR download_uri NOT LIKE 'content:%'")
-    void deleteInternal();
+    fun deleteInternal()
 
     @Query("DELETE FROM download WHERE id = :id AND (download_uri IS NULL OR download_uri NOT LIKE 'content:%')")
-    void deleteInternalById(String id);
+    fun deleteInternalById(id: String?)
 }
