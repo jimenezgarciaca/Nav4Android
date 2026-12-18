@@ -144,7 +144,7 @@ dependencies {
     implementation libs.glide
     implementation libs.glide.annotations
     implementation libs.glide.compose
-    annotationProcessor libs.glide.compiler
+    ksp libs.glide.ksp
 
     // Media3
     implementation libs.media3.session

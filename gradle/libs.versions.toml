@@ -71,7 +71,7 @@ material = { group = "com.google.android.material", name = "material", version.r
 
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
 glide-annotations = { group = "com.github.bumptech.glide", name = "annotations", version.ref = "glide" }
-glide-compiler = { group = "com.github.bumptech.glide", name = "compiler", version.ref = "glide" }
+glide-ksp = { group = "com.github.bumptech.glide", name = "ksp", version.ref = "glide" }
 # 1.0.0-beta10 se publicó junto a Glide 5.0.9 y depende de él: subir una exige subir la otra.
 glide-compose = { group = "com.github.bumptech.glide", name = "compose", version = "1.0.0-beta10" }
 
