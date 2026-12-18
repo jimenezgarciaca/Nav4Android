@@ -2,7 +2,7 @@ name: Dependencias
 
 # A mano, o al cambiar este fichero en una rama (workflow_dispatch solo existe para los
 # workflows que ya están en main). Genera gradle/verification-metadata.xml con las sumas SHA-256 de todo lo que
-# resuelve la compilación (debug, release, pruebas y lint) y lo escribe comprimido en el registro,
+# resuelve la compilación (debug, release, pruebas y lint) y lo escribe comprimido y en base64 (líneas de 1000 caracteres) en el registro,
 # entre las marcas INICIO y FIN, para copiarlo al repositorio. También muestra la suma oficial de
 # la distribución de Gradle del wrapper (distributionSha256Sum).
 #
@@ -46,6 +46,5 @@ jobs:
           ./gradlew --no-daemon --write-verification-metadata sha256 \
             assembleDebug assembleRelease testDebugUnitTest lintDebug -PlintCompleto
           echo "INICIO"
-          gzip -9c gradle/verification-metadata.xml | base64 -w0
-          echo
+          gzip -9c gradle/verification-metadata.xml | base64 -w 1000
           echo "FIN"
