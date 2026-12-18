@@ -37,7 +37,7 @@ class ArtworkIdsTest {
     @Test
     fun signatureMustMatchTheValue() {
         val sign: (String) -> String = { "sig-" + it.reversed() }
-        val (value, signature) = ArtworkIds.split("aHR0cHM6Ly9l.sig-l9yLM6cHR0Ha")!!
+        val (value, signature) = ArtworkIds.split("aHR0cHM6Ly9l.sig-l9yL6MHc0RHa")!!
         assertEquals("aHR0cHM6Ly9l", value)
         assertTrue(ArtworkIds.hasValidSignature(value, signature, sign))
         assertFalse(ArtworkIds.hasValidSignature(value + "x", signature, sign))

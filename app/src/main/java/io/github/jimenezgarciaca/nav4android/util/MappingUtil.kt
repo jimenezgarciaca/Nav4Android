@@ -401,7 +401,7 @@ object MappingUtil {
         if (cache != null && cachedDownloadsAt >= 0 && now - cachedDownloadsAt < DOWNLOAD_CACHE_TTL_MS) return cache
 
         val map = HashMap<String, Download>()
-        for (download in DownloadRepository().allDownloads) {
+        for (download in DownloadRepository().getAllDownloads()) {
             map[download.id] = download
         }
         cachedDownloads = map
