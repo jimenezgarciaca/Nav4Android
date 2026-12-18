@@ -37,7 +37,7 @@ androidxTestExtJunit = "1.2.1"
 androidxTestRunner = "1.6.2"
 
 # Compose
-composeBom = "2026.08.00"
+composeBom = "2026.12.00"
 
 [libraries]
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
