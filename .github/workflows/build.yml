@@ -60,6 +60,22 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug testDebugUnitTest
 
+      # El esquema que exporta Room al compilar debe coincidir con el del repositorio: un cambio
+      # involuntario en las entidades rompería los datos guardados al actualizar la app.
+      - name: Check Room schema
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            echo "::error::El esquema de Room exportado no coincide con el del repositorio."
+            git status --porcelain app/schemas
+            git --no-pager diff app/schemas | head -n 300
+            for f in $(git ls-files --others --exclude-standard app/schemas); do
+              echo "NUEVO $f"
+              gzip -9c "$f" | base64 -w 1000
+              echo "FIN $f"
+            done
+            exit 1
+          fi
+
   publish:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -98,6 +114,22 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleRelease testDebugUnitTest
+
+      # El esquema que exporta Room al compilar debe coincidir con el del repositorio: un cambio
+      # involuntario en las entidades rompería los datos guardados al actualizar la app.
+      - name: Check Room schema
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            echo "::error::El esquema de Room exportado no coincide con el del repositorio."
+            git status --porcelain app/schemas
+            git --no-pager diff app/schemas | head -n 300
+            for f in $(git ls-files --others --exclude-standard app/schemas); do
+              echo "NUEVO $f"
+              gzip -9c "$f" | base64 -w 1000
+              echo "FIN $f"
+            done
+            exit 1
+          fi
 
       - name: Collect release APK
         run: |
