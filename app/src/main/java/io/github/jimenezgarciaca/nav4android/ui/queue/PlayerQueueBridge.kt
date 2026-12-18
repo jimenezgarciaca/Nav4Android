@@ -98,7 +98,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
                 // Se lee al cambiar la cola: el servicio lo guarda antes de colocar un origen nuevo.
                 val contextTitle = remember(rawQueueState) { Preferences.getQueueContextTitle() }
 
-                val liveDownloads by downloadRepository.liveDownload.observeAsState(emptyList())
+                val liveDownloads by downloadRepository.getLiveDownload().observeAsState(emptyList())
                 val downloadedIds = remember(liveDownloads) {
                     liveDownloads?.mapNotNull { it.id }?.toSet() ?: emptySet()
                 }
