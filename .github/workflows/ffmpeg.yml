@@ -9,7 +9,9 @@ name: FFmpeg
 # con la librería nueva hace falta otro push o lanzar Build a mano.
 #
 # La compilación (código de androidx/media y de FFmpeg) corre con permiso de solo lectura; solo
-# el trabajo commit, que no ejecuta nada de terceros, puede escribir en el repositorio.
+# el trabajo commit, que no ejecuta nada de terceros, puede escribir en el repositorio. La
+# librería pasa de un trabajo a otro como artefacto de un día: es la excepción a la norma de no
+# subir artefactos, para que la compilación de terceros no tenga permiso de escritura.
 
 on:
   push:
@@ -19,6 +21,9 @@ on:
       - 'bin/build.sh'
       - '.github/workflows/ffmpeg.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ffmpeg-${{ github.ref }}
@@ -89,7 +94,7 @@ jobs:
           name: lib-decoder-ffmpeg
           path: /build/output/lib-decoder-ffmpeg-release.aar
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
   commit:
     needs: ffmpeg

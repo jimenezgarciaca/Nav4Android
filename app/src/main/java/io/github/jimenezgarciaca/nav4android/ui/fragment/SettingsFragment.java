@@ -1,0 +1,94 @@
+package io.github.jimenezgarciaca.nav4android.ui.fragment;
+
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.res.Configuration;
+import android.media.audiofx.AudioEffect;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import io.github.jimenezgarciaca.nav4android.R;
+import io.github.jimenezgarciaca.nav4android.databinding.FragmentSettingsBinding;
+import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity;
+
+public class SettingsFragment extends Fragment {
+
+    private MainActivity activity;
+    private FragmentSettingsBinding bind;
+    private boolean isLandscape;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        activity = (MainActivity) getActivity();
+
+        int orientation = getResources().getConfiguration().orientation;
+        isLandscape = orientation == Configuration.ORIENTATION_LANDSCAPE;
+
+    }
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        bind = FragmentSettingsBinding.inflate(inflater,container,false);
+        View view = bind.getRoot();
+
+        initAppBar();
+
+        return view;
+
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view,
+                              @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // Add the PreferenceFragment only the first time
+        if (savedInstanceState == null) {
+            SettingsContainerFragment prefFragment = new SettingsContainerFragment();
+
+            // Use the child fragment manager so the PreferenceFragment is scoped to this fragment
+            getChildFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.settings_container, prefFragment)
+                    .setReorderingAllowed(true)   // optional but recommended
+                    .commit();
+        }
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        activity.setBottomNavigationBarVisibility(false);
+        activity.setBottomSheetVisibility(false);
+        activity.setNavigationDrawerLock(true);
+        activity.setSystemBarsVisibility(!isLandscape);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        activity.setBottomSheetVisibility(true);
+        // El cajón solo se usa en horizontal.
+        if (isLandscape) {
+            activity.setNavigationDrawerLock(false);
+        }
+    }
+
+    private void initAppBar() {
+        // Sin buscador: con tan pocos ajustes no hace falta.
+        bind.settingsToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+    }
+
+}

@@ -5,12 +5,13 @@ plugins {
 }
 
 android {
-    namespace = 'com.eddyizm.tempus'
+    namespace = 'io.github.jimenezgarciaca.nav4android'
     //noinspection GradleDependency
     compileSdk = 37
     buildToolsVersion = '36.1.0'
 
     defaultConfig {
+        applicationId = 'io.github.jimenezgarciaca.nav4android'
         minSdkVersion 24
         //noinspection OldTargetApi
         targetSdk = 37
@@ -19,7 +20,7 @@ android {
         // para que cada APK publicado se instale encima del anterior.
         def ciBuild = System.getenv("NAV4_BUILD_NUMBER")
         versionCode ciBuild ? ciBuild.toInteger() : 1
-        versionName ciBuild ? "0.1.0-build${ciBuild}" : '0.1.0'
+        versionName '0.2.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         javaCompileOptions {
@@ -50,15 +51,6 @@ android {
         includeInApk = false
         // Disables dependency metadata when building Android App Bundles (for Google Play)
         includeInBundle = false
-    }
-
-    flavorDimensions += "default"
-
-    productFlavors {
-        tempus {
-            dimension = "default"
-            applicationId = 'io.github.jimenezgarciaca.nav4android'
-        }
     }
 
     // Clave de firma del fork, solo para la release y solo si el entorno local define

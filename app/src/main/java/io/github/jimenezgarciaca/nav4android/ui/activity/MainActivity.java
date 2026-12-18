@@ -1,0 +1,735 @@
+package io.github.jimenezgarciaca.nav4android.ui.activity;
+
+import static io.github.jimenezgarciaca.nav4android.navigation.ManualEdgeToEdgeKt.setUpEdgeToEdge;
+
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.content.res.Configuration;
+import android.graphics.drawable.Icon;
+import android.net.ConnectivityManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Parcel;
+import android.util.Log;
+import android.view.View;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.navigation.NavController;
+import androidx.navigation.NavOptions;
+import androidx.navigation.ui.NavigationUI;
+import androidx.navigation.NavDestination;
+import androidx.navigation.fragment.NavHostFragment;
+
+import io.github.jimenezgarciaca.nav4android.App;
+import io.github.jimenezgarciaca.nav4android.R;
+import io.github.jimenezgarciaca.nav4android.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
+import io.github.jimenezgarciaca.nav4android.databinding.ActivityMainBinding;
+import io.github.jimenezgarciaca.nav4android.navigation.NavigationController;
+import io.github.jimenezgarciaca.nav4android.navigation.NavigationHelper;
+import io.github.jimenezgarciaca.nav4android.service.MediaManager;
+import io.github.jimenezgarciaca.nav4android.ui.activity.base.BaseActivity;
+import io.github.jimenezgarciaca.nav4android.navigation.BottomSheetController;
+import io.github.jimenezgarciaca.nav4android.navigation.BottomSheetHelper;
+import io.github.jimenezgarciaca.nav4android.ui.dialog.ServerUnreachableDialog;
+import io.github.jimenezgarciaca.nav4android.ui.fragment.PlayerBottomSheetFragment;
+import io.github.jimenezgarciaca.nav4android.ui.login.LoginActivity;
+import io.github.jimenezgarciaca.nav4android.util.AssetLinkNavigator;
+import io.github.jimenezgarciaca.nav4android.util.AssetLinkUtil;
+import io.github.jimenezgarciaca.nav4android.util.Constants;
+import io.github.jimenezgarciaca.nav4android.util.AlbumArtistBackfill;
+import io.github.jimenezgarciaca.nav4android.util.DownloadRepair;
+import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository;
+import io.github.jimenezgarciaca.nav4android.util.ConnectionUtil;
+import io.github.jimenezgarciaca.nav4android.util.Preferences;
+import io.github.jimenezgarciaca.nav4android.viewmodel.MainViewModel;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.common.util.concurrent.MoreExecutors;
+
+import java.util.Collections;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+
+@UnstableApi
+public class MainActivity extends BaseActivity {
+    private static final String TAG = "MainActivityLogs";
+
+    public ActivityMainBinding bind;
+    private MainViewModel mainViewModel;
+
+    public NavController navController;
+    private NavigationController navigationController;
+    private BottomSheetController bottomSheetController;
+    public BottomSheetBehavior bottomSheetBehavior;
+    private boolean isLandscape = false;
+    private AssetLinkNavigator assetLinkNavigator;
+    private AssetLinkUtil.AssetLink pendingAssetLink;
+
+    ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
+    private boolean pendingOpenNowPlaying = false;
+    private boolean pingInFlight = false;
+
+    // #688: Deep navigation accumulates fragment + back-stack state in the saved
+    // instance Bundle. When the activity is stopped (app sent to background) the
+    // platform persists it over a Binder transaction that throws
+    // TransactionTooLargeException once it passes the buffer limit (~1MB), crashing
+    // the app on background. Cap it: if the saved state is dangerously large, drop the
+    // restorable fragment state so backgrounding can never crash — worst case the app
+    // reopens at the start destination instead of dying.
+    private static final int MAX_SAVED_STATE_BYTES = 400 * 1024;
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeBundle(outState);
+            int size = parcel.dataSize();
+            if (size > MAX_SAVED_STATE_BYTES) {
+                Log.w(TAG, "Saved instance state is " + size + " bytes (limit "
+                        + MAX_SAVED_STATE_BYTES + "); clearing it to avoid TransactionTooLargeException on background (#688)");
+                outState.clear();
+            }
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        SplashScreen.installSplashScreen(this);
+
+        setUpEdgeToEdge(this);
+        fixUpEdgeToEdge();
+        super.onCreate(savedInstanceState);
+        // La última sección solo se recupera al abrir la app desde el lanzador. Tras un cambio de
+        // configuración la navegación ya la recupera sola, y una notificación, un enlace o una
+        // descarga externa llevan a su propio sitio. Un estado vaciado por el límite de tamaño
+        // (#688) cuenta como arranque nuevo: la navegación también se ha perdido.
+        Intent launch = getIntent();
+        boolean launcherStart = launch != null && Intent.ACTION_MAIN.equals(launch.getAction())
+                && launch.hasCategory(Intent.CATEGORY_LAUNCHER) && launch.getData() == null;
+        boolean hasRestoredState = savedInstanceState != null && !savedInstanceState.isEmpty();
+        restoredLastSection = hasRestoredState || !launcherStart;
+
+        bind = ActivityMainBinding.inflate(getLayoutInflater());
+        View view = bind.getRoot();
+        setContentView(view);
+
+        mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        assetLinkNavigator = new AssetLinkNavigator(this);
+
+        connectivityStatusBroadcastReceiver = new ConnectivityStatusBroadcastReceiver(this);
+        connectivityStatusReceiverManager(true);
+
+        isLandscape = (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
+
+        init();
+
+        DownloadRepair.repairIfNeeded(this);
+        AlbumArtistBackfill.backfillIfNeeded();
+
+        maybeSchedulePlaybackIntent(getIntent());
+        setupLoginActivity();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        pingServer();
+        initService();
+        consumePendingNowPlayingIntent();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        pingServer();
+        toggleNavigationDrawerLockOnOrientationChange();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        boolean wasOpen = isLocalNetworkRequestOpen();
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // On Android 17 a request the user denied for good is answered with no prompt, after onResume.
+        if (wasOpen && !isLocalNetworkRequestOpen() && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) pingServer();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        connectivityStatusReceiverManager(false);
+        if (isFinishing()) PlaylistRepository.resetKeptSync();
+        if (!isChangingConfigurations()) ConnectionUtil.expirePingDeferral();
+        bind = null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        maybeSchedulePlaybackIntent(intent);
+        consumePendingNowPlayingIntent();
+    }
+
+    public void init() {
+
+        initBottomSheet();
+        initNavigation();
+        initBackPressedDispatcher();
+
+        if (Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null)) {
+            goFromLogin();
+        } else {
+            goToLogin();
+        }
+
+        toggleNavigationDrawerLockOnOrientationChange();
+
+    }
+
+    private void initNavigation() {
+        // We link the nav_graph.xml with our navigationController
+        NavHostFragment navHostFragment = (NavHostFragment) this
+                .getSupportFragmentManager()
+                .findFragmentById(R.id.nav_host_fragment);
+        navController = Objects.requireNonNull(navHostFragment).getNavController();
+        /*
+        navController is currently global since some legacy code still invokes it directly
+        the MainActivity methods that use it must be converted to NavigationHelper methods
+        */
+
+        // Helper
+        NavigationHelper navigationHelper =
+                new NavigationHelper(
+                        findViewById(R.id.bottom_navigation),
+                        findViewById(R.id.bottom_navigation_frame),
+                        findViewById(R.id.drawer_layout),
+                        findViewById(R.id.nav_view),
+                        navHostFragment,
+                        navController
+                );
+
+        // Controller
+        navigationController = new NavigationController(navigationHelper);
+        navigationController.syncWithBottomSheetBehavior(bottomSheetBehavior, navController);
+
+        initSectionMemory();
+    }
+
+    // Secciones de la barra inferior. Volver a pulsar la actual lleva a su raíz; la app abre en la
+    // última sección visitada (salvo Buscar, que abriría el teclado al arrancar).
+    private boolean restoredLastSection = false;
+
+    private void initSectionMemory() {
+        bind.bottomNavigation.setOnItemReselectedListener(item -> {
+            int id = item.getItemId();
+            NavDestination current = navController.getCurrentDestination();
+            if (current == null || current.getId() == id) return;
+            // Si la raíz de la sección no está en la pila (se llegó por otro camino), se navega
+            // a ella como con una pulsación normal en vez de ignorar el toque.
+            if (!navController.popBackStack(id, false)) {
+                NavigationUI.onNavDestinationSelected(item, navController);
+            }
+        });
+
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            int id = destination.getId();
+
+            // El grafo arranca en la pantalla de carga, que se saca de la pila al entrar. Sin
+            // esto, la barra inferior hace popUpTo a un destino que no está en la pila: no
+            // guarda el estado de cada sección y la pila crece con cada cambio de pestaña.
+            if (id != R.id.landingFragment && id != R.id.loginFragment
+                    && controller.getGraph().getStartDestinationId() != R.id.homeFragment) {
+                controller.getGraph().setStartDestination(R.id.homeFragment);
+            }
+
+            if (id == R.id.homeFragment && !restoredLastSection) {
+                restoredLastSection = true;
+                // Se lee antes de guardar: si no, se sobrescribe con "home" y nunca se recupera.
+                int target = sectionId(Preferences.getLastSection());
+                if (target != R.id.homeFragment) {
+                    bind.bottomNavigation.post(() -> {
+                        if (bind != null) bind.bottomNavigation.setSelectedItemId(target);
+                    });
+                    return;
+                }
+            }
+
+            String section = sectionKey(id);
+            if (section != null) Preferences.setLastSection(section);
+        });
+    }
+
+    @Nullable
+    private static String sectionKey(int destinationId) {
+        if (destinationId == R.id.homeFragment) return "home";
+        if (destinationId == R.id.searchFragment) return "search";
+        if (destinationId == R.id.libraryFragment) return "library";
+        if (destinationId == R.id.radioFragment) return "radio";
+        return null;
+    }
+
+    private static int sectionId(@Nullable String key) {
+        if ("library".equals(key)) return R.id.libraryFragment;
+        if ("radio".equals(key)) return R.id.radioFragment;
+        return R.id.homeFragment;
+    }
+
+    public NavigationController getNavigationController() {
+        return navigationController;
+    }
+
+    private void initBottomSheet() {
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        View bottomSheetView = findViewById(R.id.player_bottom_sheet);
+        bottomSheetBehavior = BottomSheetBehavior.from(bottomSheetView);
+        /*
+        bottomSheetBehavior is currently global since some legacy code still invokes it directly
+        the MainActivity methods that use it must be converted to BottomSheetHelper methods
+        */
+
+        // Helper
+        BottomSheetHelper bottomSheetHelper =
+                new BottomSheetHelper(
+                        bottomSheetBehavior,
+                        bottomSheetView,
+                        fragmentManager
+                );
+
+        // Controller
+        bottomSheetController = new BottomSheetController(bottomSheetHelper);
+        bottomSheetController.addCallback(bottomSheetCallback);
+        bottomSheetController.replaceFragment(R.id.player_bottom_sheet);
+        bottomSheetController.checkAfterStateChanged(mainViewModel);
+    }
+
+    public void initBackPressedDispatcher() {
+        OnBackPressedCallback callback = new OnBackPressedCallback(bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
+            @Override
+            public void handleOnBackPressed() {
+                collapseBottomSheetDelayed();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, callback);
+        bottomSheetBehavior.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
+            @Override
+            public void onStateChanged(@NonNull View bottomSheet, int newState) {
+                callback.setEnabled(newState == BottomSheetBehavior.STATE_EXPANDED);
+            }
+            @Override
+            public void onSlide(@NonNull View bottomSheet, float slideOffset) { }
+        });
+    }
+
+    public void setBottomSheetInPeek(Boolean isVisible) {
+        bottomSheetController.setStateInPeek(isVisible);
+    }
+
+    public void setBottomSheetVisibility(boolean visibility) {
+        bottomSheetController.setVisibility(visibility);
+    }
+
+    @Nullable
+    public View getSnackbarAnchor() {
+        int state = bottomSheetBehavior.getState();
+        if (bind.playerBottomSheet.getVisibility() == View.VISIBLE && state == BottomSheetBehavior.STATE_COLLAPSED) {
+            return bind.playerBottomSheet;
+        }
+        if (state != BottomSheetBehavior.STATE_EXPANDED && !isLandscape && bind.bottomNavigation.getVisibility() == View.VISIBLE) {
+            return bind.bottomNavigation;
+        }
+        return null;
+    }
+
+    public void collapseBottomSheetDelayed() {
+        bottomSheetController.collapseDelayed();
+    }
+
+    public void expandBottomSheet() {
+        if (isFinishing() || isDestroyed()) return;
+        if (bottomSheetController != null) {
+            bottomSheetController.expand();
+        }
+    }
+
+    public boolean isBottomSheetExpanded() {
+        return bottomSheetController != null && bottomSheetController.isExpanded();
+    }
+
+    public void setBottomSheetDraggableState(Boolean isDraggable) {
+        bottomSheetController.setDraggable(isDraggable);
+    }
+
+    private final BottomSheetBehavior.BottomSheetCallback bottomSheetCallback =
+            new BottomSheetBehavior.BottomSheetCallback() {
+                int navigationHeight;
+
+                @Override
+                public void onStateChanged(@NonNull View view, int state) {
+                    PlayerBottomSheetFragment playerBottomSheetFragment = (PlayerBottomSheetFragment) getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
+
+                    switch (state) {
+                        case BottomSheetBehavior.STATE_HIDDEN:
+                            resetMusicSession(); // I can't put the callback inside BottomSheetHelper because of this line
+                            break;
+                        case BottomSheetBehavior.STATE_COLLAPSED:
+                            animateBottomSheet(0.0f);
+                            if (!isLandscape) {
+                                animateBottomNavigation(0.0f, navigationHeight);
+                            }
+                            if (playerBottomSheetFragment != null)
+                                playerBottomSheetFragment.goBackToFirstPage();
+                            break;
+                        case BottomSheetBehavior.STATE_EXPANDED:
+                            animateBottomSheet(1.0f);
+                            if (!isLandscape) {
+                                animateBottomNavigation(1.0f, navigationHeight);
+                            }
+                            break;
+                        case BottomSheetBehavior.STATE_SETTLING:
+                        case BottomSheetBehavior.STATE_DRAGGING:
+                        case BottomSheetBehavior.STATE_HALF_EXPANDED:
+                            break;
+                    }
+                }
+
+                @Override
+                public void onSlide(@NonNull View view, float slideOffset) {
+                    animateBottomSheet(slideOffset);
+                    if (!isLandscape) {
+                         animateBottomNavigation(slideOffset, navigationHeight);
+                    }
+                }
+            };
+
+    private void animateBottomSheet(float slideOffset) {
+        bottomSheetController.animate(slideOffset);
+    }
+
+    private void animateBottomNavigation(float slideOffset, int navigationHeight) {
+        if (slideOffset < 0) return;
+
+        if (navigationHeight == 0) {
+            navigationHeight = bind.bottomNavigation.getHeight();
+        }
+
+        float slideY = navigationHeight - navigationHeight * (1 - slideOffset);
+
+        bind.bottomNavigation.setTranslationY(slideY);
+    }
+
+    public void setBottomNavigationBarVisibility(boolean visibility) {
+        navigationController.setNavbarVisibility(visibility);
+    }
+
+    public void toggleBottomNavigationBarVisibilityOnOrientationChange() {
+        float displayDensity = getResources().getDisplayMetrics().density;
+        if (!isLandscape) {
+            // Show app navbar + show system bars
+            bottomSheetController.setPeekHeight(136, displayDensity);
+            navigationController.setNavbarVisibility(true);
+            navigationController.setSystemBarsVisibility(this, true);
+        } else {
+            // Hide app navbar + hide system bars
+            bottomSheetController.setPeekHeight(56, displayDensity);
+            navigationController.setNavbarVisibility(false);
+            navigationController.setSystemBarsVisibility(this, false);
+        }
+    }
+
+    public void setNavigationDrawerLock(boolean locked) {
+        navigationController.setDrawerLock(locked);
+    }
+
+    public void toggleNavigationDrawerLockOnOrientationChange() {
+        navigationController.toggleDrawerLockOnOrientation(this);
+    }
+
+    public void setSystemBarsVisibility(boolean visibility) {
+        navigationController.setSystemBarsVisibility(this, visibility);
+    }
+
+    /*
+    There are only 4 init functions that must exist up to here
+    1. init()
+    2. initNavigation()
+    3. initBottomSheet()
+    4. bottomSheetCallback = new BottomSheetBehavior.BottomSheetCallback() { ... }
+     */
+
+    private void initService() {
+        MediaManager.check(getMediaBrowserListenableFuture());
+
+        getMediaBrowserListenableFuture().addListener(() -> {
+            try {
+                getMediaBrowserListenableFuture().get().addListener(new Player.Listener() {
+                    @Override
+                    public void onIsPlayingChanged(boolean isPlaying) {
+                        if (isPlaying && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_HIDDEN) {
+                            setBottomSheetInPeek(true);
+                        }
+                    }
+                });
+                // If a session is already active on (re)connect — e.g. radio still playing after
+                // the app was swiped away — peek the bar. Radio isn't persisted to the queue DB,
+                // so the queue-count check (isQueueLoaded) misses it on reopen. onIsPlayingChanged
+                // also won't fire here since playback didn't change state.
+                if (getMediaBrowserListenableFuture().get().getCurrentMediaItem() != null
+                        && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_HIDDEN) {
+                    setBottomSheetInPeek(true);
+                }
+            } catch (ExecutionException | InterruptedException e) {
+                e.printStackTrace();
+            }
+        }, MoreExecutors.directExecutor());
+    }
+
+    private void goToLogin() {
+        bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+        setBottomNavigationBarVisibility(false);
+        setBottomSheetVisibility(false);
+
+        NavController nc = navigationController.getNavController();
+        NavDestination current = nc.getCurrentDestination();
+        if (current != null && current.getId() == R.id.loginFragment) return;
+
+        // Se puede llegar desde cualquier pantalla (Biblioteca, Buscar, Radio, detalles...): se vacía
+        // todo el grafo para no dejar al usuario sin login ni pantallas de la sesión cerrada detrás.
+        NavOptions options = new NavOptions.Builder()
+                .setPopUpTo(nc.getGraph().getId(), true)
+                .build();
+        nc.navigate(R.id.loginFragment, null, options);
+    }
+
+    private void goToHome() {
+        setBottomNavigationBarVisibility(true);
+
+        NavController nc = navigationController.getNavController();
+        int id = nc.getCurrentDestination().getId();
+
+        if (id == R.id.landingFragment) {
+            nc.navigate(R.id.action_landingFragment_to_homeFragment);
+        } else if (id == R.id.loginFragment) {
+            nc.navigate(R.id.action_loginFragment_to_homeFragment);
+        }
+    }
+
+    public void goFromLogin() {
+        getOpenSubsonicExtensions();
+        setBottomSheetInPeek(mainViewModel.isQueueLoaded());
+        new PlaylistRepository().syncKeptPlaylists(getApplicationContext());
+        goToHome();
+        consumePendingAssetLink();
+        consumePendingNowPlayingIntent();
+    }
+
+    public void openAssetLink(@NonNull AssetLinkUtil.AssetLink assetLink) {
+        openAssetLink(assetLink, true);
+    }
+
+    public void openAssetLink(@NonNull AssetLinkUtil.AssetLink assetLink, boolean collapsePlayer) {
+        if (!isUserAuthenticated()) {
+            pendingAssetLink = assetLink;
+            return;
+        }
+        if (collapsePlayer) {
+            setBottomSheetInPeek(true);
+        }
+        if (assetLinkNavigator != null) {
+            assetLinkNavigator.open(assetLink);
+        }
+    }
+
+    public void quit() {
+        resetUserSession();
+        resetMusicSession();
+        resetViewModel();
+        goToLogin();
+    }
+
+    private void resetUserSession() {
+        // Credenciales, servidor, OpenSubsonic, cachés de la cuenta y cliente Subsonic.
+        App.signOut();
+
+        // Ajustes que dependen de la cuenta.
+        Preferences.setPlaybackSpeed(1.0f);
+        Preferences.setSkipSilenceMode(false);
+        Preferences.setDataSavingMode(false);
+        Preferences.setStarredSyncEnabled(false);
+        Preferences.setStarredAlbumsSyncEnabled(false);
+    }
+
+    private void resetMusicSession() {
+        MediaManager.reset(getMediaBrowserListenableFuture());
+    }
+
+    private void resetViewModel() {
+        this.getViewModelStore().clear();
+    }
+
+    // CONNECTION
+    private void connectivityStatusReceiverManager(boolean isActive) {
+        if (isActive) {
+            IntentFilter filter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
+            registerReceiver(connectivityStatusBroadcastReceiver, filter);
+        } else {
+            unregisterReceiver(connectivityStatusBroadcastReceiver);
+        }
+    }
+
+    private void pingServer() {
+        if (Preferences.getToken() == null && Preferences.getPassword() == null) return;
+        if (isLocalNetworkRequestOpen()) {
+            ConnectionUtil.deferPing();
+            return;
+        }
+        // onStart y onResume llegan seguidos: con un ping en curso no se lanza otro, que antes
+        // apilaba dos diálogos.
+        if (pingInFlight) return;
+        pingInFlight = true;
+
+        ConnectionUtil.markPingIssued();
+        ConnectionUtil.endPingDeferral();
+
+        mainViewModel.ping().observe(this, subsonicResponse -> {
+            pingInFlight = false;
+            ConnectionUtil.markPingAnswered();
+            if (subsonicResponse == null) {
+                showServerUnreachableDialog();
+            } else {
+                Preferences.setOpenSubsonic(Boolean.TRUE.equals(subsonicResponse.getOpenSubsonic()));
+            }
+        });
+    }
+
+    private void showServerUnreachableDialog() {
+        if (!Preferences.showServerUnreachableDialog()) return;
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        if (fragmentManager.isStateSaved()
+                || fragmentManager.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return;
+        new ServerUnreachableDialog().show(fragmentManager, ServerUnreachableDialog.TAG);
+    }
+
+    private void getOpenSubsonicExtensions() {
+        if (Preferences.getToken() != null || Preferences.getPassword() != null) {
+            mainViewModel.getOpenSubsonicExtensions().observe(this, openSubsonicExtensions -> {
+                if (openSubsonicExtensions != null) {
+                    Preferences.setOpenSubsonicExtensions(openSubsonicExtensions);
+                    // Solo un servidor OpenSubsonic las da. Al iniciar sesión no hay ping hasta el
+                    // próximo onStart y, sin esto, las extensiones no se usarían hasta entonces.
+                    Preferences.setOpenSubsonic(true);
+                }
+            });
+        }
+    }
+
+    private void maybeSchedulePlaybackIntent(Intent intent) {
+        if (intent == null) return;
+        if (Constants.ACTION_OPEN_NOW_PLAYING.equals(intent.getAction())) {
+            pendingOpenNowPlaying = true;
+            intent.setAction(null);
+        }
+        // Fase 7: ni enlaces tempo:// ni EXTRA_DOWNLOAD_URI desde fuera. La actividad está exportada
+        // (es la del lanzador) y con ellos cualquier app la abría en una página o le hacía
+        // reproducir la dirección que quisiera. Nada de la app los enviaba ya.
+    }
+
+    private void consumePendingNowPlayingIntent() {
+        if (!pendingOpenNowPlaying) return;
+        if (!isUserAuthenticated()) return;
+        pendingOpenNowPlaying = false;
+        if (navController != null && navController.getCurrentDestination() != null
+                && navController.getCurrentDestination().getId() == R.id.settingsFragment) {
+            navController.popBackStack(R.id.settingsFragment, true);
+        }
+        expandNowPlaying();
+    }
+
+    private void expandNowPlaying() {
+        View bottomSheetView = findViewById(R.id.player_bottom_sheet);
+        if (bottomSheetView != null && !bottomSheetView.isLaidOut()) {
+            // On cold start, wait for CoordinatorLayout to complete its initial layout pass
+            bottomSheetView.post(this::expandBottomSheet);
+        } else {
+            expandBottomSheet();
+        }
+    }
+
+    private boolean isUserAuthenticated() {
+        return Preferences.getPassword() != null
+                || (Preferences.getToken() != null && Preferences.getSalt() != null);
+    }
+
+    private void consumePendingAssetLink() {
+        if (pendingAssetLink == null || assetLinkNavigator == null) {
+            return;
+        }
+        assetLinkNavigator.open(pendingAssetLink);
+        pendingAssetLink = null;
+    }
+
+    private void fixUpEdgeToEdge() {
+        View rootView = findViewById(android.R.id.content);
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets displayCutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+
+            int topPadding = Math.max(systemBars.top, displayCutout.top);
+
+            rootView.setPadding(
+                    systemBars.left,
+                    topPadding,
+                    systemBars.right,
+                    0
+            );
+
+            return new WindowInsetsCompat.Builder(insets)
+                    .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(systemBars.left, 0, systemBars.right, systemBars.bottom))
+                    .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.NONE)
+                    .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(displayCutout.left, 0, displayCutout.right, displayCutout.bottom))
+                    .build();
+        });
+    }
+
+    private void setupLoginActivity() {
+        String triggerArg = getIntent().getStringExtra("LOGIN_ACTIVITY_INTENT");
+        if ("open_legacy_login_fragment".equals(triggerArg)) {
+            goToLogin();
+        }
+
+        new Thread(() -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
+
+                Intent intent = new Intent(this, LoginActivity.class);
+                intent.setAction(Intent.ACTION_VIEW);
+
+                ShortcutInfo shortcut = new ShortcutInfo.Builder(this, "login_activity_shortcut")
+                        .setShortLabel(getString(R.string.la_shortcut_label))
+                        .setLongLabel(getString(R.string.la_shortcut_label))
+                        .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                        .setIntents(new Intent[]{intent})
+                        .build();
+
+                if (shortcutManager != null) {
+                    shortcutManager.setDynamicShortcuts(Collections.singletonList(shortcut));
+                }
+            }
+        }).start();
+    }
+}
