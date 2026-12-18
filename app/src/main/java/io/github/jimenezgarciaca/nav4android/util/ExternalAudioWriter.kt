@@ -92,7 +92,7 @@ object ExternalAudioWriter {
         recordDownload(child, file.uri, playlistId, playlistName)
         ExternalAudioReader.refreshCacheAsync()
         // Already exists — count as a quiet skip so progress resolves correctly
-        DownloadProgressState.getInstance().onSkipped(context)
+        DownloadProgressState.onSkipped(context)
     }
 
     @JvmStatic
@@ -109,7 +109,7 @@ object ExternalAudioWriter {
 
         // Register with the progress tracker BEFORE submitting to the executor so the
         // total count is accurate even when many tracks are enqueued in rapid succession.
-        DownloadProgressState.getInstance().onEnqueue(appContext)
+        DownloadProgressState.onEnqueue(appContext)
 
         PENDING.add(child.id)
         EXECUTOR.execute {
@@ -129,7 +129,7 @@ object ExternalAudioWriter {
         playlistId: String?,
         playlistName: String?,
     ) {
-        val progress = DownloadProgressState.getInstance()
+        val progress = DownloadProgressState
         progress.setCurrentTrackTitle(child.title ?: fallbackName)
 
         val uriString = Preferences.getDownloadDirectoryUri()

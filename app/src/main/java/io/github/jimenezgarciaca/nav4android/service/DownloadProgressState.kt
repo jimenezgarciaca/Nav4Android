@@ -35,9 +35,6 @@ object DownloadProgressState {
     @Volatile
     private var currentTrackTitle: String? = null
 
-    @JvmStatic
-    fun getInstance(): DownloadProgressState = this
-
     /** Una vez por canción al encolarla, para que el "X de N" sea correcto. */
     fun onEnqueue(context: Context) = synchronized(lock) {
         enqueuedCount++
