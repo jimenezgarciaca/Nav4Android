@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — Servicio y repositorios en Kotlin (R2)
+
+* Repositorios, servicio de reproducción (MediaManager), servicio y gestor de descargas, aviso de progreso, proveedor de carátulas, módulo de Glide, cliente de Radio Browser y receptor de conectividad en Kotlin.
+* Glide con KSP en lugar de kapt/annotationProcessor.
+* Pruebas de las comprobaciones de seguridad del proveedor de carátulas (identificadores firmados, rutas dentro de la carpeta, esquemas permitidos).
+* Correcciones: la mezcla aleatoria de un artista incluye el álbum que completa la cifra (antes podía salir vacía); cargar todas las canciones de un artista ya no deja un observador permanente por álbum; la búsqueda reutiliza un único hilo en vez de crear uno por búsqueda.
+
 ## 0.3.0 — Datos y protocolo en Kotlin (R1)
 
 * Base de datos, DAO y modelos en Kotlin. Room con KSP; el esquema exportado (versión 26) es idéntico al anterior y el CI falla si cambia.

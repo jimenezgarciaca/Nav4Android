@@ -21,7 +21,7 @@ android {
         // para que cada APK publicado se instale encima del anterior.
         def ciBuild = System.getenv("NAV4_BUILD_NUMBER")
         versionCode ciBuild ? ciBuild.toInteger() : 1
-        versionName '0.3.0'
+        versionName '0.4.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
     }
