@@ -110,7 +110,7 @@ object RetrofitClient {
     private fun getHttpLoggingInterceptor(): HttpLoggingInterceptor {
         val loggingInterceptor = HttpLoggingInterceptor(object : HttpLoggingInterceptor.Logger {
             override fun log(message: String) {
-                Log.d(TAG, StringUtil.redactCredentials(message))
+                Log.d(TAG, StringUtil.redactCredentials(message) ?: "")
             }
         })
         if (BuildConfig.DEBUG) {

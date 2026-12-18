@@ -59,7 +59,7 @@ open class Playlist(
     ) : this(id, name, duration, coverArtId) {
         this.comment = comment
         this.owner = owner
-        this.isUniversal = isUniversal
+        this.universal = isUniversal
         this.songCount = songCount
         this.created = created
         this.changed = changed
