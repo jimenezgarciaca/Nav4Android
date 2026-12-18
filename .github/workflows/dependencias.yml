@@ -44,7 +44,7 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --write-verification-metadata sha256 \
-            assembleDebug assembleRelease testDebugUnitTest lintDebug
+            assembleDebug assembleRelease testDebugUnitTest lintDebug -PlintCompleto
           echo "INICIO"
           gzip -9c gradle/verification-metadata.xml | base64 -w0
           echo
