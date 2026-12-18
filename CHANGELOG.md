@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — Datos y protocolo en Kotlin (R1)
+
+* Base de datos, DAO y modelos en Kotlin. Room con KSP; el esquema exportado (versión 26) es idéntico al anterior y el CI falla si cambia.
+* Cliente Subsonic (servicios de Retrofit, clientes, autenticación y utilidades) en Kotlin.
+* Interfaces de retrollamada en Kotlin.
+* Utilidades de datos, descargas, mapeo, red, ganancia de reproducción y temporizador de apagado en Kotlin. Quedan en Java las cuatro utilidades de interfaz y los ayudantes de RecyclerView, que se rehacen en R3 y R4.
+* Kotlin 2.4.21 y KSP 2.3.13.
+* La propiedad isUniversal de Playlist pasa a llamarse universal, con la misma columna.
+
 ## 0.2.0 — Limpieza (R0)
 
 * Fuera el código de Android Auto que quedó sin uso: mezclas antiguas (Mix rápido, Mi mix, Mix de descubrimiento), sus constantes, iconos y textos.
