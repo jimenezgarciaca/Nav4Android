@@ -1,6 +1,7 @@
 name: Dependencias
 
-# Solo a mano. Genera gradle/verification-metadata.xml con las sumas SHA-256 de todo lo que
+# A mano, o al cambiar este fichero en una rama (workflow_dispatch solo existe para los
+# workflows que ya están en main). Genera gradle/verification-metadata.xml con las sumas SHA-256 de todo lo que
 # resuelve la compilación (debug, release, pruebas y lint) y lo escribe comprimido en el registro,
 # entre las marcas INICIO y FIN, para copiarlo al repositorio. También muestra la suma oficial de
 # la distribución de Gradle del wrapper (distributionSha256Sum).
@@ -9,6 +10,9 @@ name: Dependencias
 # públicas.
 
 on:
+  push:
+    branches-ignore: [main]
+    paths: ['.github/workflows/dependencias.yml']
   workflow_dispatch:
 
 permissions:
