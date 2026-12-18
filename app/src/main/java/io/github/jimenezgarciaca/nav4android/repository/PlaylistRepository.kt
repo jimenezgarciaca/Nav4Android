@@ -27,11 +27,12 @@ import retrofit2.Response
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class PlaylistRepository {
-    private val pinnedPlaylistDao = AppDatabase.getInstance().pinnedPlaylistDao()
-    private val playlistDao = AppDatabase.getInstance().playlistDao()
-    private val playlistSongDao = AppDatabase.getInstance().playlistSongDao()
-    private val syncedPlaylistDao = AppDatabase.getInstance().syncedPlaylistDao()
+// Abierta para que las pruebas sustituyan la lectura de canciones.
+open class PlaylistRepository {
+    private val pinnedPlaylistDao by lazy { AppDatabase.getInstance().pinnedPlaylistDao() }
+    private val playlistDao by lazy { AppDatabase.getInstance().playlistDao() }
+    private val playlistSongDao by lazy { AppDatabase.getInstance().playlistSongDao() }
+    private val syncedPlaylistDao by lazy { AppDatabase.getInstance().syncedPlaylistDao() }
     private val playlistClient get() = App.getSubsonicClientInstance(false).playlistClient
 
     fun getPlaylistUpdateTrigger(): LiveData<Boolean> = playlistUpdateTrigger
@@ -106,7 +107,7 @@ class PlaylistRepository {
     fun getSortedPlaylistsPreview(sortOrder: String?, limit: Int): LiveData<List<Playlist>> =
         playlistDao.getSortedPlaylistsPreview(sortOrder, limit)
 
-    fun getPlaylistSongs(id: String?): MutableLiveData<List<Child>?> = getPlaylistSongs(id, true)
+    open fun getPlaylistSongs(id: String?): MutableLiveData<List<Child>?> = getPlaylistSongs(id, true)
 
     /**
      * @param allowCache whether a locally cached copy may stand in when the server cannot be
