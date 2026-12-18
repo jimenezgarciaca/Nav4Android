@@ -33,6 +33,11 @@ android {
         }
     }
 
+    // Solo inglés y español, también en los textos que traen las bibliotecas.
+    androidResources {
+        localeFilters += ['en', 'es']
+    }
+
     testOptions {
         unitTests.returnDefaultValues = true
     }

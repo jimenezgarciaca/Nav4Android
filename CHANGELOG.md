@@ -3,7 +3,7 @@
 ## 0.2.0 — Limpieza (R0)
 
 * Fuera el código de Android Auto que quedó sin uso: mezclas antiguas (Mix rápido, Mi mix, Mix de descubrimiento), sus constantes, iconos y textos.
-* Solo español e inglés.
+* Solo español e inglés, también en los textos de las bibliotecas.
 * Sin sabores de compilación: el código del sabor `tempus` pasa a `main`.
 * Paquetes y `namespace` pasan a `io.github.jimenezgarciaca.nav4android`. El `applicationId` no cambia.
 * Fuera ficheros heredados de Tempus que no son código (metadatos de tienda, capturas, guías, configuración del IDE).
