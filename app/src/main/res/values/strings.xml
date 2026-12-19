@@ -126,8 +126,8 @@
     <string name="generic_list_page_count_unknown">(+%1$d)</string>
     <string name="genre_catalogue_title">Genre Catalogue</string>
     <string name="genre_catalogue_title_expanded">Browse Genres</string>
-    <string name="home_subtitle_new_internet_radio_station">Add a new radio</string>
-    <string name="home_title_internet_radio_station">Internet radio stations</string>
+    <string name="home_subtitle_new_internet_radio_station">Add a station</string>
+    <string name="home_title_internet_radio_station">Stations</string>
     <string name="home_title_most_played">Most played</string>
     <string name="home_title_recently_added">Recently added</string>
     <string name="label_dot_separator" translatable="false">•</string>
@@ -200,7 +200,7 @@
     <string name="player_queue_section_context">Next from: %1$s</string>
     <string name="player_queue_section_context_generic">Next up</string>
     <string name="player_queue_resume_songs">Back to queue</string>
-    <string name="player_queue_radio_playing">A radio station is playing. Your song queue is kept below.</string>
+    <string name="player_queue_radio_playing">A station is playing. Your song queue is kept below.</string>
     <string name="player_queue_shuffle_upcoming">Shuffle upcoming</string>
     <string name="player_queue_download_all">Download all</string>
     <string name="player_queue_empty">Queue is empty</string>
@@ -263,18 +263,18 @@
     <string name="playlist_page_play_button">Play</string>
     <string name="playlist_page_shuffle_button">Shuffle</string>
     <string name="playlist_song_count">Playlist  •  %1$d songs</string>
-    <string name="radio_editor_dialog_hint_homepage_url">Radio Homepage URL</string>
-    <string name="radio_editor_dialog_hint_name">Radio Name</string>
-    <string name="radio_editor_dialog_hint_stream_url">Radio Stream URL</string>
+    <string name="radio_editor_dialog_hint_homepage_url">Station website</string>
+    <string name="radio_editor_dialog_hint_name">Station name</string>
+    <string name="radio_editor_dialog_hint_stream_url">Station stream URL</string>
     <string name="radio_editor_dialog_negative_button">Cancel</string>
     <string name="radio_editor_dialog_neutral_button">Delete</string>
     <string name="radio_editor_dialog_positive_button">Save</string>
-    <string name="radio_editor_dialog_added">Radio station added</string>
-    <string name="radio_editor_dialog_updated">Radio station updated</string>
-    <string name="radio_editor_dialog_title">Internet Radio Station</string>
-    <string name="radio_station_info_empty_subtitle">Once you add a radio station, you\'ll find it here</string>
-    <string name="radio_station_info_empty_title">No stations found!</string>
-    <string name="radio_dialog_not_supported_snackbar">Internet radio management are not supported by this server.</string>
+    <string name="radio_editor_dialog_added">Station added</string>
+    <string name="radio_editor_dialog_updated">Station updated</string>
+    <string name="radio_editor_dialog_title">Station</string>
+    <string name="radio_station_info_empty_subtitle">Once you add a station, you\'ll find it here</string>
+    <string name="radio_station_info_empty_title">No stations</string>
+    <string name="radio_dialog_not_supported_snackbar">This server does not support managing stations.</string>
     <string name="radio_editor_source_label">Save to</string>
     <string name="radio_editor_source_server">Server</string>
     <string name="radio_editor_source_local">Local</string>
@@ -286,7 +286,7 @@
     <string name="radio_search_no_results">No stations found</string>
     <string name="radio_search_empty_query">Enter a station name</string>
     <string name="radio_search_error">Search failed: %s</string>
-    <string name="radio_editor_search_directory">Search directory</string>
+    <string name="radio_editor_search_directory">Search stations</string>
     <string name="radio_search_country_hint">Country</string>
     <string name="radio_search_use">Use</string>
     <string name="rating_dialog_negative_button">Cancel</string>
@@ -496,7 +496,7 @@
     <string name="player_stop">Stop</string>
     <string name="player_seek_forward">Forward 10 seconds</string>
     <string name="player_previous">Previous</string>
-    <string name="menu_radio_label">Radio</string>
+    <string name="menu_radio_label">Stations</string>
     <string name="library_title_favorites">Favorites</string>
     <string name="library_title_random">Shuffle</string>
     <string name="library_your_playlists">Your playlists</string>
