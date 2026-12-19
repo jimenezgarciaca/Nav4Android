@@ -296,23 +296,16 @@
     <string name="artist_page_title_soundtrack_section">Bandas sonoras</string>
     <string name="toolbar_navigation_drawer_open">Menú de navegación abierto</string>
     <string name="sleep_timer_dialog_title">Temporizador de apagado</string>
-    <string name="sleep_timer_dialog_active_message">Temporizador activo — Queda %1$s</string>
+    <string name="sleep_timer_dialog_active_message">Temporizador: queda %1$s</string>
     <string name="sleep_timer_dialog_cancel_timer">Cancelar temporizador</string>
     <string name="sleep_timer_dialog_close">Cerrar</string>
-    <string name="sleep_timer_custom_hint">Introduce la cantidad de minutos</string>
-    <string name="sleep_timer_custom_set">Establecer</string>
     <string name="sleep_timer_dialog_end_of_track_active">Parar después de esta canción</string>
     <string name="sleep_timer_end_of_track_label">Fin de pista</string>
     <string-array name="sleep_timer_duration_labels">
-        <item>5 minutos</item>
-        <item>10 minutos</item>
         <item>15 minutos</item>
-        <item>20 minutos</item>
         <item>30 minutos</item>
-        <item>45 minutos</item>
         <item>60 minutos</item>
-        <item>@string/sleep_timer_end_of_track_label</item>
-        <item>Personalizado\u2026</item>
+        <item>Hasta acabar la canción</item>
     </string-array>
     <string name="playlist_added_to_queue">Lista de reproducción añadida a la cola</string>
     <string name="menu_go_to_playlist_button">Reproducir</string>

@@ -6,6 +6,7 @@
 * Glide con KSP en lugar de kapt/annotationProcessor.
 * Pruebas de las comprobaciones de seguridad del proveedor de carátulas (identificadores firmados, rutas dentro de la carpeta, esquemas permitidos).
 * Correcciones: la mezcla aleatoria de un artista incluye el álbum que completa la cifra (antes podía salir vacía); cargar todas las canciones de un artista ya no deja un observador permanente por álbum; la búsqueda reutiliza un único hilo en vez de crear uno por búsqueda.
+* Temporizador de apagado: 15, 30 o 60 minutos, o hasta acabar la canción. Las opciones se ven también con un temporizador en marcha (antes solo quedaba «Cancelar»).
 
 ## 0.3.0 — Datos y protocolo en Kotlin (R1)
 
