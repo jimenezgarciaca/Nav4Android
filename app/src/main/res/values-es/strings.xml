@@ -479,7 +479,7 @@
     <string name="menu_radio_label">Emisoras</string>
     <string name="library_title_favorites">Favoritos</string>
     <string name="library_title_random">Aleatorio</string>
-    <string name="library_your_playlists">Tus playlists</string>
+    <string name="library_your_playlists">Tus listas</string>
     <string name="favorites_play">Reproducir</string>
     <string name="favorites_shuffle">Aleatorio</string>
     <string name="favorites_songs">Canciones</string>
@@ -542,4 +542,5 @@
     <string name="aa_favorites_group">★ Favoritos</string>
     <string name="aa_queue_title">Cola</string>
     <string name="content_description_play_item">Reproducir %1$s</string>
+    <string name="content_description_options_item">Opciones de %1$s</string>
 </resources>

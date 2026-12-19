@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Biblioteca: lista de secciones seguida de las playlists. -->
+<!-- Biblioteca: la barra común y, debajo, la pantalla en Compose (LibraryScreen). -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -12,53 +11,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipe_library_to_refresh"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/library_compose_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-        <androidx.core.widget.NestedScrollView
-            android:id="@+id/fragment_library_nested_scroll_view"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingTop="4dp"
-                android:paddingBottom="@dimen/global_padding_bottom">
-
-                <include android:id="@+id/library_albums" layout="@layout/item_library_section" />
-                <include android:id="@+id/library_artists" layout="@layout/item_library_section" />
-                <include android:id="@+id/library_genres" layout="@layout/item_library_section" />
-                <include android:id="@+id/library_playlists" layout="@layout/item_library_section" />
-                <include android:id="@+id/library_favorites" layout="@layout/item_library_section" />
-                <include android:id="@+id/library_random" layout="@layout/item_library_section" />
-                <include android:id="@+id/library_downloads" layout="@layout/item_library_section" />
-
-                <TextView
-                    android:id="@+id/library_your_playlists_title"
-                    style="@style/TitleLarge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="20dp"
-                    android:paddingTop="24dp"
-                    android:paddingEnd="20dp"
-                    android:paddingBottom="8dp"
-                    android:text="@string/library_your_playlists"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/playlist_recycler_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:nestedScrollingEnabled="false"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp" />
-            </LinearLayout>
-        </androidx.core.widget.NestedScrollView>
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
