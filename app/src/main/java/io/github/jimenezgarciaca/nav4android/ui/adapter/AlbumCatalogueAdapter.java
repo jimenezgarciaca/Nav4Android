@@ -10,6 +10,7 @@ import android.widget.Filterable;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import io.github.jimenezgarciaca.nav4android.R;
 import io.github.jimenezgarciaca.nav4android.databinding.ItemLibraryCatalogueAlbumBinding;
 import io.github.jimenezgarciaca.nav4android.glide.CustomGlideRequest;
 import io.github.jimenezgarciaca.nav4android.interfaces.ClickCallback;
@@ -88,6 +89,8 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
         holder.item.albumNameLabel.setText(album.getName());
         holder.item.artistNameLabel.setText(album.getArtist());
         holder.item.artistNameLabel.setVisibility(showArtist ? View.VISIBLE : View.GONE);
+        holder.item.albumCataloguePlayButton.setContentDescription(
+                holder.itemView.getContext().getString(R.string.content_description_play_item, album.getName()));
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album)
@@ -132,6 +135,15 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
 
             itemView.setOnClickListener(v -> onClick());
             itemView.setOnLongClickListener(v -> onLongClick());
+            item.albumCataloguePlayButton.setOnClickListener(v -> onPlay());
+        }
+
+        private void onPlay() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+            Bundle bundle = new Bundle();
+            bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(position).strippedForNav());
+            click.onAlbumPlay(bundle);
         }
 
         private void onClick() {

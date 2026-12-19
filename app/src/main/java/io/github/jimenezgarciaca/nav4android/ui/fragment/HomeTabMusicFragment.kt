@@ -20,13 +20,13 @@ import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.jimenezgarciaca.nav4android.R
-import io.github.jimenezgarciaca.nav4android.repository.AlbumRepository
 import io.github.jimenezgarciaca.nav4android.repository.SimilarRadio
 import io.github.jimenezgarciaca.nav4android.repository.SongRepository
 import io.github.jimenezgarciaca.nav4android.service.MediaManager
 import io.github.jimenezgarciaca.nav4android.service.MediaService
 import io.github.jimenezgarciaca.nav4android.subsonic.models.AlbumID3
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
+import io.github.jimenezgarciaca.nav4android.ui.PlaybackShortcuts
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
 import io.github.jimenezgarciaca.nav4android.ui.home.HomeActions
 import io.github.jimenezgarciaca.nav4android.ui.home.HomeMix
@@ -137,16 +137,7 @@ class HomeTabMusicFragment : Fragment(), HomeActions {
     }
 
     override fun playAlbum(album: AlbumID3) {
-        val title = album.name
-        AlbumRepository().getAlbumTracks(album.id) { songs ->
-            if (!isAdded) return@getAlbumTracks
-            if (songs.isEmpty()) {
-                showNothingToPlay()
-                return@getAlbumTracks
-            }
-            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, title)
-            activity.setBottomSheetInPeek(true)
-        }
+        PlaybackShortcuts.playAlbum(activity, mediaBrowserListenableFuture, album)
     }
 
     override fun albumOptions(album: AlbumID3) {

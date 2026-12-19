@@ -9,6 +9,7 @@ interface ClickCallback {
     fun onMediaLongClick(bundle: Bundle?) {}
     fun onAlbumClick(bundle: Bundle?) {}
     fun onAlbumLongClick(bundle: Bundle?) {}
+    fun onAlbumPlay(bundle: Bundle?) {}
     fun onArtistClick(bundle: Bundle?) {}
     fun onArtistLongClick(bundle: Bundle?) {}
     fun onGenreClick(bundle: Bundle?) {}

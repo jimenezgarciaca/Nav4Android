@@ -23,6 +23,13 @@ import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.session.MediaBrowser;
+import androidx.media3.session.SessionToken;
+import android.content.ComponentName;
+import com.google.common.util.concurrent.ListenableFuture;
+import io.github.jimenezgarciaca.nav4android.service.MediaService;
+import io.github.jimenezgarciaca.nav4android.subsonic.models.AlbumID3;
+import io.github.jimenezgarciaca.nav4android.ui.PlaybackShortcuts;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -52,6 +59,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     private int spanCount = 2;
     private int tileSpacing = 20;
     private AlbumCatalogueAdapter albumAdapter;
+    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private String currentSortOrder;
     private List<io.github.jimenezgarciaca.nav4android.subsonic.models.AlbumID3> originalAlbums;
 
@@ -107,6 +115,19 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         initProgressLoader();
 
         return view;
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        mediaBrowserListenableFuture = new MediaBrowser.Builder(requireContext(),
+                new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class))).buildAsync();
+    }
+
+    @Override
+    public void onStop() {
+        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        super.onStop();
     }
 
     @Override
@@ -320,5 +341,12 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onAlbumLongClick(Bundle bundle) {
         Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+    }
+
+    @Override
+    public void onAlbumPlay(Bundle bundle) {
+        AlbumID3 album = bundle != null ? bundle.getParcelable(Constants.ALBUM_OBJECT) : null;
+        if (album == null) return;
+        PlaybackShortcuts.playAlbum((MainActivity) requireActivity(), mediaBrowserListenableFuture, album);
     }
 }
