@@ -561,4 +561,5 @@
     <string name="aa_shuffle">Shuffle</string>
     <string name="aa_favorites_group">★ Favorites</string>
     <string name="aa_queue_title">Queue</string>
+    <string name="content_description_play_item">Play %1$s</string>
 </resources>
