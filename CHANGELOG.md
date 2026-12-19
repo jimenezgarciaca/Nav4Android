@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Interfaz en Compose, primer bloque (R3, en curso)
+
+* «Radio» queda solo para la radio de artistas parecidos; las de internet son «Emisoras», también la pestaña inferior.
+* Inicio en Compose: botón de reproducir en cada casilla de acceso rápido y en cada carátula; el resto abre la página. Fuera «Descubre álbumes».
+* Biblioteca en Compose: fuera «Listas de reproducción» (las listas están debajo, con «Ver todo») y «Aleatorio». Favoritos, Descargas y cada lista suenan con un toque.
+* Catálogo de álbumes: botón de reproducir en cada carátula.
+
 ## 0.4.0 — Servicio y repositorios en Kotlin (R2)
 
 * Repositorios, servicio de reproducción (MediaManager), servicio y gestor de descargas, aviso de progreso, proveedor de carátulas, módulo de Glide, cliente de Radio Browser y receptor de conectividad en Kotlin.
