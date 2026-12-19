@@ -135,3 +135,18 @@ fun isAppInDarkTheme(): Boolean {
 
 @Composable
 fun isAppAmoled(): Boolean = isAppInDarkTheme() && Preferences.isDarkThemeBlack()
+
+/**
+ * Tema para una pantalla en Compose alojada en un fragmento de vistas (R3). Sin un Surface, el
+ * color de texto por defecto de Compose es negro: aquí se fija el de la superficie del tema. El
+ * fondo se deja transparente para que siga el de la actividad.
+ */
+@Composable
+fun ScreenTheme(content: @Composable () -> Unit) {
+    AppTheme {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+            content = content,
+        )
+    }
+}

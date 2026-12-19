@@ -32,7 +32,7 @@ import io.github.jimenezgarciaca.nav4android.subsonic.models.Playlist
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
 import io.github.jimenezgarciaca.nav4android.ui.library.LibraryActions
 import io.github.jimenezgarciaca.nav4android.ui.library.LibraryScreen
-import io.github.jimenezgarciaca.nav4android.ui.theme.AppTheme
+import io.github.jimenezgarciaca.nav4android.ui.theme.ScreenTheme
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.MusicUtil
 import io.github.jimenezgarciaca.nav4android.viewmodel.LibraryViewModel
@@ -60,7 +60,7 @@ class LibraryFragment : Fragment(), LibraryActions {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val playlists by libraryViewModel.allPlaylists.observeAsState()
-                AppTheme {
+                ScreenTheme {
                     LibraryScreen(playlists, refreshing, ::refresh, this@LibraryFragment)
                 }
             }

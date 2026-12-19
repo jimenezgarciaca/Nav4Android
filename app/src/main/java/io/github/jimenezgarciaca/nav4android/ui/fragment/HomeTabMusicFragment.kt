@@ -32,7 +32,7 @@ import io.github.jimenezgarciaca.nav4android.ui.home.HomeActions
 import io.github.jimenezgarciaca.nav4android.ui.home.HomeMix
 import io.github.jimenezgarciaca.nav4android.ui.home.HomeScreen
 import io.github.jimenezgarciaca.nav4android.ui.home.HomeState
-import io.github.jimenezgarciaca.nav4android.ui.theme.AppTheme
+import io.github.jimenezgarciaca.nav4android.ui.theme.ScreenTheme
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.MusicUtil
 import io.github.jimenezgarciaca.nav4android.viewmodel.HomeViewModel
@@ -62,7 +62,7 @@ class HomeTabMusicFragment : Fragment(), HomeActions {
                 val frequent by homeViewModel.frequentAlbums.collectAsState()
                 val refreshing by homeViewModel.refreshing.collectAsState()
                 val mixes = remember(recent, frequent) { buildMixes(frequent, recent) }
-                AppTheme {
+                ScreenTheme {
                     HomeScreen(
                         state = HomeState(recent, mixes, newest, frequent, refreshing),
                         actions = this@HomeTabMusicFragment,
