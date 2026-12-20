@@ -74,7 +74,9 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = refresh(player)
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = refresh(browser ?: return)
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            browser?.let(::refresh)
+        }
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = Preferences.setShuffleModeEnabled(shuffleModeEnabled)
         override fun onRepeatModeChanged(repeatMode: Int) = Preferences.setRepeatMode(repeatMode)
     }
