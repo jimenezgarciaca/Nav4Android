@@ -573,6 +573,5 @@
     </plurals>
     <string name="album_page_download_started">Downloading the album</string>
     <string name="playlist_page_downloaded_count">%1$d downloaded</string>
-    <string name="content_description_more_options">More options</string>
     <string name="artist_page_play_top_songs">Play popular songs</string>
 </resources>
