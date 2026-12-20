@@ -55,7 +55,7 @@
     <string name="artist_page_title_appears_on_section">Appears On</string>
     <string name="artist_page_title_biography_more_button">More</string>
     <string name="artist_page_title_biography_section">Biography</string>
-    <string name="artist_page_title_most_streamed_song_section">Top Songs</string>
+    <string name="artist_page_title_most_streamed_song_section">Popular</string>
     <string name="artist_page_title_most_streamed_song_see_all_button">See all</string>
     <string name="artist_page_title_most_streamed_song_unavailable">No top songs available\n\nTap to hide</string>
     <string name="battery_optimization_negative_button">Ignore</string>
@@ -573,4 +573,6 @@
     </plurals>
     <string name="album_page_download_started">Downloading the album</string>
     <string name="playlist_page_downloaded_count">%1$d downloaded</string>
+    <string name="content_description_more_options">More options</string>
+    <string name="artist_page_play_top_songs">Play popular songs</string>
 </resources>

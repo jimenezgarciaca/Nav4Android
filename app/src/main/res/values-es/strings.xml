@@ -44,7 +44,7 @@
     <string name="artist_page_title_appears_on_section">Aparece en</string>
     <string name="artist_page_title_biography_more_button">Más</string>
     <string name="artist_page_title_biography_section">Biografía</string>
-    <string name="artist_page_title_most_streamed_song_section">Pistas más reproducidas</string>
+    <string name="artist_page_title_most_streamed_song_section">Populares</string>
     <string name="artist_page_title_most_streamed_song_see_all_button">Ver todo</string>
     <string name="battery_optimization_negative_button">Ignorar</string>
     <string name="battery_optimization_neutral_button">No volver a preguntar</string>
@@ -553,4 +553,6 @@
     </plurals>
     <string name="album_page_download_started">Descargando el álbum</string>
     <string name="playlist_page_downloaded_count">%1$d descargadas</string>
+    <string name="content_description_more_options">Más opciones</string>
+    <string name="artist_page_play_top_songs">Reproducir las populares</string>
 </resources>

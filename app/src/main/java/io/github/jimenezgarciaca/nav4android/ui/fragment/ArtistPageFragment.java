@@ -28,7 +28,10 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import androidx.lifecycle.LiveData;
 import io.github.jimenezgarciaca.nav4android.R;
+import io.github.jimenezgarciaca.nav4android.ui.page.ArtistActions;
+import io.github.jimenezgarciaca.nav4android.ui.page.ArtistActionsHost;
 import io.github.jimenezgarciaca.nav4android.databinding.FragmentArtistPageBinding;
 import io.github.jimenezgarciaca.nav4android.glide.CustomGlideRequest;
 import io.github.jimenezgarciaca.nav4android.helper.recyclerview.CustomLinearSnapHelper;
@@ -146,38 +149,37 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             activity.navController.navigate(R.id.songListPageFragment, bundle);
         });
 
-        ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
-        favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artistPageViewModel.getArtist().getId(), artistPageViewModel.getArtist().getStarred() != null));
-        favoriteToggle.setOnClickListener(v -> artistPageViewModel.setFavorite());
+        ArtistID3 current = artistPageViewModel.getArtist();
+        boolean favorite = current != null && FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, current.getId(), current.getStarred() != null);
+        ArtistActionsHost.attach(bind.artistActionsComposeView, favorite, new ArtistActions() {
+            @Override
+            public void onFavorite() {
+                artistPageViewModel.setFavorite();
+            }
 
-        Button bioToggle = view.findViewById(R.id.button_toggle_bio);
-        bioToggle.setOnClickListener(v ->
-                Toast.makeText(getActivity(), R.string.artist_no_artist_info_toast, Toast.LENGTH_SHORT).show());
+            @Override
+            public void onMore() {
+                Bundle bundle = new Bundle();
+                ArtistID3 artistForNav = artistPageViewModel.getArtist();
+                bundle.putParcelable(Constants.ARTIST_OBJECT, artistForNav != null ? artistForNav.strippedForNav() : null);
+                Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+            }
 
-        Button moreOptions = view.findViewById(R.id.button_more_options);
-        moreOptions.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            ArtistID3 artistForNav = artistPageViewModel.getArtist();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artistForNav != null ? artistForNav.strippedForNav() : null);
-            Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+            @Override
+            public void onRadio() {
+                startRadio();
+            }
+
+            @Override
+            public void onShuffle() {
+                startShuffle();
+            }
+
+            @Override
+            public void onPlay() {
+                playTopSongs();
+            }
         });
-
-        // Prevent top-left buttons from growing in height: remove text if it doesn't fit
-        Button shuffleBtn = view.findViewById(R.id.artist_page_shuffle_button);
-        Button radioBtn = view.findViewById(R.id.artist_page_radio_button);
-        if (shuffleBtn != null && radioBtn != null) {
-            view.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                @Override
-                public void onGlobalLayout() {
-                    try {
-                        adjustButtonToFit(shuffleBtn, R.string.artist_page_shuffle_button);
-                        adjustButtonToFit(radioBtn, R.string.artist_page_radio_button);
-                    } finally {
-                        view.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                    }
-                }
-            });
-        }
 
         bind.artistPageContentLayout.post(() -> {
             if (bind == null) return;
@@ -277,19 +279,8 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                     }
 
                     if (!normalizedBio.isEmpty() || lastFmUrl != null) {
-                        View view = bind.getRoot();
-
-                        Button bioToggle = view.findViewById(R.id.button_toggle_bio);
-                        bioToggle.setOnClickListener(v -> {
-                            if (bind != null) {
-                                boolean displayBio = Preferences.getArtistDisplayBiography();
-                                Preferences.setArtistDisplayBiography(!displayBio);
-                                bind.artistPageBioSector.setVisibility(displayBio ? View.GONE : View.VISIBLE);
-                            }
-                        });
-
-                        boolean displayBio = Preferences.getArtistDisplayBiography();
-                        bind.artistPageBioSector.setVisibility(displayBio ? View.VISIBLE : View.GONE);
+                        // R3: la biografía va al final de la página, siempre visible si la hay.
+                        bind.artistPageBioSector.setVisibility(View.VISIBLE);
                     }
                 }
             }
@@ -297,29 +288,49 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initPlayButtons() {
-        bind.artistPageShuffleButton.setOnClickListener(v -> artistPageViewModel.getArtistShuffleList().observe(getViewLifecycleOwner(), new Observer<List<Child>>() {
+        // R3: los botones están en la fila de acciones en Compose (ArtistActionsHost).
+    }
+
+    private void startShuffle() {
+        LiveData<List<Child>> live = artistPageViewModel.getArtistShuffleList();
+        live.observe(getViewLifecycleOwner(), new Observer<List<Child>>() {
             @Override
             public void onChanged(List<Child> songs) {
                 if (songs != null && !songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                    live.removeObserver(this);
+                    ArtistID3 artist = artistPageViewModel.getArtist();
+                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, artist != null ? artist.getName() : null);
                     activity.setBottomSheetInPeek(true);
-                    artistPageViewModel.getArtistShuffleList().removeObserver(this);
                 }
             }
-        }));
-
-        bind.artistPageRadioButton.setOnClickListener(v -> {
-            ArtistID3 artist = artistPageViewModel.getArtist();
-            if (artist == null) return;
-            MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
-                    SimilarRadio.Seed.of(Constants.SeedType.ARTIST, artist.getId(), artist.getId(), artist.getName()),
-                    null,
-                    null);
-            activity.setBottomSheetInPeek(true);
         });
     }
 
+    private void startRadio() {
+        ArtistID3 artist = artistPageViewModel.getArtist();
+        if (artist == null) return;
+        MediaManager.startSimilarRadio(mediaBrowserListenableFuture,
+                SimilarRadio.Seed.of(Constants.SeedType.ARTIST, artist.getId(), artist.getId(), artist.getName()),
+                null,
+                null);
+        activity.setBottomSheetInPeek(true);
+    }
+
+    /** Las populares, en su orden; sin populares, todas al azar. */
+    private void playTopSongs() {
+        if (topSongs == null || topSongs.isEmpty()) {
+            startShuffle();
+            return;
+        }
+        ArtistID3 artist = artistPageViewModel.getArtist();
+        MediaManager.startQueue(mediaBrowserListenableFuture, topSongs, 0, artist != null ? artist.getName() : null);
+        activity.setBottomSheetInPeek(true);
+    }
+
+
     private static final long TOP_SONGS_TIMEOUT = 3000;
+    private static final int TOP_SONGS_SHOWN = 5;
+    private List<Child> topSongs;
     private final Handler emptyTopSongsTimerHandler = new Handler(Looper.getMainLooper());
     private final Runnable emptyTopSongsTimerRunnable = () -> {
         bind.artistPageTopSongsSector.setVisibility(View.VISIBLE);
@@ -363,10 +374,11 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                     bind.mostStreamedSongRecyclerPlaceholder.setVisibility(View.GONE);
                     bind.mostStreamedSongRecyclerEmpty.setVisibility(View.GONE);
                     bind.mostStreamedSongTextViewClickable.setVisibility(
-                            songs.size() > 3 ? View.VISIBLE : View.GONE);
+                            songs.size() > TOP_SONGS_SHOWN ? View.VISIBLE : View.GONE);
 
+                    topSongs = new ArrayList<>(songs);
                     songHorizontalAdapter.setItems(
-                            songs.stream().limit(3).collect(Collectors.toList()));
+                            songs.stream().limit(TOP_SONGS_SHOWN).collect(Collectors.toList()));
                     reapplyPlayback();
 
                 });
