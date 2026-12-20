@@ -8,6 +8,8 @@
 * Catálogo de álbumes: botón de reproducir en cada carátula.
 * Páginas de álbum y lista: cabecera nueva con carátula, una línea de datos (año, género, pistas, duración; en las listas, descargadas) y una fila de acciones: favorito y descargar a la izquierda, aleatorio y un botón grande de reproducir a la derecha. Las notas se pliegan a tres líneas. Una lista sin carátula muestra un mosaico de cuatro.
 * Página de artista: el botón grande reproduce las populares, con Radio y aleatorio al lado. Se ven cinco populares en vez de tres y la biografía pasa al final.
+* Búsqueda en Compose: resultados mientras se escribe, búsquedas recientes con ✕, filtros Todo, Artistas, Álbumes y Pistas, y arriba el mejor resultado con botón de reproducir. Fuera «Reproducir todas las N canciones».
+* Descargas en Compose: pistas, duración y espacio arriba, con aleatorio y reproducir. Agrupar por Pistas, Álbumes, Artistas o Listas con filtros a la vista; fuera Género y Año (un valor guardado antiguo vuelve a Pistas). Buscar descargas que falten y carpeta de descarga, en el menú ⋮.
 
 ## 0.4.0 — Servicio y repositorios en Kotlin (R2)
 
