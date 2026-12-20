@@ -53,6 +53,34 @@ class DownloadGroupingTest {
         assertEquals(listOf("1", "3"), lists[0].songs.map { it.id })
     }
 
+    // Casos de la antigua DownloadHorizontalAdapterTest.
+    private fun child(id: String, album: String, artist: String?, albumArtist: String? = null) = Child(id).apply {
+        title = "Pista $id"; this.album = album; albumId = album; this.artist = artist; artistId = artist; this.albumArtist = albumArtist
+    }
+
+    @Test
+    fun tracksKeepDatabaseOrder() {
+        val list = listOf(child("z", "Shared", "A"), child("a", "Shared", "A"))
+        assertEquals(listOf("z", "a"), DownloadGrouping.tracks(list).map { it.id })
+    }
+
+    @Test
+    fun albumSortingPrioritizesAlbumArtistAndIsCaseInsensitive() {
+        val list = listOf(
+            child("3", "Charlie Album", "Artist C"),
+            child("1", "Zeta Album", "Artist Z", "Alpha Artist"),
+            child("2", "beta album", "Artist B", "bravo artist"),
+        )
+        assertEquals(listOf("Zeta Album", "beta album", "Charlie Album"),
+            DownloadGrouping.group(list, DownloadGroup.ALBUMS).map { it.title })
+    }
+
+    @Test
+    fun blankArtistNamesSortLast() {
+        val list = listOf(child("b", "X", "  "), child("n", "Y", "Named"), child("m", "Z", null))
+        assertEquals("Named", DownloadGrouping.group(list, DownloadGroup.ARTISTS).first().title)
+    }
+
     @Test
     fun totalsIgnoreMissingValues() {
         assertEquals(300L to 3000L, DownloadGrouping.totals(DownloadGrouping.tracks(songs)))

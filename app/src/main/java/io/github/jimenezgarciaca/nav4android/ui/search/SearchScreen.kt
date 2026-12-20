@@ -348,7 +348,7 @@ private fun AlbumRow(album: AlbumID3, actions: SearchActions) {
         CoverArt(album.coverArtId, Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)), size = 150)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull(album.artist, album.year?.takeIf { it > 0 }?.toString()).joinToString(" · "),
+            Text(listOfNotNull(album.artist, album.year.takeIf { it > 0 }?.toString()).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         PlayButton(name, { actions.playAlbum(album) }, diameter = 36.dp)
