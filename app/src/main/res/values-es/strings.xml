@@ -543,4 +543,13 @@
     <string name="aa_queue_title">Cola</string>
     <string name="content_description_play_item">Reproducir %1$s</string>
     <string name="content_description_options_item">Opciones de %1$s</string>
+    <string name="content_description_favorite">Favorito</string>
+    <string name="content_description_download_all">Descargar todo</string>
+    <string name="page_kind_album">Álbum</string>
+    <string name="page_kind_playlist">Lista</string>
+    <plurals name="page_tracks_count">
+        <item quantity="one">%d pista</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <string name="album_page_download_started">Descargando el álbum</string>
 </resources>

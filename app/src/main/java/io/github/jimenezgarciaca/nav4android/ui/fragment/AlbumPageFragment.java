@@ -27,6 +27,8 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import io.github.jimenezgarciaca.nav4android.R;
+import io.github.jimenezgarciaca.nav4android.ui.page.AlbumHeaderActions;
+import io.github.jimenezgarciaca.nav4android.ui.page.AlbumHeaderHost;
 import io.github.jimenezgarciaca.nav4android.databinding.FragmentAlbumPageBinding;
 import io.github.jimenezgarciaca.nav4android.glide.CustomGlideRequest;
 import io.github.jimenezgarciaca.nav4android.interfaces.ClickCallback;
@@ -109,10 +111,6 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
         init(view, albumArg);
         initAppBar();
-        initAlbumInfoTextButton();
-        initAlbumNotes();
-        initMusicButton();
-        initBackCover();
         initSongsView();
 
         return view;
@@ -168,18 +166,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             }
 
         if (item.getItemId() == R.id.action_download_album) {
-            List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
-            if (songs == null || songs.isEmpty()) {
-                return true;
-            }
-            if (Preferences.getDownloadDirectoryUri() == null) {
-                DownloadUtil.getDownloadTracker(requireContext()).download(
-                    MappingUtil.mapDownloads(songs),
-                    songs.stream().map(Download::new).collect(Collectors.toList())
-                );
-            } else {
-                songs.forEach(child -> ExternalAudioWriter.downloadToUserDirectory(requireContext(), child));
-            }
+            downloadAlbum();
             return true;
         }
         if (item.getItemId() == R.id.action_add_to_playlist) {
@@ -211,17 +198,54 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     private void init(View view, AlbumID3 albumArg) {
         albumPageViewModel.setAlbum(getViewLifecycleOwner(), albumArg);
-        ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
-        favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, albumArg.getId(), albumArg.getStarred() != null));
+        AlbumHeaderHost.attach(bind.albumHeaderComposeView, albumPageViewModel.getAlbum(),
+                albumPageViewModel.getAlbumInfo(), albumPageViewModel.getAlbumSongLiveList(), headerActions());
+    }
 
-        favoriteToggle.setOnClickListener(v -> {
-            albumPageViewModel.setFavorite();
-        });
-        albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (album != null) {
-                favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, album.getId(), album.getStarred() != null));
+    /** Acciones de la cabecera en Compose (R3, esquema A). */
+    private AlbumHeaderActions headerActions() {
+        return new AlbumHeaderActions() {
+            @Override
+            public void onPlay() {
+                List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
+                if (songs == null || songs.isEmpty()) return;
+                AlbumID3 album = albumPageViewModel.getAlbum().getValue();
+                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, album != null ? album.getName() : null);
+                activity.setBottomSheetInPeek(true);
             }
-        });
+
+            @Override
+            public void onShuffle() {
+                List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
+                if (songs == null || songs.isEmpty()) return;
+                // Se baraja una copia: la lista del viewmodel es la que suena con "Reproducir".
+                List<Child> shuffled = new ArrayList<>(songs);
+                Collections.shuffle(shuffled);
+                AlbumID3 album = albumPageViewModel.getAlbum().getValue();
+                MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, album != null ? album.getName() : null);
+                activity.setBottomSheetInPeek(true);
+            }
+
+            @Override
+            public void onFavorite() {
+                albumPageViewModel.setFavorite();
+            }
+
+            @Override
+            public void onDownload() {
+                downloadAlbum();
+            }
+
+            @Override
+            public void onArtist() {
+                openArtist();
+            }
+
+            @Override
+            public void onYear(int year) {
+                openYearLink(year);
+            }
+        };
     }
 
     private void initAppBar() {
@@ -230,159 +254,32 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         if (activity.getSupportActionBar() != null) {
             activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-
         }
 
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (bind != null && album != null) {
-                bind.animToolbar.setTitle(album.getName());
-
-                bind.albumNameLabel.setText(album.getName());
-                bind.albumArtistLabel.setText(album.getArtist());
-                AssetLinkUtil.applyLinkAppearance(bind.albumArtistLabel);
-                AssetLinkUtil.AssetLink artistLink = buildArtistLink(album);
-                bind.albumArtistLabel.setOnLongClickListener(v -> {
-                    if (artistLink != null) {
-                        AssetLinkUtil.copyToClipboard(requireContext(), artistLink);
-                        Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, artistLink.id), Toast.LENGTH_SHORT).show();
-                        return true;
-                    }
-                    return false;
-                });
-                bind.albumReleaseYearLabel.setText(album.getYear() != 0 ? String.valueOf(album.getYear()) : "");
-                if (album.getYear() != 0) {
-                    bind.albumReleaseYearLabel.setVisibility(View.VISIBLE);
-                    AssetLinkUtil.applyLinkAppearance(bind.albumReleaseYearLabel);
-                    bind.albumReleaseYearLabel.setOnClickListener(v -> openYearLink(album.getYear()));
-                    bind.albumReleaseYearLabel.setOnLongClickListener(v -> {
-                        AssetLinkUtil.AssetLink yearLink = buildYearLink(album.getYear());
-                        if (yearLink != null) {
-                            AssetLinkUtil.copyToClipboard(requireContext(), yearLink);
-                            Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, yearLink.id), Toast.LENGTH_SHORT).show();
-                        }
-                        return true;
-                    });
-                } else {
-                    bind.albumReleaseYearLabel.setVisibility(View.GONE);
-                    bind.albumReleaseYearLabel.setOnClickListener(null);
-                    bind.albumReleaseYearLabel.setOnLongClickListener(null);
-                    AssetLinkUtil.clearLinkAppearance(bind.albumReleaseYearLabel);
-                }
-                bind.albumSongCountDurationTextview.setText(getString(R.string.album_page_tracks_count_and_duration, album.getSongCount(), album.getDuration() != null ? album.getDuration() / 60 : 0));
-                if (album.getGenre() != null && !album.getGenre().isEmpty()) {
-                    bind.albumGenresTextview.setText(album.getGenre());
-                    bind.albumGenresTextview.setVisibility(View.VISIBLE);
-                }
-                else{
-                    bind.albumGenresTextview.setVisibility(View.GONE);
-                }
-
-                if (album.getReleaseDate() != null && album.getOriginalReleaseDate() != null) {
-                    if (album.getReleaseDate().getFormattedDate() != null || album.getOriginalReleaseDate().getFormattedDate() != null)
-                        bind.albumReleaseYearsTextview.setVisibility(View.VISIBLE);
-                    else
-                        bind.albumReleaseYearsTextview.setVisibility(View.GONE);
-
-                    if (album.getReleaseDate().getFormattedDate() == null || album.getOriginalReleaseDate().getFormattedDate() == null) {
-                        bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_date_label, album.getReleaseDate() != null ? album.getReleaseDate().getFormattedDate() : album.getOriginalReleaseDate().getFormattedDate()));
-                    }
-
-                    if (album.getReleaseDate().getFormattedDate() != null && album.getOriginalReleaseDate().getFormattedDate() != null) {
-                        if (Objects.equals(album.getReleaseDate().getYear(), album.getOriginalReleaseDate().getYear()) && Objects.equals(album.getReleaseDate().getMonth(), album.getOriginalReleaseDate().getMonth()) && Objects.equals(album.getReleaseDate().getDay(), album.getOriginalReleaseDate().getDay())) {
-                            bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_date_label, album.getReleaseDate().getFormattedDate()));
-                        } else {
-                            bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_dates_label, album.getReleaseDate().getFormattedDate(), album.getOriginalReleaseDate().getFormattedDate()));
-                        }
-                    }
-                }
-            }
+            if (bind != null && album != null) bind.animToolbar.setTitle(album.getName());
         });
 
         bind.animToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
 
         Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
-
-        bind.albumOtherInfoButton.setOnClickListener(v -> {
-            if (bind.albumDetailView.getVisibility() == View.GONE) {
-                bind.albumDetailView.setVisibility(View.VISIBLE);
-                bind.albumNameLabel.setMaxLines(Integer.MAX_VALUE);
-            } else if (bind.albumDetailView.getVisibility() == View.VISIBLE) {
-                bind.albumDetailView.setVisibility(View.GONE);
-                bind.albumNameLabel.setMaxLines(2);
-            }
-        });
-
-        if(Preferences.showAlbumDetail()){
-            bind.albumDetailView.setVisibility(View.VISIBLE);
-        }
     }
 
-    private void initAlbumInfoTextButton() {
-        bind.albumArtistLabel.setOnClickListener(v -> {
+    private void openArtist() {
+        removePendingArtistObserver();
+        pendingArtist = albumPageViewModel.getArtist();
+        pendingArtistObserver = artist -> {
             removePendingArtistObserver();
-            pendingArtist = albumPageViewModel.getArtist();
-            pendingArtistObserver = artist -> {
-                removePendingArtistObserver();
-                if (artist == null) {
-                    Toast.makeText(requireContext(), R.string.album_error_retrieving_artist, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
-                Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.ARTIST_OBJECT, artist.strippedForNav());
-                activity.navController.navigate(R.id.artistPageFragment, bundle);
-            };
-            pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
-        });
-    }
-
-    private void initAlbumNotes() {
-        albumPageViewModel.getAlbumInfo().observe(getViewLifecycleOwner(), albumInfo -> {
-            if (albumInfo != null) {
-                if (bind != null) bind.albumNotesTextview.setVisibility(View.VISIBLE);
-                if (bind != null)
-                    bind.albumNotesTextview.setText(MusicUtil.forceReadableString(albumInfo.getNotes()));
-
-                if (bind != null && albumInfo.getLastFmUrl() != null && !albumInfo.getLastFmUrl().isEmpty()) {
-                    bind.albumNotesTextview.setOnClickListener(v ->
-                            UIUtil.openServerLink(requireContext(), albumInfo.getLastFmUrl()));
-                }
-            } else {
-                if (bind != null) bind.albumNotesTextview.setVisibility(View.GONE);
-            }
-        });
-    }
-
-    private void initMusicButton() {
-        albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-            if (bind != null && songs != null && !songs.isEmpty()) {
-                bind.albumPagePlayButton.setOnClickListener(v -> {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    activity.setBottomSheetInPeek(true);
-                });
-
-                bind.albumPageShuffleButton.setOnClickListener(v -> {
-                    // Se baraja una copia: la lista del viewmodel es la que suena con "Reproducir".
-                    List<Child> shuffled = new ArrayList<>(songs);
-                    Collections.shuffle(shuffled);
-                    MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0);
-                    activity.setBottomSheetInPeek(true);
-                });
+            if (artist == null) {
+                Toast.makeText(requireContext(), R.string.album_error_retrieving_artist, Toast.LENGTH_SHORT).show();
+                return;
             }
 
-            if (bind != null && (songs == null || songs.isEmpty())) {
-                bind.albumPagePlayButton.setEnabled(false);
-                bind.albumPageShuffleButton.setEnabled(false);
-            }
-        });
-    }
-
-    private void initBackCover() {
-        albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (bind != null && album != null) {
-                CustomGlideRequest.Builder.from(requireContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album).build().into(bind.albumCoverImageView);
-            }
-        });
+            Bundle bundle = new Bundle();
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artist.strippedForNav());
+            activity.navController.navigate(R.id.artistPageFragment, bundle);
+        };
+        pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
     }
 
     private void initSongsView() {
@@ -492,10 +389,17 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         return AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_YEAR, String.valueOf(year));
     }
 
-    private AssetLinkUtil.AssetLink buildArtistLink(AlbumID3 album) {
-        if (album == null || album.getArtistId() == null || album.getArtistId().isEmpty()) {
-            return null;
+    private void downloadAlbum() {
+        List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
+        if (songs == null || songs.isEmpty()) return;
+        if (Preferences.getDownloadDirectoryUri() == null) {
+            DownloadUtil.getDownloadTracker(requireContext()).download(
+                MappingUtil.mapDownloads(songs),
+                songs.stream().map(Download::new).collect(Collectors.toList())
+            );
+        } else {
+            songs.forEach(child -> ExternalAudioWriter.downloadToUserDirectory(requireContext(), child));
         }
-        return AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_ARTIST, album.getArtistId());
+        Toast.makeText(requireContext(), R.string.album_page_download_started, Toast.LENGTH_SHORT).show();
     }
 }
