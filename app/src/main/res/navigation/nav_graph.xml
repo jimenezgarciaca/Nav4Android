@@ -67,7 +67,7 @@
         android:id="@+id/searchFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.SearchFragment"
         android:label="SearchFragment"
-        tools:layout="@layout/fragment_search" />
+ />
     <fragment
         android:id="@+id/filterFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.FilterFragment"

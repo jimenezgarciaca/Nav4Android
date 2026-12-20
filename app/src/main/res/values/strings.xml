@@ -292,12 +292,11 @@
     <string name="rating_dialog_negative_button">Cancel</string>
     <string name="rating_dialog_positive_button">Save</string>
     <string name="rating_dialog_title">Rate</string>
-    <string name="search_hint">Search title, artists or albums</string>
+    <string name="search_hint">Artists, albums or songs</string>
     <string name="search_title_album">Albums</string>
     <string name="search_title_artist">Artists</string>
     <string name="search_title_song">Songs</string>
     <string name="search_title_empty_response">No results.</string>
-    <string name="search_description_empty_response">We checked your server response but it was empty.</string>
     <string name="server_unreachable_dialog_negative_button">Cancel</string>
     <string name="server_unreachable_dialog_neutral_button">Go to login</string>
     <string name="server_unreachable_dialog_positive_button">Continue anyway</string>
@@ -385,12 +384,6 @@
         <item quantity="one">Downloading %d song</item>
         <item quantity="other">Downloading %d songs</item>
     </plurals>
-
-
-
-    <string name="search_all_songs_loading">Getting all songs ...</string>
-    <string name="search_all_songs">all %1$s songs</string>
-    <string name="search_all_songs_play">Play %1$s</string>
 
     <string name="nav_drawer_index">Index</string>
 
@@ -574,4 +567,11 @@
     <string name="album_page_download_started">Downloading the album</string>
     <string name="playlist_page_downloaded_count">%1$d downloaded</string>
     <string name="artist_page_play_top_songs">Play popular songs</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_error">Search failed. Check the connection.</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_delete_recent">Remove %1$s from recent</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_see_all">See all</string>
+    <string name="search_kind_artist">Artist</string>
 </resources>

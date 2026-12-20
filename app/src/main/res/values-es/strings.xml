@@ -176,7 +176,7 @@
     <string name="rating_dialog_negative_button">Cancelar</string>
     <string name="rating_dialog_positive_button">Guardar</string>
     <string name="rating_dialog_title">Valorar</string>
-    <string name="search_hint">Buscar pista, artistas o álbumes</string>
+    <string name="search_hint">Artistas, álbumes o canciones</string>
     <string name="search_title_album">Álbumes</string>
     <string name="settings_set_download_folder">Establecer la carpeta de descargas</string>
     <string name="search_title_artist">Artistas</string>
@@ -286,9 +286,6 @@
     <string name="aa_home">Inicio</string>
     <string name="aa_genres">Géneros</string>
     <string name="playlist_chooser_dialog_toast_remove_success">Canción eliminada de la lista</string>
-    <string name="search_all_songs_loading">Obteniendo todas las canciones…</string>
-    <string name="search_all_songs">todas las %1$s canciones</string>
-    <string name="search_all_songs_play">Reproducir %1$s</string>
     <string name="nav_drawer_index">Índice</string>
     <string name="artist_page_title_ep_section">EPs</string>
     <string name="artist_page_title_single_section">Singles</string>
@@ -433,7 +430,6 @@
     <string name="la_perms_access_local_network_title">Acceso a la red local</string>
     <string name="la_perms_access_local_network_description">Necesario para acceder a otros dispositivos en la misma LAN que tu dispositivo actual.</string>
     <string name="search_title_empty_response">Sin resultados.</string>
-    <string name="search_description_empty_response">Hemos comprobado la respuesta de su servidor pero estaba vacía.</string>
     <string name="la_button_advanced_editor">Abrir editor de servidores</string>
     <string name="empty_string" />
     <string name="playback_speed_manual_pitch_value">%1$.0f%%</string>
@@ -554,4 +550,11 @@
     <string name="album_page_download_started">Descargando el álbum</string>
     <string name="playlist_page_downloaded_count">%1$d descargadas</string>
     <string name="artist_page_play_top_songs">Reproducir las populares</string>
+    <string name="search_clear">Borrar</string>
+    <string name="search_error">No se ha podido buscar. Comprueba la conexión.</string>
+    <string name="search_recent">Búsquedas recientes</string>
+    <string name="search_delete_recent">Quitar %1$s de recientes</string>
+    <string name="search_filter_all">Todo</string>
+    <string name="search_see_all">Ver todo</string>
+    <string name="search_kind_artist">Artista</string>
 </resources>
