@@ -10,6 +10,7 @@
 * Página de artista: el botón grande reproduce las populares, con Radio y aleatorio al lado. Se ven cinco populares en vez de tres y la biografía pasa al final.
 * Búsqueda en Compose: resultados mientras se escribe, búsquedas recientes con ✕, filtros Todo, Artistas, Álbumes y Pistas, y arriba el mejor resultado con botón de reproducir. Fuera «Reproducir todas las N canciones».
 * Descargas en Compose: pistas, duración y espacio arriba, con aleatorio y reproducir. Agrupar por Pistas, Álbumes, Artistas o Listas con filtros a la vista; fuera Género y Año (un valor guardado antiguo vuelve a Pistas). Buscar descargas que falten y carpeta de descarga, en el menú ⋮.
+* Catálogos de Álbumes, Artistas, Géneros y Listas en Compose, con el mismo marco: filtro por texto, menú de orden y cuadrícula o lista. Reproducir en cada álbum y lista.
 
 ## 0.4.0 — Servicio y repositorios en Kotlin (R2)
 
