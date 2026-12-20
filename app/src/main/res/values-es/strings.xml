@@ -559,4 +559,13 @@
         <item quantity="one">%d álbum</item>
         <item quantity="other">%d álbumes</item>
     </plurals>
+    <string name="player_menu_speed">Velocidad</string>
+    <string name="player_menu_info">Información</string>
+    <string name="player_shuffle">Aleatorio</string>
+    <string name="player_next">Siguiente</string>
+    <string name="player_play">Reproducir</string>
+    <string name="player_pause">Pausa</string>
+    <string name="player_repeat">Repetir</string>
+    <string name="player_sleep_timer">Temporizador</string>
+    <string name="player_open_queue">Cola</string>
 </resources>
