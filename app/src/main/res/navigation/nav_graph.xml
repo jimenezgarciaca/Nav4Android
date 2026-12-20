@@ -77,22 +77,22 @@
         android:id="@+id/artistCatalogueFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.ArtistCatalogueFragment"
         android:label="ArtistCatalogueFragment"
-        tools:layout="@layout/fragment_artist_catalogue" />
+ />
     <fragment
         android:id="@+id/albumCatalogueFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.AlbumCatalogueFragment"
         android:label="AlbumCatalogueFragment"
-        tools:layout="@layout/fragment_album_catalogue" />
+ />
     <fragment
         android:id="@+id/genreCatalogueFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.GenreCatalogueFragment"
         android:label="GenreCatalogueFragment"
-        tools:layout="@layout/fragment_genre_catalogue" />
+ />
     <fragment
         android:id="@+id/playlistCatalogueFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistCatalogueFragment"
         android:label="PlaylistCatalogueFragment"
-        tools:layout="@layout/fragment_playlist_catalogue">
+>
         <argument
             android:name="playlist_all"
             app:argType="string"

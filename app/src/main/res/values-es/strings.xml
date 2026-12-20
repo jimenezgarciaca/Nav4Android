@@ -133,7 +133,7 @@
     <string name="playback_speed_dialog_negative_button">Cancelar</string>
     <string name="player_unknown_format">Formato desconocido</string>
     <string name="player_transcoding">Transcodificando</string>
-    <string name="playlist_catalogue_title">Catálogo de listas de reproducción</string>
+    <string name="playlist_catalogue_title">Listas</string>
     <string name="playlist_catalogue_title_expanded">Explorar listas de reproducción</string>
     <string name="playlist_chooser_dialog_empty">No hay listas de reproducción</string>
     <string name="playlist_chooser_dialog_cancel_button">Cancelar</string>
@@ -554,4 +554,9 @@
     <string name="download_refresh_menu">Buscar descargas que falten</string>
     <string name="download_play_all">Reproducir</string>
     <string name="download_group_playlists">Listas</string>
+    <string name="catalogue_filter_hint">Filtrar</string>
+    <plurals name="catalogue_album_count">
+        <item quantity="one">%d álbum</item>
+        <item quantity="other">%d álbumes</item>
+    </plurals>
 </resources>

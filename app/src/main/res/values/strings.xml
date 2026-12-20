@@ -222,7 +222,7 @@
     <string name="player_queue_all_downloaded">All songs already downloaded</string>
     <string name="player_unknown_format">Unknown format</string>
     <string name="player_transcoding">Transcoding</string>
-    <string name="playlist_catalogue_title">Playlist Catalogue</string>
+    <string name="playlist_catalogue_title">Playlists</string>
     <string name="playlist_catalogue_title_expanded">Browse Playlists</string>
     <string name="playlist_chooser_dialog_empty">No playlists created</string>
     <string name="playlist_chooser_dialog_cancel_button">Cancel</string>
@@ -571,4 +571,9 @@
     <string name="download_refresh_menu">Find missing downloads</string>
     <string name="download_play_all">Play</string>
     <string name="download_group_playlists">Playlists</string>
+    <string name="catalogue_filter_hint">Filter</string>
+    <plurals name="catalogue_album_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
 </resources>
