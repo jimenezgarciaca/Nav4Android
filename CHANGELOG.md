@@ -6,6 +6,8 @@
 * Inicio en Compose: botón de reproducir en cada casilla de acceso rápido y en cada carátula; el resto abre la página. Fuera «Descubre álbumes».
 * Biblioteca en Compose: fuera «Listas de reproducción» (las listas están debajo, con «Ver todo») y «Aleatorio». Favoritos, Descargas y cada lista suenan con un toque.
 * Catálogo de álbumes: botón de reproducir en cada carátula.
+* Páginas de álbum y lista: cabecera nueva con carátula, una línea de datos (año, género, pistas, duración; en las listas, descargadas) y una fila de acciones: favorito y descargar a la izquierda, aleatorio y un botón grande de reproducir a la derecha. Las notas se pliegan a tres líneas. Una lista sin carátula muestra un mosaico de cuatro.
+* Página de artista: el botón grande reproduce las populares, con Radio y aleatorio al lado. Se ven cinco populares en vez de tres y la biografía pasa al final.
 
 ## 0.4.0 — Servicio y repositorios en Kotlin (R2)
 
