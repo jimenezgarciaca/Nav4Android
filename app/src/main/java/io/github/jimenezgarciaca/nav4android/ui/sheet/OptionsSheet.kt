@@ -58,7 +58,7 @@ class OptionsSheetState {
     var title by mutableStateOf("")
     var subtitle by mutableStateOf("")
     var coverArtId by mutableStateOf<String?>(null)
-    @DrawableRes var placeholder by mutableStateOf(R.drawable.ic_placeholder_album)
+    var placeholder by mutableStateOf(R.drawable.ic_placeholder_album)
     var circleCover by mutableStateOf(false)
     /** null: sin corazón. */
     var favorite by mutableStateOf<Boolean?>(null)
