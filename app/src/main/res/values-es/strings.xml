@@ -568,4 +568,10 @@
     <string name="player_repeat">Repetir</string>
     <string name="player_sleep_timer">Temporizador</string>
     <string name="player_open_queue">Cola</string>
+    <string name="sheet_quick_next">Siguiente</string>
+    <string name="sheet_quick_queue">A la cola</string>
+    <string name="sheet_quick_playlist">A una lista</string>
+    <string name="sheet_remove_download">Eliminar descarga</string>
+    <string name="sheet_remove_downloads">Eliminar descargas</string>
+    <string name="track_info_rate">Valorar</string>
 </resources>

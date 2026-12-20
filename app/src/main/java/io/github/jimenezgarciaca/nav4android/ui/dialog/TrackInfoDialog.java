@@ -22,6 +22,7 @@ import java.util.Objects;
 
 public class TrackInfoDialog extends DialogFragment {
     private static final String ARG_TITLE = "track_info_title";
+    private static final String ARG_TRACK = "track";
     private static final String ARG_ARTIST = "track_info_artist";
     private static final String ARG_EXTRAS = "track_info_extras";
 
@@ -47,6 +48,13 @@ public class TrackInfoDialog extends DialogFragment {
         return dialog;
     }
 
+    /** Con la canción, el diálogo ofrece "Valorar" (R3: la valoración pasa a la información). */
+    public static TrackInfoDialog newInstance(MediaMetadata mediaMetadata, io.github.jimenezgarciaca.nav4android.subsonic.models.Child track) {
+        TrackInfoDialog dialog = newInstance(mediaMetadata);
+        if (track != null) dialog.requireArguments().putParcelable(ARG_TRACK, track);
+        return dialog;
+    }
+
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -63,10 +71,21 @@ public class TrackInfoDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         bind = DialogTrackInfoBinding.inflate(getLayoutInflater());
 
-        return new MaterialAlertDialogBuilder(requireActivity())
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireActivity())
                 .setView(bind.getRoot())
-                .setPositiveButton(R.string.track_info_dialog_positive_button, (dialog, id) -> dialog.cancel())
-                .create();
+                .setPositiveButton(R.string.track_info_dialog_positive_button, (dialog, id) -> dialog.cancel());
+        io.github.jimenezgarciaca.nav4android.subsonic.models.Child track =
+                getArguments() != null ? getArguments().getParcelable(ARG_TRACK) : null;
+        if (track != null) {
+            builder.setNeutralButton(R.string.track_info_rate, (dialog, id) -> {
+                Bundle bundle = new Bundle();
+                bundle.putParcelable(Constants.TRACK_OBJECT, track);
+                RatingDialog rating = new RatingDialog();
+                rating.setArguments(bundle);
+                rating.show(requireActivity().getSupportFragmentManager(), null);
+            });
+        }
+        return builder.create();
     }
 
     @Override

@@ -328,6 +328,6 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
     }
 
     override fun trackInfo() {
-        TrackInfoDialog.newInstance(metadata).show(requireActivity().supportFragmentManager, null)
+        TrackInfoDialog.newInstance(metadata, viewModel.liveMedia.value).show(requireActivity().supportFragmentManager, null)
     }
 }

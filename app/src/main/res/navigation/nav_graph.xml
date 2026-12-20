@@ -138,32 +138,32 @@
         android:id="@+id/songBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.SongBottomSheetDialog"
         android:label="SongBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_song_dialog" />
+ />
     <dialog
         android:id="@+id/playlistBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.PlaylistBottomSheetDialog"
         android:label="PlaylistBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_playlist_dialog" />
+ />
     <dialog
         android:id="@+id/playlistRowBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.PlaylistRowBottomSheetDialog"
         android:label="PlaylistRowBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_playlist_row_dialog" />
+ />
     <dialog
         android:id="@+id/artistBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.ArtistBottomSheetDialog"
         android:label="ArtistBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_artist_dialog" />
+ />
     <dialog
         android:id="@+id/albumBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.AlbumBottomSheetDialog"
         android:label="AlbumBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_album_dialog" />
+ />
     <dialog
         android:id="@+id/downloadBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.DownloadedBottomSheetDialog"
         android:label="DownloadBottomSheetDialog"
-        tools:layout="@layout/bottom_sheet_downloaded_dialog" />
+ />
     <!-- Radios: la misma página de Inicio mostrando solo las emisoras (sección propia en la barra). -->
     <fragment
         android:id="@+id/radioFragment"
