@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
+import android.util.Log;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.MediaController;
@@ -324,16 +325,30 @@ public class PlayerBottomSheetFragment extends Fragment {
         runProgressBarHandler(isPlaying);
     }
 
+    // Los botones de la barra mínima mandan al reproductor directamente. Antes pulsaban los botones
+    // del reproductor desplegado, que en R3 ya no son vistas (fallaba con NullPointerException).
     private void setHeaderMediaController() {
-        bind.playerHeaderLayout.playerHeaderButton.setOnClickListener(view -> {
-            bind.getRoot().findViewById(R.id.exo_play_pause).performClick();
-        });
-        bind.playerHeaderLayout.playerHeaderNextMediaButton.setOnClickListener(view -> {
-            bind.getRoot().findViewById(R.id.exo_next).performClick();
-        });
-        bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setOnClickListener(view -> {
-            bind.getRoot().findViewById(R.id.exo_prev).performClick();
-        });
+        bind.playerHeaderLayout.playerHeaderButton.setOnClickListener(view -> withBrowser(browser -> {
+            if (browser.isPlaying()) {
+                browser.pause();
+            } else {
+                if (browser.getPlaybackState() == Player.STATE_IDLE) browser.prepare();
+                if (browser.getPlaybackState() == Player.STATE_ENDED) browser.seekToDefaultPosition();
+                browser.play();
+            }
+        }));
+        bind.playerHeaderLayout.playerHeaderNextMediaButton.setOnClickListener(view -> withBrowser(MediaBrowser::seekToNext));
+        bind.playerHeaderLayout.playerHeaderPreviousMediaButton.setOnClickListener(view -> withBrowser(MediaBrowser::seekToPrevious));
+    }
+
+    private void withBrowser(java.util.function.Consumer<MediaBrowser> action) {
+        ListenableFuture<MediaBrowser> future = mediaBrowserListenableFuture;
+        if (future == null || !future.isDone()) return;
+        try {
+            action.accept(future.get());
+        } catch (Exception e) {
+            Log.e("PlayerBottomSheet", "Reproductor no disponible", e);
+        }
     }
 
     private void setHeaderNextButtonState(boolean isEnabled) {
