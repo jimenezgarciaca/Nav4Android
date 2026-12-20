@@ -71,7 +71,6 @@
     <string name="download_directory_set">Set where music is downloaded</string>
     <string name="download_info_empty_subtitle">Once you download a song, you\'ll find it here</string>
     <string name="download_info_empty_title">No downloads yet!</string>
-    <string name="download_item_single_subtitle_formatter">%1$s items</string>
     <string name="download_shuffle_all_subtitle">Shuffle all</string>
     <string name="download_storage_dialog_sub_summary">For the changes to take effect, restart the app.</string>
     <string name="download_storage_dialog_summary">Changing the destination of downloaded files from one storage to another will result in the immediate deletion of any previously downloaded files in the other storage.</string>
@@ -86,7 +85,6 @@
         <item quantity="one">Removed %d missing download.</item>
         <item quantity="other">Removed %d missing downloads.</item>
     </plurals>
-    <string name="download_refresh_button_content_description">Refresh downloaded items</string>
     <string name="downloaded_bottom_sheet_add_to_queue">Add to queue</string>
     <string name="downloaded_bottom_sheet_play_next">Play next</string>
     <string name="downloaded_bottom_sheet_remove">Remove</string>
@@ -149,12 +147,7 @@
     <string name="menu_download_all_button">Download all</string>
     <string name="menu_rate_album">Rate album</string>
     <string name="menu_download_label">Download</string>
-    <string name="menu_group_by_album">Album</string>
     <string name="menu_group_by_artist">Artist</string>
-    <string name="menu_group_by_genre">Genre</string>
-    <string name="menu_group_by_playlist">Playlist</string>
-    <string name="menu_group_by_track">Track</string>
-    <string name="menu_group_by_year">Year</string>
     <string name="menu_home_label">Home</string>
     <string name="menu_library_label">Library</string>
     <string name="menu_search_button">Search</string>
@@ -574,4 +567,8 @@
     <string name="search_filter_all">All</string>
     <string name="search_see_all">See all</string>
     <string name="search_kind_artist">Artist</string>
+    <string name="content_description_back">Back</string>
+    <string name="download_refresh_menu">Find missing downloads</string>
+    <string name="download_play_all">Play</string>
+    <string name="download_group_playlists">Playlists</string>
 </resources>
