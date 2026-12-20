@@ -572,4 +572,5 @@
         <item quantity="other">%d tracks</item>
     </plurals>
     <string name="album_page_download_started">Downloading the album</string>
+    <string name="playlist_page_downloaded_count">%1$d downloaded</string>
 </resources>

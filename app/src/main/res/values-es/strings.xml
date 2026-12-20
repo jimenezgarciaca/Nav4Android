@@ -552,4 +552,5 @@
         <item quantity="other">%d pistas</item>
     </plurals>
     <string name="album_page_download_started">Descargando el álbum</string>
+    <string name="playlist_page_downloaded_count">%1$d descargadas</string>
 </resources>

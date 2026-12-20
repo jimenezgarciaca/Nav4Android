@@ -32,6 +32,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
 import io.github.jimenezgarciaca.nav4android.R;
+import io.github.jimenezgarciaca.nav4android.repository.DownloadRepository;
+import io.github.jimenezgarciaca.nav4android.ui.page.PlaylistHeaderActions;
+import io.github.jimenezgarciaca.nav4android.ui.page.PlaylistHeaderHost;
 import io.github.jimenezgarciaca.nav4android.databinding.FragmentPlaylistPageBinding;
 import io.github.jimenezgarciaca.nav4android.glide.CustomGlideRequest;
 import io.github.jimenezgarciaca.nav4android.interfaces.ClickCallback;
@@ -126,7 +129,6 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         init(playlistArg);
         initAppBar();
         initMusicButton();
-        initBackCover();
         initSongsView();
         initKeepSynced(savedInstanceState == null);
         initRenameResult();
@@ -189,18 +191,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_download_playlist) {
-            if (downloadAllWaiting) return true;
-            downloadAllWaiting = true;
-            LiveData<List<Child>> live = playlistPageViewModel.songs();
-            live.observe(getViewLifecycleOwner(), new Observer<List<Child>>() {
-                @Override
-                public void onChanged(List<Child> songs) {
-                    if (songs == null) return;
-                    live.removeObserver(this);
-                    downloadAllWaiting = false;
-                    downloadMissing(songs);
-                }
-            });
+            downloadAll();
             return true;
         } else if (item.getItemId() == R.id.action_keep_synced) {
             // If the songs are still loading, the songs observer runs the download when they arrive.
@@ -251,7 +242,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             playlist.setName(name);
             if (bind != null) {
                 bind.animToolbar.setTitle(name);
-                bind.playlistNameLabel.setText(name);
+                PlaylistHeaderHost.attach(bind.playlistHeaderComposeView, playlist,
+                        playlistPageViewModel.getPlaylistSongLiveList(), new DownloadRepository().getLiveDownload(), headerActions());
             }
         });
     }
@@ -316,9 +308,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
         bind.animToolbar.setTitle(playlistPageViewModel.getPlaylist().getName());
 
-        bind.playlistNameLabel.setText(playlistPageViewModel.getPlaylist().getName());
-        bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, playlistPageViewModel.getPlaylist().getSongCount()));
-        bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
+        PlaylistHeaderHost.attach(bind.playlistHeaderComposeView, playlistPageViewModel.getPlaylist(),
+                playlistPageViewModel.getPlaylistSongLiveList(), new DownloadRepository().getLiveDownload(), headerActions());
 
         bind.animToolbar.setNavigationOnClickListener(v -> {
             hideKeyboard(v);
@@ -328,97 +319,46 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
     }
 
+    /** Acciones de la cabecera en Compose (R3, esquema A). */
+    private PlaylistHeaderActions headerActions() {
+        return new PlaylistHeaderActions() {
+            @Override
+            public void onPlay() {
+                play(false);
+            }
+
+            @Override
+            public void onShuffle() {
+                play(true);
+            }
+
+            @Override
+            public void onDownload() {
+                downloadAll();
+            }
+        };
+    }
+
+    private void play(boolean shuffle) {
+        List<Child> songs = playlistPageViewModel.getPlaylistSongLiveList().getValue();
+        if (songs == null || songs.isEmpty()) return;
+        List<Child> queue = new ArrayList<>(songs);
+        if (shuffle) Collections.shuffle(queue);
+        MediaManager.startQueue(mediaBrowserListenableFuture, queue, 0, playlistPageViewModel.getPlaylist().getName());
+        activity.setBottomSheetInPeek(true);
+    }
+
     private void hideKeyboard(View view) {
         InputMethodManager imm = (InputMethodManager) requireActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
         imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
     private void initMusicButton() {
-
-        playlistPageViewModel.getPlaylistSongLiveList()
-                        .observe(getViewLifecycleOwner(), songs -> {
-                            if (songs != null) {
-
-                                bind.playlistPagePlayButton.setEnabled(!songs.isEmpty());
-                                bind.playlistPageShuffleButton.setEnabled(!songs.isEmpty());
-
-                                if (bind.songRecyclerViewPlaceholder != null) {
-                                    bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
-                                }
-
-                                bind.playlistPagePlayButton.setOnClickListener(v -> {
-                                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, playlistPageViewModel.getPlaylist().getName());
-                                    activity.setBottomSheetInPeek(true);
-                                });
-                                bind.playlistPageShuffleButton.setOnClickListener(v -> {
-                                    List<Child> shuffled = new ArrayList<>(songs);
-                                    Collections.shuffle(shuffled);
-                                    MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, playlistPageViewModel.getPlaylist().getName());
-                                    activity.setBottomSheetInPeek(true);
-                                });
-                            }
-                        });
-    }
-
-    private void initBackCover() {
-        // Observe with the view lifecycle, not the activity. The view model is
-        // activity-scoped, so observing its shared LiveData with requireActivity()
-        // left one observer per opened playlist registered for the whole session,
-        // each retaining this fragment's view tree (the cover ImageViews) — the
-        // heap climbed with every playlist opened until OOM. getViewLifecycleOwner()
-        // removes the observer at onDestroyView so the view tree can be collected.
-        // See issue #696.
-        Playlist playlist = playlistPageViewModel.getPlaylist();
-
-        if (playlist == null || bind == null) return;
-
-        String playlistCoverId = playlist.getCoverArtId();
-
-        if (playlistCoverId != null && !playlistCoverId.trim().isEmpty()) {
-            bind.playlistCoverImageViewSingle.setVisibility(View.VISIBLE);
-
-            CustomGlideRequest.Builder
-                    .from(requireContext(), playlistCoverId, CustomGlideRequest.ResourceType.Playlist)
-                    .build()
-                    .into(bind.playlistCoverImageViewSingle);
-
-        } else {
-            playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-                if (bind != null && songs != null && !songs.isEmpty()) {
-
-                    List<Child> randomSongs = new ArrayList<>(songs);
-                    Collections.shuffle(randomSongs);
-
-                    // Load Top-Left image (round top-left corner only)
-                    CustomGlideRequest.Builder
-                            .from(requireContext(), !randomSongs.isEmpty() ? randomSongs.get(0).getCoverArtId() : null, CustomGlideRequest.ResourceType.Song)
-                            .build()
-                            .transform(new GranularRoundedCorners(CustomGlideRequest.CORNER_RADIUS, 0, 0, 0))
-                            .into(bind.playlistCoverImageViewTopLeft);
-
-                    // Load Top-Right image (round top-right corner only)
-                    CustomGlideRequest.Builder
-                            .from(requireContext(), randomSongs.size() > 1 ? randomSongs.get(1).getCoverArtId() : null, CustomGlideRequest.ResourceType.Song)
-                            .build()
-                            .transform(new GranularRoundedCorners(0, CustomGlideRequest.CORNER_RADIUS, 0, 0))
-                            .into(bind.playlistCoverImageViewTopRight);
-
-                    // Load Bottom-Left image (round bottom-left corner only)
-                    CustomGlideRequest.Builder
-                            .from(requireContext(), randomSongs.size() > 2 ? randomSongs.get(2).getCoverArtId() : null, CustomGlideRequest.ResourceType.Song)
-                            .build()
-                            .transform(new GranularRoundedCorners(0, 0, 0, CustomGlideRequest.CORNER_RADIUS))
-                            .into(bind.playlistCoverImageViewBottomLeft);
-
-                    // Load Bottom-Right image (round bottom-right corner only)
-                    CustomGlideRequest.Builder
-                            .from(requireContext(), randomSongs.size() > 3 ? randomSongs.get(3).getCoverArtId() : null, CustomGlideRequest.ResourceType.Song)
-                            .build()
-                            .transform(new GranularRoundedCorners(0, 0, CustomGlideRequest.CORNER_RADIUS, 0))
-                            .into(bind.playlistCoverImageViewBottomRight);
-                }
-            });
-        }
+        playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
+            if (songs != null && bind != null && bind.songRecyclerViewPlaceholder != null) {
+                bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
+            }
+        });
     }
 
     private void initSongsView() {
@@ -462,9 +402,6 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             songHorizontalAdapter.setItems(songs);
             if (songs != null) {
                 bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
-                bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));
-                long totalDuration = songs.stream().mapToLong(s -> s.getDuration() != null ? s.getDuration() : 0).sum();
-                bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(totalDuration, false)));
                 if (keptSynced) syncIfChanged(songs);
             }
             reapplyPlayback();
@@ -536,5 +473,20 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private void setMediaBrowserListenableFuture() {
         songHorizontalAdapter.setMediaBrowserListenableFuture(mediaBrowserListenableFuture);
+    }
+
+    private void downloadAll() {
+        if (downloadAllWaiting) return;
+        downloadAllWaiting = true;
+        LiveData<List<Child>> live = playlistPageViewModel.songs();
+        live.observe(getViewLifecycleOwner(), new Observer<List<Child>>() {
+            @Override
+            public void onChanged(List<Child> songs) {
+                if (songs == null) return;
+                live.removeObserver(this);
+                downloadAllWaiting = false;
+                downloadMissing(songs);
+            }
+        });
     }
 }
