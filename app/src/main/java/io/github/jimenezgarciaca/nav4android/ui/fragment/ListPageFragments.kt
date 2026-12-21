@@ -397,7 +397,7 @@ class FavoritesFragment : ComposePageFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // Sin valor inicial vacío: el recuento queda en blanco hasta que responde el servidor.
-        SongRepository().starredSongsOrEmpty.observe(viewLifecycleOwner) { list ->
+        SongRepository().getStarredSongsOrEmpty().observe(viewLifecycleOwner) { list: List<Child>? ->
             if (list == null) return@observe
             songs = list
             // Con la descarga activada se bajan también las marcadas desde otro sitio, una vez por sesión.
