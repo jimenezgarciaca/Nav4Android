@@ -15,6 +15,7 @@
 * Hojas de opciones (canción, álbum, artista, lista y descargas) en Compose: cabecera con carátula y favorito, tres accesos en cuadro (Siguiente, A la cola, A una lista) y debajo el resto. «Valorar» pasa a Información (y sigue con mantener pulsado el corazón). «Eliminar de la lista» solo desde una lista.
 * Emisoras en Compose: «Añadir una emisora» arriba, un toque suena, ⋮ o mantener pulsado edita; tirar hacia abajo actualiza (antes, mantener pulsado el título).
 * Ajustes en Compose, con las mismas opciones, en el mismo orden y guardadas en las mismas claves.
+* Páginas de lista (álbumes de un género, recientes, más escuchados y favoritos; artistas favoritos; canciones favoritas, populares de un artista, por géneros) y Favoritos en Compose, con el marco de los catálogos. Las de canciones llevan aleatorio y un botón de reproducir; la de un género, «Reproducir mezcla».
 
 ## 0.4.0 — Servicio y repositorios en Kotlin (R2)
 
