@@ -34,10 +34,6 @@ class PlaylistClient(private val subsonic: Subsonic) {
         return service.updatePlaylist(subsonic.params, playlistId, name, isPublic, songIdToAdd, songIndexToRemove)
     }
 
-    fun deletePlaylist(id: String?): Call<ApiResponse> {
-        Log.d(TAG, "deletePlaylist()")
-        return service.deletePlaylist(subsonic.params, id)
-    }
 
     private companion object {
         const val TAG = "PlaylistClient"

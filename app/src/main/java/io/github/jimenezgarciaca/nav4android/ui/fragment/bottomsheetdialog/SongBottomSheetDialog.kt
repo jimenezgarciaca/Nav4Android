@@ -35,13 +35,11 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
     private lateinit var viewModel: SongBottomSheetViewModel
     private var playlistId: String? = null
     private var playlistName: String? = null
-    private var position = -1
 
     override fun setup(args: Bundle): Boolean {
         song = args.getParcelable(Constants.TRACK_OBJECT) ?: return false
         playlistId = args.getString(Constants.PLAYLIST_ID)
         playlistName = args.getString(Constants.PLAYLIST_NAME)
-        position = args.getInt(Constants.ITEM_POSITION, -1)
         viewModel = ViewModelProvider(requireActivity())[SongBottomSheetViewModel::class.java]
         viewModel.setSong(song)
 
@@ -72,7 +70,6 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
         if (song.artistId != null) rows += SheetAction(R.drawable.ic_artists, R.string.song_bottom_sheet_go_to_artist, ::goToArtist)
         rows += if (isDownloaded()) SheetAction(R.drawable.ic_delete, R.string.sheet_remove_download, ::removeDownload)
         else SheetAction(R.drawable.ic_download, R.string.song_bottom_sheet_download, ::download)
-        if (playlistId != null && position != -1) rows += SheetAction(R.drawable.ic_delete, R.string.song_bottom_sheet_remove_from_playlist, ::removeFromPlaylist)
         rows += SheetAction(R.drawable.ic_info_stream, R.string.player_menu_info, ::info)
         state.rows = rows
     }
@@ -148,35 +145,4 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
         }
     }
 
-    // La hoja ya está cerrada: los avisos van a la actividad. La página de la lista quita la fila y deshace.
-    private fun removeFromPlaylist() {
-        val id = playlistId ?: return
-        val song = song
-        val index = position
-        val activity = main
-        val pageViewModel = ViewModelProvider(activity)[PlaylistPageViewModel::class.java]
-        pageViewModel.removeSong(id, index, object : PlaylistRepository.AddToPlaylistCallback {
-            override fun onSuccess() {
-                val bind = activity.bind ?: return
-                Snackbar.make(bind.playerBottomSheet, R.string.playlist_chooser_dialog_toast_remove_success, Snackbar.LENGTH_LONG)
-                    .setAnchorView(activity.snackbarAnchor)
-                    .setAction(R.string.song_bottom_sheet_undo) {
-                        pageViewModel.restoreSong(id, song, index, object : PlaylistRepository.PlaylistActionCallback {
-                            override fun onSuccess() {}
-                            override fun onFailure() {
-                                if (activity.bind == null) return
-                                Toast.makeText(activity, R.string.song_bottom_sheet_undo_failure, Toast.LENGTH_SHORT).show()
-                            }
-                        })
-                    }.show()
-            }
-
-            override fun onFailure() {
-                if (activity.bind == null) return
-                Toast.makeText(activity, R.string.playlist_chooser_dialog_toast_remove_failure, Toast.LENGTH_SHORT).show()
-            }
-
-            override fun onAllSkipped() {}
-        })
-    }
 }

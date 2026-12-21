@@ -28,7 +28,6 @@ import io.github.jimenezgarciaca.nav4android.service.MediaManager
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Playlist
 import io.github.jimenezgarciaca.nav4android.ui.components.SongRow
-import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaylistEditorDialog
 import io.github.jimenezgarciaca.nav4android.ui.page.PageMenuItem
 import io.github.jimenezgarciaca.nav4android.ui.page.PageScaffold
 import io.github.jimenezgarciaca.nav4android.ui.page.PlaylistHeader
@@ -90,15 +89,6 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
             keptStateKnown = true
         }
         viewModel.playlistSongLiveList.observe(viewLifecycleOwner) { songs -> if (songs != null && keptSynced) syncIfChanged(songs) }
-        activity.supportFragmentManager.setFragmentResultListener(PlaylistEditorDialog.RESULT_RENAMED, viewLifecycleOwner) { _, result ->
-            val current = viewModel.playlist ?: return@setFragmentResultListener
-            val name = result.getString(PlaylistEditorDialog.RESULT_NAME) ?: return@setFragmentResultListener
-            if (current.id != result.getString(PlaylistEditorDialog.RESULT_PLAYLIST_ID)) return@setFragmentResultListener
-            current.name = name
-            // Copia para que Compose vuelva a pintar la cabecera.
-            playlist = null
-            playlist = current
-        }
     }
 
     override fun onStart() {
@@ -129,8 +119,6 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
             PageMenuItem(R.string.menu_keep_synced_button, checked = kept) { toggleKeepSynced(!kept) },
             if (pinned) PageMenuItem(R.string.menu_unpin_button) { viewModel.setPinned(false) }
             else PageMenuItem(R.string.menu_pin_button) { viewModel.setPinned(true) },
-            PageMenuItem(R.string.menu_edit_playlist_button, onClick = ::editSongs),
-            PageMenuItem(R.string.menu_edit_playlist_details_button, onClick = ::editDetails),
         )) {
             item("header") { PlaylistHeader(p, songs, downloads, this@PlaylistPageFragment) }
             if (songs != null && tracks.isEmpty()) {
@@ -153,8 +141,6 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
         val p = viewModel.playlist ?: return
         activity.navController.navigate(R.id.songBottomSheetDialog, Bundle().apply {
             putParcelable(Constants.TRACK_OBJECT, song)
-            // Mientras se guarda un cambio de la lista no se ofrece quitar (la posición podría no valer).
-            putInt(Constants.ITEM_POSITION, if (viewModel.isWriting) -1 else index)
             putString(Constants.PLAYLIST_ID, p.id)
             putString(Constants.PLAYLIST_NAME, p.name)
         })
@@ -176,15 +162,6 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
         if (!viewModel.setKeptSynced(on)) return
         keptSynced = on
         if (on) downloadMissing(viewModel.songs().value)
-    }
-
-    private fun editSongs() {
-        activity.navController.navigate(R.id.playlistEditorFragment, Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, viewModel.playlist) })
-    }
-
-    private fun editDetails() {
-        PlaylistEditorDialog().apply { arguments = Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, viewModel.playlist) } }
-            .show(activity.supportFragmentManager, null)
     }
 
     private fun syncIfChanged(songs: List<Child>) {

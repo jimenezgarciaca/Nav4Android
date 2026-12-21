@@ -215,10 +215,6 @@ open class PlaylistRepository {
     interface PlaylistActionCallback {
         fun onSuccess()
         fun onFailure()
-
-        fun onEmptied() {
-            onFailure()
-        }
     }
 
     /**
@@ -264,14 +260,6 @@ open class PlaylistRepository {
     private fun visibilityToSend(playlistId: String?): Boolean? =
         if (playlistDao.isPlaylistPublic(playlistId) == true) true else null
 
-    fun removeSongFromPlaylist(playlistId: String?, index: Int, callback: AddToPlaylistCallback?) {
-        val indexes = arrayListOf(index)
-        Thread {
-            playlistClient.updatePlaylist(playlistId, null, visibilityToSend(playlistId), null, indexes)
-                .enqueue(editCallback(callback))
-        }.start()
-    }
-
     private fun editCallback(callback: AddToPlaylistCallback?): Callback<ApiResponse> = object : Callback<ApiResponse> {
         override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
             if (isAccepted(response)) {
@@ -291,26 +279,6 @@ open class PlaylistRepository {
         playlistClient.createPlaylist(playlistId, name, songsId).enqueue(resultHandler(callback))
     }
 
-    fun updatePlaylist(playlistId: String?, name: String?, songsId: ArrayList<String>?, callback: PlaylistActionCallback?) {
-        Thread {
-            playlistClient.updatePlaylist(playlistId, name, visibilityToSend(playlistId), null, null)
-                .enqueue(object : Callback<ApiResponse> {
-                    override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
-                        if (isAccepted(response)) {
-                            updateLocalPlaylistName(playlistId, name)
-                            replacePlaylistSongs(playlistId, songsId, callback)
-                        } else {
-                            callback?.onFailure()
-                        }
-                    }
-
-                    override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
-                        callback?.onFailure()
-                    }
-                })
-        }.start()
-    }
-
     private fun resultHandler(callback: PlaylistActionCallback?): Callback<ApiResponse> = object : Callback<ApiResponse> {
         override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
             if (isAccepted(response)) {
@@ -324,29 +292,6 @@ open class PlaylistRepository {
         override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
             callback?.onFailure()
         }
-    }
-
-    /**
-     * Known limitation: the rename runs first and is not undone when the contents fail, so such a
-     * save leaves the playlist renamed while reporting failure. The rename also writes the new
-     * name to the local database, so the app's own playlist lists show the new name while the
-     * open page still shows the old one.
-     *
-     * The failure path deliberately does not refresh, a reload through the server that just failed
-     * can itself come back as an HTTP error, which this app reports as the playlist being gone and
-     * closes the page. The success paths do refresh.
-     */
-    private fun replacePlaylistSongs(playlistId: String?, songsId: ArrayList<String>?, callback: PlaylistActionCallback?) {
-        if (songsId.isNullOrEmpty()) {
-            notifyPlaylistChanged()
-            callback?.onSuccess()
-            return
-        }
-        playlistClient.createPlaylist(playlistId, null, songsId).enqueue(resultHandler(callback))
-    }
-
-    private fun updateLocalPlaylistName(id: String?, newName: String?) {
-        Thread { playlistDao.updateName(id, newName) }.start()
     }
 
     fun updateLastPlayed(playlistId: String?) {
@@ -411,29 +356,6 @@ open class PlaylistRepository {
                 }
             }
         }.start()
-    }
-
-    fun deletePlaylist(playlistId: String?, callback: PlaylistActionCallback?) {
-        playlistClient.deletePlaylist(playlistId).enqueue(object : Callback<ApiResponse> {
-            override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
-                if (isAccepted(response)) {
-                    val server = Preferences.getServer()
-                    Thread {
-                        playlistSongDao.deleteForPlaylist(playlistId)
-                        if (server != null && playlistId != null) syncedPlaylistDao.remove(playlistId, server)
-                        playlistDao.deleteById(playlistId)
-                    }.start()
-                    notifyPlaylistChanged()
-                    callback?.onSuccess()
-                } else {
-                    callback?.onFailure()
-                }
-            }
-
-            override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
-                callback?.onFailure()
-            }
-        })
     }
 
     fun getPinnedPlaylists(): LiveData<List<PinnedPlaylist>> = pinnedPlaylistDao.getAllPinnedIds()

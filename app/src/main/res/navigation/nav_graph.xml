@@ -129,11 +129,6 @@
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistPageFragment"
         android:label="PlaylistPageFragment"
  />
-    <fragment
-        android:id="@+id/playlistEditorFragment"
-        android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistEditorFragment"
-        android:label="PlaylistEditorFragment"
- />
     <dialog
         android:id="@+id/songBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.SongBottomSheetDialog"

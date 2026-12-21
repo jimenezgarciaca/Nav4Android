@@ -49,9 +49,6 @@ interface PlaylistDao {
     @Query("SELECT isUniversal FROM playlist WHERE id = :playlistId")
     fun isPlaylistPublic(playlistId: String?): Boolean?
 
-    @Query("UPDATE playlist SET name = :newName WHERE id = :playlistId")
-    fun updateName(playlistId: String?, newName: String?)
-
     @Query("UPDATE playlist SET lastPlayed = :timestamp WHERE id = :playlistId")
     fun updateLastPlayed(playlistId: String?, timestamp: Long)
 

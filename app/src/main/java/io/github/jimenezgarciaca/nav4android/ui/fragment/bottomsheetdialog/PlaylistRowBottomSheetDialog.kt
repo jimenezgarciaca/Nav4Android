@@ -3,10 +3,7 @@ package io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation.fragment.NavHostFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.model.Download
 import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository
@@ -14,7 +11,6 @@ import io.github.jimenezgarciaca.nav4android.service.MediaManager
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Playlist
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
-import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaylistEditorDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.OptionsSheetDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.SheetAction
 import io.github.jimenezgarciaca.nav4android.util.Constants
@@ -31,7 +27,6 @@ class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
     private val repository = PlaylistRepository()
     private lateinit var playlist: Playlist
     private var pinned = false
-    private var deleteDialog: AlertDialog? = null
 
     override fun setup(args: Bundle): Boolean {
         playlist = args.getParcelable(Constants.PLAYLIST_OBJECT) ?: return false
@@ -66,15 +61,10 @@ class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
     private fun buildRows() {
         state.rows = listOf(
             SheetAction(R.drawable.ic_download, R.string.menu_download_all_button) { withSongs(::downloadAll) },
-            SheetAction(R.drawable.ic_sort_list, R.string.menu_edit_playlist_button, ::editSongs),
-            SheetAction(R.drawable.ic_edit, R.string.menu_edit_playlist_details_button, ::editDetails),
             if (pinned) SheetAction(R.drawable.ic_push_pin, R.string.menu_unpin_button) { setPinned(false) }
             else SheetAction(R.drawable.ic_push_pin, R.string.menu_pin_button) { setPinned(true) },
-            SheetAction(R.drawable.ic_delete, R.string.playlist_editor_dialog_neutral_button, ::confirmDelete),
         )
     }
-
-    private fun bundle() = Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, playlist) }
 
     // La hoja ya está cerrada al llegar las canciones: se observan en la pantalla de debajo, y si se
     // navega fuera, la acción se descarta.
@@ -95,33 +85,8 @@ class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
         }
     }
 
-    private fun editSongs() {
-        NavHostFragment.findNavController(this).navigate(R.id.playlistEditorFragment, bundle())
-    }
-
-    private fun editDetails() {
-        PlaylistEditorDialog().apply { arguments = bundle() }.show(main.supportFragmentManager, null)
-    }
-
     private fun setPinned(pin: Boolean) {
         repository.insertIfAbsent(playlist)
         if (pin) repository.pin(playlist.id) else repository.unpin(playlist.id)
-    }
-
-    // La confirmación vive en la actividad: la hoja ya se ha cerrado.
-    private fun confirmDelete() {
-        val activity = main
-        val appContext = activity.applicationContext
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.playlist_editor_dialog_neutral_button)
-            .setMessage(playlist.name)
-            .setPositiveButton(R.string.playlist_editor_dialog_neutral_button) { _, _ ->
-                repository.deletePlaylist(playlist.id, object : PlaylistRepository.PlaylistActionCallback {
-                    override fun onSuccess() = Toast.makeText(appContext, R.string.playlist_editor_dialog_action_delete_success, Toast.LENGTH_SHORT).show()
-                    override fun onFailure() = Toast.makeText(appContext, R.string.playlist_editor_dialog_action_delete_failure, Toast.LENGTH_SHORT).show()
-                })
-            }
-            .setNegativeButton(R.string.playlist_editor_dialog_negative_button, null)
-            .show()
     }
 }

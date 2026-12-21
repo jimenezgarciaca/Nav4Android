@@ -23,7 +23,4 @@ interface PlaylistService {
      */
     @GET("updatePlaylist")
     fun updatePlaylist(@QueryMap params: Map<String, String>, @Query("playlistId") playlistId: String?, @Query("name") name: String?, @Query("public") isPublic: Boolean?, @Query("songIdToAdd") songIdToAdd: ArrayList<String>?, @Query("songIndexToRemove") songIndexToRemove: ArrayList<Int>?): Call<ApiResponse>
-
-    @GET("deletePlaylist")
-    fun deletePlaylist(@QueryMap params: Map<String, String>, @Query("id") id: String?): Call<ApiResponse>
 }

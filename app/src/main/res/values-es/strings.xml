@@ -102,7 +102,6 @@
     <string name="login_title_expanded">Servidores de Subsonic</string>
     <string name="menu_login_button">Iniciar sesión</string>
     <string name="menu_add_to_playlist_button">Añadir a la lista de reproducción</string>
-    <string name="menu_edit_playlist_button">Editar lista de reproducción</string>
     <string name="menu_download_all_button">Descargar todo</string>
     <string name="menu_rate_album">Valorar álbum</string>
     <string name="menu_download_label">Descargas</string>
@@ -146,9 +145,7 @@
     <string name="playlist_duration">Duración  •  %1$s</string>
     <string name="playlist_editor_dialog_hint_name">Nombre de la lista</string>
     <string name="playlist_editor_dialog_negative_button">Cancelar</string>
-    <string name="playlist_editor_dialog_neutral_button">Eliminar</string>
     <string name="playlist_editor_dialog_positive_button">Guardar</string>
-    <string name="playlist_editor_dialog_title">Editar lista</string>
     <string name="playlist_editor_dialog_action_save_failure">Error al guardar la lista</string>
     <string name="playlist_page_empty">No hay canciones en esta lista</string>
     <string name="playlist_page_play_button">Reproducir</string>
@@ -210,7 +207,6 @@
     <string name="settings_download_wifi_only_title">Descargar solo en Wi-Fi</string>
     <string name="song_bottom_sheet_rate">Valorar</string>
     <string name="song_bottom_sheet_remove">Eliminar</string>
-    <string name="song_bottom_sheet_remove_from_playlist">Eliminar de la lista</string>
     <string name="song_subtitle_formatter">%1$s  •  %2$s  %3$s</string>
     <string name="share_no_expiration">Nunca</string>
     <string name="song_bottom_sheet_add_to_queue">Añadir a la cola</string>
@@ -278,7 +274,6 @@
     <string name="aa_artists">Artistas</string>
     <string name="aa_home">Inicio</string>
     <string name="aa_genres">Géneros</string>
-    <string name="playlist_chooser_dialog_toast_remove_success">Canción eliminada de la lista</string>
     <string name="nav_drawer_index">Índice</string>
     <string name="artist_page_title_ep_section">EPs</string>
     <string name="artist_page_title_single_section">Singles</string>
@@ -309,8 +304,6 @@
     <string name="playback_speed_manual_pitch_switch_title">Tono manual</string>
     <string name="playback_speed_manual_pitch_decrease_button_content_description">Reducir tono manual</string>
     <string name="playback_speed_manual_pitch_increase_button_content_description">Aumentar tono manual</string>
-    <string name="playlist_editor_dialog_action_delete_success">LIsta de reproducción eliminada</string>
-    <string name="playlist_editor_dialog_action_delete_failure">Error al eliminar la lista</string>
     <string name="playlist_editor_dialog_action_save_success">Lista de reproducción guardada</string>
     <string name="radio_editor_source_label">Guardar en</string>
     <string name="radio_editor_source_server">Servidor</string>
@@ -395,21 +388,14 @@
     <string name="la_shortcut_label">Introducción</string>
     <string name="artist_page_title_most_streamed_song_unavailable">No hay canciones principales disponibles\nToca para ocultar</string>
     <string name="playlist_chooser_dialog_visibility_summary_v2">Al activar esto, la lista de reproducción se hace pública. Si lo dejas como está, no cambia la visibilidad de la lista de reproducción.</string>
-    <string name="playlist_editor_dialog_action_save_empty">Una lista de reproducción debe tener al menos una pista</string>
     <string name="menu_keep_synced_button">Mantener sincronizada</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">Descargando %d pista</item>
         <item quantity="other">Descargando %d pistas</item>
     </plurals>
-    <string name="playlist_editor_hint">Arrastra el asa para reordenar y toca la papelera para quitar. No se enviará nada hasta que guardes.</string>
     <string name="playlist_editor_remove_track">Quitar pista</string>
     <string name="playlist_editor_drag_track">Arrastra para reordenar</string>
-    <string name="menu_edit_playlist_details_button">Editar detalles</string>
     <string name="playlist_details_dialog_title">Detalles de la lista de reproducción</string>
-    <string name="playlist_editor_load_failure">No se pudo cargar la lista de reproducción</string>
-    <string name="playlist_editor_removed_track">Quitada de la lista</string>
-    <string name="song_bottom_sheet_undo">Deshacer</string>
-    <string name="song_bottom_sheet_undo_failure">No se pudo restaurar la canción</string>
     <string name="la_server_switch_headers">Cabeceras HTTP personalizadas</string>
     <string name="la_server_field_server_headers">Una por línea, por ejemplo, CF-Access-Client-Id: valor</string>
     <string name="error_custom_headers_invalid">Cabecera no válida en la línea %1$s. Usa Nombre: Valor</string>
@@ -577,7 +563,5 @@
     <string name="sort_default">Por defecto</string>
     <string name="page_downloaded_icon">Descargada</string>
     <string name="filter_show_songs">Ver canciones</string>
-    <string name="playlist_editor_drag">Arrastrar para mover</string>
-    <string name="playlist_editor_remove">Quitar de la lista</string>
     <string name="login_add_server">Añadir o editar servidor</string>
 </resources>
