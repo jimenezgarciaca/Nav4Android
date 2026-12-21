@@ -863,8 +863,9 @@ object Preferences {
 
     @JvmStatic
     fun getHomeSortPlaylists(): String {
-        return App.getInstance().preferences.getString(HOME_SORT_PLAYLISTS, DEFAULT_HOME_SORT_PLAYLISTS_SORT_ORDER)
-            ?: DEFAULT_HOME_SORT_PLAYLISTS_SORT_ORDER
+        val stored = App.getInstance().preferences.getString(HOME_SORT_PLAYLISTS, DEFAULT_HOME_SORT_PLAYLISTS_SORT_ORDER)
+        // «Fijadas» ya no existe (21 dic 2026): un valor guardado antiguo vuelve al orden por nombre.
+        return if (stored == null || stored == Constants.PLAYLIST_ORDER_BY_PINNED) DEFAULT_HOME_SORT_PLAYLISTS_SORT_ORDER else stored
     }
 
     @JvmStatic

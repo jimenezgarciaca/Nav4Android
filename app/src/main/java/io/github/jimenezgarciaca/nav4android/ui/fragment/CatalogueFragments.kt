@@ -227,7 +227,6 @@ class PlaylistCatalogueFragment : CatalogueFragment<PlaylistCatalogueViewModel>(
         val SORTS = listOf(
             SortOption(Constants.PLAYLIST_ORDER_BY_NAME, R.string.menu_sort_name),
             SortOption(Constants.PLAYLIST_ORDER_BY_RANDOM, R.string.menu_sort_random),
-            SortOption(Constants.PLAYLIST_ORDER_BY_PINNED, R.string.playlist_sort_pinned),
             SortOption(Constants.PLAYLIST_ORDER_BY_DATE, R.string.menu_sort_date_created),
             SortOption(Constants.PLAYLIST_ORDER_BY_SONGS, R.string.menu_sort_song_count),
             SortOption(Constants.PLAYLIST_ORDER_BY_LAST_PLAYED, R.string.playlist_sort_last_played),

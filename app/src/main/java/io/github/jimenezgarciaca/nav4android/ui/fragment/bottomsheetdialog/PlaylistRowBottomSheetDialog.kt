@@ -26,7 +26,6 @@ import io.github.jimenezgarciaca.nav4android.util.Preferences
 class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
     private val repository = PlaylistRepository()
     private lateinit var playlist: Playlist
-    private var pinned = false
 
     override fun setup(args: Bundle): Boolean {
         playlist = args.getParcelable(Constants.PLAYLIST_OBJECT) ?: return false
@@ -49,20 +48,9 @@ class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
         return true
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        if (!::playlist.isInitialized) return
-        repository.getPinnedPlaylists().observe(viewLifecycleOwner) { list ->
-            pinned = list.any { it.playlistId == playlist.id }
-            buildRows()
-        }
-    }
-
     private fun buildRows() {
         state.rows = listOf(
             SheetAction(R.drawable.ic_download, R.string.menu_download_all_button) { withSongs(::downloadAll) },
-            if (pinned) SheetAction(R.drawable.ic_push_pin, R.string.menu_unpin_button) { setPinned(false) }
-            else SheetAction(R.drawable.ic_push_pin, R.string.menu_pin_button) { setPinned(true) },
         )
     }
 
@@ -83,10 +71,5 @@ class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
         } else {
             songs.forEach { ExternalAudioWriter.downloadToUserDirectory(activity, it, playlist.id, playlist.name) }
         }
-    }
-
-    private fun setPinned(pin: Boolean) {
-        repository.insertIfAbsent(playlist)
-        if (pin) repository.pin(playlist.id) else repository.unpin(playlist.id)
     }
 }

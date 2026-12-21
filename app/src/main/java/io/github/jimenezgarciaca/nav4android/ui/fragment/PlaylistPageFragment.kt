@@ -110,15 +110,12 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
         val songs by viewModel.playlistSongLiveList.observeAsState()
         val downloads by remember { DownloadRepository().getLiveDownload() }.observeAsState()
         val playingId by playback.currentSongId.observeAsState()
-        val pinned by remember { viewModel.isPinned(viewLifecycleOwner) }.observeAsState(false)
         val kept by viewModel.isKeptSynced().observeAsState(false)
         val tracks = songs.orEmpty()
         val done = remember(downloads) { downloads.orEmpty().filter { it.downloadState == 1 }.mapTo(HashSet()) { it.id } }
         PageScaffold(p.name.orEmpty(), ::back, listOf(
             PageMenuItem(R.string.sheet_quick_queue) { enqueue() },
             PageMenuItem(R.string.menu_keep_synced_button, checked = kept) { toggleKeepSynced(!kept) },
-            if (pinned) PageMenuItem(R.string.menu_unpin_button) { viewModel.setPinned(false) }
-            else PageMenuItem(R.string.menu_pin_button) { viewModel.setPinned(true) },
         )) {
             item("header") { PlaylistHeader(p, songs, downloads, this@PlaylistPageFragment) }
             if (songs != null && tracks.isEmpty()) {

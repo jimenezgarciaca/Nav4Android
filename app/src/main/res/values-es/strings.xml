@@ -123,8 +123,6 @@
     <string name="menu_sort_most_played">Lo más reproducido</string>
     <string name="menu_sort_most_recently_starred">Lo más destacado recientemente</string>
     <string name="menu_sort_least_recently_starred">Lo menos destacado recientemente</string>
-    <string name="menu_pin_button">Añadir a la pantalla de inicio</string>
-    <string name="menu_unpin_button">Eliminar de la pantalla de inicio</string>
     <string name="playlist_sort_both">Activo recientemente</string>
     <string name="menu_sort_year">Año</string>
     <string name="player_playback_speed">%1$.2fx</string>
@@ -295,7 +293,6 @@
     <string name="menu_play_shuffle_button">Reproducir en aleatorio</string>
     <string name="menu_add_to_queue_button">Añadir a la cola de reproducción</string>
     <string name="menu_sort_song_count">Número de canciones</string>
-    <string name="playlist_sort_pinned">Favoritos</string>
     <string name="playback_speed_decrease_button_content_description">Reducir la velocidad de reproducción</string>
     <string name="playback_speed_increase_button_content_description">Aumentar la velocidad de reproducción</string>
     <string name="playback_speed_pitch_switch_title">Mantener el tono</string>

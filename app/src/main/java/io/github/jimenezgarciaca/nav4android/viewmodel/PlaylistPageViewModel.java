@@ -10,7 +10,6 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.media3.common.util.UnstableApi;
 
-import io.github.jimenezgarciaca.nav4android.model.PinnedPlaylist;
 import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository;
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child;
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Playlist;
@@ -120,28 +119,6 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         if (isDifferentPlaylist) {
             this.songLiveList.setValue(null); // Clear old data immediately
             playlistMissingEvent.setValue(false);
-        }
-    }
-
-    @OptIn(markerClass = UnstableApi.class)
-    public LiveData<Boolean> isPinned(LifecycleOwner owner) {
-        MutableLiveData<Boolean> isPinnedLive = new MutableLiveData<>();
-
-        playlistRepository.getPinnedPlaylists().observe(owner, playlists -> {
-            isPinnedLive.postValue(playlists.stream().anyMatch(obj -> obj.getPlaylistId().equals(playlist.getId())));
-        });
-
-        return isPinnedLive;
-    }
-
-    @OptIn(markerClass = UnstableApi.class)
-    public void setPinned(boolean isNowPinned) {
-        playlistRepository.insertIfAbsent(playlist);
-
-        if (isNowPinned) {
-            playlistRepository.pin(playlist.getId());
-        } else {
-            playlistRepository.unpin(playlist.getId());
         }
     }
 

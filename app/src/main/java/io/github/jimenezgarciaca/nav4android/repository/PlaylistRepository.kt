@@ -11,7 +11,6 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Observer
 import io.github.jimenezgarciaca.nav4android.App
 import io.github.jimenezgarciaca.nav4android.database.AppDatabase
-import io.github.jimenezgarciaca.nav4android.model.PinnedPlaylist
 import io.github.jimenezgarciaca.nav4android.model.PlaylistSong
 import io.github.jimenezgarciaca.nav4android.subsonic.base.ApiResponse
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
@@ -298,16 +297,6 @@ open class PlaylistRepository {
         Thread { playlistDao.updateLastPlayed(playlistId, System.currentTimeMillis()) }.start()
     }
 
-    fun pin(id: String?) {
-        if (id == null) return
-        Thread { pinnedPlaylistDao.pin(id) }.start()
-    }
-
-    fun unpin(id: String?) {
-        if (id == null) return
-        Thread { pinnedPlaylistDao.unpin(id) }.start()
-    }
-
     // Keyed by the server URL, not the server id preference, which only one of the two login screens writes.
     fun isKeptSynced(id: String?): LiveData<Boolean> {
         val server = Preferences.getServer()
@@ -358,7 +347,6 @@ open class PlaylistRepository {
         }.start()
     }
 
-    fun getPinnedPlaylists(): LiveData<List<PinnedPlaylist>> = pinnedPlaylistDao.getAllPinnedIds()
 
     /**
      * Makes sure a playlist has a cached row without touching one that is already there. A replace
@@ -371,27 +359,6 @@ open class PlaylistRepository {
 
     fun delete(playlist: Playlist) {
         Thread { playlistDao.delete(playlist) }.start()
-    }
-
-    fun updatePinnedPlaylists() {
-        Thread {
-            val pinned = playlistDao.getAllSync()
-            if (pinned.isEmpty()) return@Thread
-            playlistClient.getPlaylists().enqueueSubsonic { response ->
-                val remotes = response?.playlists?.playlists ?: return@enqueueSubsonic
-                Thread {
-                    val byId = remotes.associateBy { it.id }
-                    for (p in pinned) {
-                        val r = byId[p.id] ?: continue
-                        p.name = r.name
-                        p.songCount = r.songCount
-                        p.duration = r.duration
-                        p.coverArtId = r.coverArtId
-                        playlistDao.insert(p)
-                    }
-                }.start()
-            }
-        }.start()
     }
 
     companion object {
