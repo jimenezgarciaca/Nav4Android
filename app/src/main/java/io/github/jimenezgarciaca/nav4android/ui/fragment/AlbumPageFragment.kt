@@ -27,8 +27,6 @@ import io.github.jimenezgarciaca.nav4android.ui.page.PageScaffold
 import io.github.jimenezgarciaca.nav4android.util.AssetLinkUtil
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioWriter
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.MusicUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
@@ -100,11 +98,9 @@ class AlbumPageFragment : ComposePageFragment(), AlbumHeaderActions {
         }
     }
 
-    private fun downloadedIds(songs: List<Child>): Set<String> = if (Preferences.getDownloadDirectoryUri() == null) {
+    private fun downloadedIds(songs: List<Child>): Set<String> {
         val tracker = DownloadUtil.getDownloadTracker(requireContext())
-        songs.filter { tracker.isDownloaded(it.id) }.mapTo(HashSet()) { it.id }
-    } else {
-        songs.filter { ExternalAudioReader.getUri(it) != null }.mapTo(HashSet()) { it.id }
+        return songs.filter { tracker.isDownloaded(it.id) }.mapTo(HashSet()) { it.id }
     }
 
     private fun songs(): List<Child> = viewModel.albumSongLiveList.value.orEmpty()
@@ -151,11 +147,8 @@ class AlbumPageFragment : ComposePageFragment(), AlbumHeaderActions {
     private fun downloadAlbum() {
         val list = songs()
         if (list.isEmpty()) return
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(requireContext()).download(MappingUtil.mapDownloads(list), list.map { Download(it) })
-        } else {
-            list.forEach { ExternalAudioWriter.downloadToUserDirectory(requireContext(), it) }
-        }
+        DownloadUtil.getDownloadTracker(requireContext()).download(MappingUtil.mapDownloads(list), list.map { Download(it) })
+        
         Toast.makeText(requireContext(), R.string.album_page_download_started, Toast.LENGTH_SHORT).show()
     }
 }

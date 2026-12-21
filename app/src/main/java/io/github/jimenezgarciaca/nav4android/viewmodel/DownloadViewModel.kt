@@ -13,7 +13,6 @@ import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.ui.download.DownloadEntry
 import io.github.jimenezgarciaca.nav4android.ui.download.DownloadGroup
 import io.github.jimenezgarciaca.nav4android.ui.download.DownloadGrouping
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
 import io.github.jimenezgarciaca.nav4android.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -48,8 +47,6 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
     val state: StateFlow<DownloadState> = _state.asStateFlow()
 
     /** -1 sin carpeta; 0 sin cambios; n descargas quitadas. */
-    private val _refreshResult = MutableSharedFlow<Int>(extraBufferCapacity = 1)
-    val refreshResult: SharedFlow<Int> = _refreshResult
 
     private var all: List<Child> = emptyList()
     private var playlistCovers: Map<String, String> = emptyMap()
@@ -122,31 +119,5 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
         if (ids.isEmpty()) return emptyMap()
         val dao = AppDatabase.getInstance().playlistDao()
         return ids.mapNotNull { id -> runCatching { dao.getPlaylistCoverArtId(id) }.getOrNull()?.let { id to it } }.toMap()
-    }
-
-    fun refreshExternalDownloads() {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (Preferences.getDownloadDirectoryUri() == null) {
-                _refreshResult.tryEmit(-1)
-                return@launch
-            }
-            val downloads = repository.getAllDownloads()
-            val missing = downloads.filter { download ->
-                val uri = download.downloadUri?.takeIf { it.isNotEmpty() }?.let(Uri::parse) ?: return@filter false
-                if (!uri.scheme.equals("content", ignoreCase = true)) return@filter false
-                val file = try {
-                    DocumentFile.fromSingleUri(getApplication(), uri)
-                } catch (e: SecurityException) {
-                    null
-                }
-                file == null || !file.exists()
-            }
-            if (missing.isNotEmpty()) {
-                missing.forEach { ExternalAudioReader.removeMetadata(it) }
-                repository.delete(missing.map { it.id })
-                ExternalAudioReader.refreshCache()
-            }
-            _refreshResult.tryEmit(missing.size)
-        }
     }
 }

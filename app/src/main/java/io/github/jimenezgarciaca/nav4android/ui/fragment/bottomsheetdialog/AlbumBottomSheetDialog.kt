@@ -17,8 +17,6 @@ import io.github.jimenezgarciaca.nav4android.ui.sheet.OptionsSheetDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.SheetAction
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioWriter
 import io.github.jimenezgarciaca.nav4android.util.FavoriteRegistry
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
@@ -53,7 +51,6 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
         super.onViewCreated(view, savedInstanceState)
         if (!::album.isInitialized) return
         viewModel.albumTracks.observe(viewLifecycleOwner) { tracks = it; buildRows() }
-        MappingUtil.observeExternalAudioRefresh(viewLifecycleOwner) { buildRows() }
     }
 
     private fun buildRows() {
@@ -70,9 +67,7 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
     private fun anyDownloaded(): Boolean {
         val songs = tracks.orEmpty()
         if (songs.isEmpty()) return false
-        return if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(requireContext()).areDownloaded(MappingUtil.mapDownloads(songs))
-        } else songs.any { ExternalAudioReader.getUri(it) != null }
+        return DownloadUtil.getDownloadTracker(requireContext()).areDownloaded(MappingUtil.mapDownloads(songs))
     }
 
     // La hoja se cierra al tocar; si las pistas aún no han llegado, se esperan en la actividad.
@@ -105,19 +100,13 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
 
     private fun downloadAll(songs: List<Child>) {
         val context = main
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(context).download(MappingUtil.mapDownloads(songs), songs.map { Download(it) })
-        } else {
-            songs.forEach { ExternalAudioWriter.downloadToUserDirectory(context, it) }
-        }
+        DownloadUtil.getDownloadTracker(context).download(MappingUtil.mapDownloads(songs), songs.map { Download(it) })
+        
     }
 
     private fun removeAll(songs: List<Child>) {
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(main).remove(MappingUtil.mapDownloads(songs), songs.map { Download(it) })
-        } else {
-            songs.forEach { ExternalAudioReader.delete(it) }
-        }
+        DownloadUtil.getDownloadTracker(main).remove(MappingUtil.mapDownloads(songs), songs.map { Download(it) })
+        
     }
 
     private fun goToArtist() {

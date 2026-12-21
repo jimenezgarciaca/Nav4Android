@@ -11,7 +11,6 @@ import io.github.jimenezgarciaca.nav4android.ui.sheet.OptionsSheetDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.SheetAction
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
 
@@ -54,10 +53,7 @@ class DownloadedBottomSheetDialog : OptionsSheetDialog() {
     }
 
     private fun remove() {
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(main).remove(MappingUtil.mapDownloads(songs), songs.map { Download(it) })
-        } else {
-            songs.forEach { ExternalAudioReader.delete(it) }
-        }
+        DownloadUtil.getDownloadTracker(main).remove(MappingUtil.mapDownloads(songs), songs.map { Download(it) })
+        
     }
 }

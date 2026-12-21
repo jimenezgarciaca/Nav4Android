@@ -28,8 +28,6 @@ import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaylistChooserDialog
 import io.github.jimenezgarciaca.nav4android.ui.fragment.PlayerBottomSheetFragment
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioWriter
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
 import io.github.jimenezgarciaca.nav4android.viewmodel.PlaybackViewModel
@@ -102,7 +100,6 @@ class PlayerQueueBridge @JvmOverloads constructor(
                 val downloadedIds = remember(liveDownloads) {
                     liveDownloads?.mapNotNull { it.id }?.toSet() ?: emptySet()
                 }
-                val externalRefresh by ExternalAudioReader.getRefreshEvents().observeAsState()
                 val scope = rememberCoroutineScope()
                 val latestRaw by rememberUpdatedState(rawChildList)
 
@@ -154,7 +151,6 @@ class PlayerQueueBridge @JvmOverloads constructor(
                     currentSongId = currentSongIdState,
                     isPlaying = effectiveIsPlaying,
                     downloadedIds = downloadedIds,
-                    externalRefreshTrigger = externalRefresh,
                     onTrackClick = { clickedIndex, clickedSong, currentSnapshot ->
                         val browserFuture = fragment.mediaBrowserListenableFuture ?: return@PlayerQueueSheet
                         browserFuture.addListener({
@@ -307,49 +303,41 @@ class PlayerQueueBridge @JvmOverloads constructor(
         }
         fragment.viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             var count = 0
-            if (Preferences.getDownloadDirectoryUri() == null) {
-                val dm = DownloadUtil.getDownloadTracker(context)
-                if (dm != null) {
-                    val validItems = mutableListOf<androidx.media3.common.MediaItem>()
-                    val validModels = mutableListOf<Download>()
-                    for (song in songs) {
-                        try {
-                            // mapDownload y no mapMediaItem: este último da la URL de streaming
-                            // (transcodificada), no la de descarga.
-                            val item = MappingUtil.mapDownload(song)
-                            if (item != null) {
-                                validItems.add(item)
-                                validModels.add(Download(song).apply {
-                                    artist = song.artist
-                                    album = song.album
-                                    coverArtId = song.coverArtId
-                                })
-                            }
-                        } catch (e: Exception) {
-                            Log.e("PlayerQueueBridge", "Skipping unmappable song in downloadAll: ${song.id}", e)
+            val dm = DownloadUtil.getDownloadTracker(context)
+            if (dm != null) {
+                val validItems = mutableListOf<androidx.media3.common.MediaItem>()
+                val validModels = mutableListOf<Download>()
+                for (song in songs) {
+                    try {
+                        // mapDownload y no mapMediaItem: este último da la URL de streaming
+                        // (transcodificada), no la de descarga.
+                        val item = MappingUtil.mapDownload(song)
+                        if (item != null) {
+                            validItems.add(item)
+                            validModels.add(Download(song).apply {
+                                artist = song.artist
+                                album = song.album
+                                coverArtId = song.coverArtId
+                            })
                         }
+                    } catch (e: Exception) {
+                        Log.e("PlayerQueueBridge", "Skipping unmappable song in downloadAll: ${song.id}", e)
                     }
-                    if (validItems.isNotEmpty()) {
-                        withContext(Dispatchers.Main) {
-                            dm.download(validItems, validModels)
-                        }
-                        count = validItems.size
-                    }
-                } else {
+                }
+                if (validItems.isNotEmpty()) {
                     withContext(Dispatchers.Main) {
-                        val currentContext = fragment.context ?: return@withContext
-                        Toast.makeText(currentContext, R.string.notification_download_failed, Toast.LENGTH_SHORT).show()
+                        dm.download(validItems, validModels)
                     }
-                    return@launch
+                    count = validItems.size
                 }
             } else {
-                for (song in songs) {
-                    if (ExternalAudioReader.getUri(song) == null) {
-                        ExternalAudioWriter.downloadToUserDirectory(context, song)
-                        count++
-                    }
+                withContext(Dispatchers.Main) {
+                    val currentContext = fragment.context ?: return@withContext
+                    Toast.makeText(currentContext, R.string.notification_download_failed, Toast.LENGTH_SHORT).show()
                 }
+                return@launch
             }
+            
             withContext(Dispatchers.Main) {
                 val currentContext = fragment.context ?: return@withContext
                 val msg = if (count > 0) {

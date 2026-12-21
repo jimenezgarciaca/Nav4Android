@@ -29,7 +29,6 @@ class DownloaderService : DownloadService(
 ) {
     override fun getDownloadManager(): DownloadManager {
         // Media3 lo pide una sola vez por proceso: es el arranque de las descargas.
-        DownloadProgressState.clearStaleNotification(this)
         val downloadManager = DownloadUtil.getDownloadManager(this)
         downloadManager.addListener(TerminalStateNotificationHelper(this))
         return downloadManager

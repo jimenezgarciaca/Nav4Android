@@ -411,24 +411,9 @@ object MappingUtil {
 
     private fun getUri(media: Child): Uri {
         val localUri = getCachedDownloads()[media.id]?.downloadUri
-        if (!localUri.isNullOrEmpty()) {
-            val local = Uri.parse(localUri)
-            // Un fichero de la carpeta propia borrado fuera de la app: mejor por streaming que no sonar.
-            if (!ExternalAudioReader.isKnownMissing(local)) return local
-        }
-
-        // Legacy check for external directory, i think this was broken/buggy
-        if (Preferences.getDownloadDirectoryUri() != null) {
-            ExternalAudioReader.getUri(media)?.let { return it }
-        }
+        if (!localUri.isNullOrEmpty()) return Uri.parse(localUri)
 
         // Fallback to streaming
         return MusicUtil.getStreamUri(media.id)
-    }
-
-    @JvmStatic
-    fun observeExternalAudioRefresh(owner: LifecycleOwner?, onRefresh: Runnable?) {
-        if (owner == null || onRefresh == null) return
-        ExternalAudioReader.getRefreshEvents().observe(owner) { onRefresh.run() }
     }
 }

@@ -15,7 +15,6 @@ import io.github.jimenezgarciaca.nav4android.ui.sheet.OptionsSheetDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.SheetAction
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioWriter
 import io.github.jimenezgarciaca.nav4android.util.LiveDataUtils
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.MusicUtil
@@ -64,12 +63,9 @@ class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
     }
 
     private fun downloadAll(activity: MainActivity, songs: List<Child>) {
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(activity).download(MappingUtil.mapDownloads(songs), songs.map { child ->
-                Download(child).apply { playlistId = playlist.id; playlistName = playlist.name }
-            })
-        } else {
-            songs.forEach { ExternalAudioWriter.downloadToUserDirectory(activity, it, playlist.id, playlist.name) }
-        }
+        DownloadUtil.getDownloadTracker(activity).download(MappingUtil.mapDownloads(songs), songs.map { child ->
+            Download(child).apply { playlistId = playlist.id; playlistName = playlist.name }
+        })
+        
     }
 }

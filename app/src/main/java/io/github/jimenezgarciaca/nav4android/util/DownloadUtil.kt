@@ -372,34 +372,6 @@ object DownloadUtil {
     }
 
     /**
-     * Usa una carpeta propia para las descargas. Las internas que hubiera se quedan y se pueden
-     * quitar desde Descargas o con "Eliminar todo". Única ruta para Ajustes y para Descargas.
-     */
-    @JvmStatic
-    fun useDownloadDirectory(context: Context, uri: Uri) {
-        try {
-            context.contentResolver.takePersistableUriPermission(
-                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-        } catch (e: SecurityException) {
-            // Sin permiso persistente vale hasta reiniciar el móvil; mejor eso que nada.
-            Log.w(TAG, "Could not persist access to the download folder", e)
-        }
-        // 2 solo desde interno: con la tarjeta SD se queda en 1 para no cambiar de sitio las descargas internas.
-        if (Preferences.getDownloadStoragePreference() != 1) Preferences.setDownloadStoragePreference(2)
-        Preferences.setDownloadDirectoryUri(uri.toString())
-        ExternalAudioReader.refreshCache()
-    }
-
-    /** Deja la carpeta propia; las descargas internas siguen donde estaban. */
-    @JvmStatic
-    fun clearDownloadDirectory() {
-        Preferences.setDownloadDirectoryUri(null)
-        if (Preferences.getDownloadStoragePreference() == 2) Preferences.setDownloadStoragePreference(0)
-        ExternalAudioReader.refreshCache()
-    }
-
-    /**
      * Queues the tracks neither on the device nor already asked for. Reports on the main thread how
      * many reached the download service, or a negative number when every start was refused. Call on
      * the main thread.
@@ -418,31 +390,18 @@ object DownloadUtil {
         val appContext = context.applicationContext
         val main = Handler(Looper.getMainLooper())
 
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            val manager = getDownloadTracker(context)
-            val missing = byId.values.filter { !manager.isDownloaded(it.id) && !manager.isRequested(it.id) }
-            val sent = manager.download(
-                MappingUtil.mapDownloads(missing),
-                missing.map { child ->
-                    Download(child).apply {
-                        this.playlistId = playlistId
-                        this.playlistName = playlistName
-                    }
+        val manager = getDownloadTracker(context)
+        val missing = byId.values.filter { !manager.isDownloaded(it.id) && !manager.isRequested(it.id) }
+        val sent = manager.download(
+            MappingUtil.mapDownloads(missing),
+            missing.map { child ->
+                Download(child).apply {
+                    this.playlistId = playlistId
+                    this.playlistName = playlistName
                 }
-            )
-            onQueued.accept(if (sent == 0 && missing.isNotEmpty()) -1 else sent)
-        } else {
-            // The folder index only builds off main. Until its first build every track reads as
-            // missing, and the writer's own size check is what keeps a file already there from
-            // being written again.
-            Thread {
-                ExternalAudioReader.ensureCache()
-                val missing = byId.values.filter {
-                    ExternalAudioReader.getUri(it) == null && !ExternalAudioWriter.isPending(it.id)
-                }
-                missing.forEach { ExternalAudioWriter.downloadToUserDirectory(appContext, it, playlistId, playlistName) }
-                main.post { onQueued.accept(missing.size) }
-            }.start()
-        }
+            }
+        )
+        onQueued.accept(if (sent == 0 && missing.isNotEmpty()) -1 else sent)
+        
     }
 }

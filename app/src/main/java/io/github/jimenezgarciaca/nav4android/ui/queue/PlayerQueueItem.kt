@@ -56,7 +56,6 @@ import io.github.jimenezgarciaca.nav4android.glide.CustomGlideRequest
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.ui.components.rememberDataSavingMode
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
 import io.github.jimenezgarciaca.nav4android.util.FavoriteRegistry
 import io.github.jimenezgarciaca.nav4android.util.MusicUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
@@ -81,8 +80,7 @@ fun PlayerQueueItem(
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
     downloadedIds: Set<String> = emptySet(),
-    canDismiss: Boolean = true,
-    externalRefreshTrigger: Any? = null
+    canDismiss: Boolean = true
 ) {
     val context = LocalContext.current
     val textAlpha = if (isPrior) 0.45f else 1.0f
@@ -95,15 +93,10 @@ fun PlayerQueueItem(
     val currentIsCurrent by rememberUpdatedState(isCurrent)
     val currentCanDismiss by rememberUpdatedState(canDismiss)
 
-    val downloadDirUri = remember { Preferences.getDownloadDirectoryUri() }
     val downloaderManager = remember(context) { DownloadUtil.getDownloadTracker(context) }
 
-    val isDownloaded = remember(item.song.id, downloadedIds, externalRefreshTrigger) {
-        if (downloadDirUri == null) {
-            downloadedIds.contains(item.song.id) || downloaderManager?.isDownloaded(item.song.id) == true
-        } else {
-            ExternalAudioReader.getUri(item.song) != null
-        }
+    val isDownloaded = remember(item.song.id, downloadedIds) {
+        downloadedIds.contains(item.song.id) || downloaderManager?.isDownloaded(item.song.id) == true
     }
     val isStarred = remember(item.song.id, item.song.starred) {
         FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, item.song.id, item.song.starred != null)

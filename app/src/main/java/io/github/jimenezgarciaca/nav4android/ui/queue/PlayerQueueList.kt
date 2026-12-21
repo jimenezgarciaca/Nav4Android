@@ -61,7 +61,6 @@ fun PlayerQueueList(
     onRemoveTrack: (Int, QueueSongItem) -> Unit,
     modifier: Modifier = Modifier,
     downloadedIds: Set<String> = emptySet(),
-    externalRefreshTrigger: Any? = null,
     onDragStarted: () -> Unit = {},
     onDragStopped: () -> Unit = {},
     contextTitle: String? = null
@@ -164,7 +163,6 @@ fun PlayerQueueList(
                         itemContainerColor = itemContainerColor,
                         cornerRadius = cornerRadius,
                         downloadedIds = downloadedIds,
-                        externalRefreshTrigger = externalRefreshTrigger,
                         onClick = onTrackClick,
                         onRemove = onRemoveTrack,
                         canDismiss = items.size > 1

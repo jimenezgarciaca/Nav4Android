@@ -61,8 +61,6 @@ interface DownloadActions {
     fun onPlay(shuffle: Boolean)
     fun onPlaySong(songs: List<Child>, index: Int)
     fun onSongOptions(song: Child, index: Int)
-    fun onRefresh()
-    fun onPickFolder()
 }
 
 @Composable
@@ -90,7 +88,6 @@ fun DownloadScreen(state: DownloadState, actions: DownloadActions) {
 @Composable
 private fun Header(state: DownloadState, actions: DownloadActions) {
     val context = LocalContext.current
-    var menu by remember { mutableStateOf(false) }
     val open = state.path.lastOrNull()
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = if (open != null) 4.dp else 16.dp, end = 4.dp, top = 8.dp),
@@ -103,20 +100,6 @@ private fun Header(state: DownloadState, actions: DownloadActions) {
             Text(open?.title?.ifEmpty { null } ?: stringResource(R.string.download_title_section),
                 style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
-            if (open == null) {
-                Box {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.content_description_more_options))
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.download_refresh_menu)) },
-                            leadingIcon = { Icon(painterResource(R.drawable.ic_refresh), contentDescription = null) },
-                            onClick = { menu = false; actions.onRefresh() })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.download_directory_set)) },
-                            onClick = { menu = false; actions.onPickFolder() })
-                    }
-                }
-            }
         }
         val count = state.tracks.size
         val parts = listOfNotNull(
@@ -218,9 +201,5 @@ private fun Empty(actions: DownloadActions) {
         Text(stringResource(R.string.download_info_empty_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.download_info_empty_subtitle), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-        // Con descargas en una carpeta externa que aún no se ha leído, desde aquí se puede indicar.
-        Box(Modifier.padding(top = 16.dp)) {
-            androidx.compose.material3.TextButton(onClick = actions::onPickFolder) { Text(stringResource(R.string.download_directory_set)) }
-        }
     }
 }

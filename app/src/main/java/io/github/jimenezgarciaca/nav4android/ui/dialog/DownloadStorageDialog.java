@@ -47,7 +47,6 @@ public class DownloadStorageDialog extends DialogFragment {
                 .setTitle(R.string.download_storage_dialog_title)
                 .setPositiveButton(R.string.download_storage_external_dialog_positive_button, null)
                 .setNegativeButton(R.string.download_storage_internal_dialog_negative_button, null)
-                .setNeutralButton(R.string.download_storage_directory_dialog_neutral_button, null)
                 .create();
     }
 
@@ -76,12 +75,6 @@ public class DownloadStorageDialog extends DialogFragment {
             Button negativeButton = dialog.getButton(Dialog.BUTTON_NEGATIVE);
             negativeButton.setOnClickListener(v -> {
                 choose(0, dialogClickCallback::onNegativeClick);
-                dialog.dismiss();
-            });
-
-            Button neutralButton = dialog.getButton(Dialog.BUTTON_NEUTRAL);
-            neutralButton.setOnClickListener(v -> {
-                choose(2, dialogClickCallback::onNeutralClick);
                 dialog.dismiss();
             });
         }

@@ -50,7 +50,6 @@ fun PlayerQueueSheet(
     onDownloadAll: (List<Child>) -> Unit,
     modifier: Modifier = Modifier,
     currentSongId: String? = null,
-    externalRefreshTrigger: Any? = null,
     onSheetReady: ((suspend () -> Unit)) -> Unit = {},
     isRadioPlaying: Boolean = false,
     contextTitle: String? = null,
@@ -194,7 +193,6 @@ fun PlayerQueueSheet(
                     reorderableState = reorderableState,
                     itemContainerColor = containerColor,
                     downloadedIds = downloadedIds,
-                    externalRefreshTrigger = externalRefreshTrigger,
                     onDragStarted = {
                         dragStartIndex = null
                         dragEndIndex = null

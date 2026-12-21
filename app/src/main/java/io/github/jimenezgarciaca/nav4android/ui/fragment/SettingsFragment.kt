@@ -49,14 +49,6 @@ class SettingsFragment : Fragment(), SettingsActions {
     private var landscape = false
     private var state by mutableStateOf<SettingsState?>(null)
 
-    private val folderPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri: Uri = result.data?.data ?: return@registerForActivityResult
-        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
-        DownloadUtil.useDownloadDirectory(requireContext(), uri)
-        Toast.makeText(requireContext(), R.string.settings_download_folder_set, Toast.LENGTH_SHORT).show()
-        reload()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -94,7 +86,6 @@ class SettingsFragment : Fragment(), SettingsActions {
         val account = if (!user.isNullOrEmpty() && !server.isNullOrEmpty()) "$user · ${Uri.parse(server).host}" else null
         val titles = resources.getStringArray(R.array.audio_quality_titles)
         val values = resources.getStringArray(R.array.audio_quality_values)
-        val folder = Preferences.getDownloadDirectoryUri()
         val storagePref = Preferences.getDownloadStoragePreference()
         val languages = UIUtil.getLangPreferenceDropdownEntries(requireContext()).map { (label, value) -> Choice(value, label) }
         state = SettingsState(
@@ -107,17 +98,8 @@ class SettingsFragment : Fragment(), SettingsActions {
             qualities = titles.zip(values) { t, v -> Choice(v, t) },
             dataSaving = Preferences.isDataSavingMode(),
             downloadWifiOnly = Preferences.isDownloadWifiOnly(),
-            storageSummary = if (folder != null) null else getString(when (storagePref) {
-                0 -> R.string.download_storage_internal_dialog_negative_button
-                1 -> R.string.download_storage_external_dialog_positive_button
-                else -> R.string.download_storage_directory_dialog_neutral_button
-            }),
-            folderTitle = when {
-                folder != null -> getString(R.string.settings_clear_download_folder)
-                storagePref == 2 -> getString(R.string.settings_set_download_folder)
-                else -> null
-            },
-            folderSummary = folder ?: getString(R.string.settings_choose_download_folder),
+            storageSummary = getString(if (storagePref == 1) R.string.download_storage_external_dialog_positive_button
+                else R.string.download_storage_internal_dialog_negative_button),
             scrobbling = Preferences.isScrobblingEnabled(),
             language = prefs.getString(KEY_LANGUAGE, "default") ?: "default",
             languages = languages,
@@ -164,18 +146,6 @@ class SettingsFragment : Fragment(), SettingsActions {
             override fun onNegativeClick() = reload()
             override fun onNeutralClick() = reload()
         }).show(activity.supportFragmentManager, null)
-    }
-
-    override fun folder() {
-        if (Preferences.getDownloadDirectoryUri() != null) {
-            DownloadUtil.clearDownloadDirectory()
-            Toast.makeText(requireContext(), R.string.settings_download_folder_cleared, Toast.LENGTH_SHORT).show()
-            reload()
-        } else {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            folderPicker.launch(intent)
-        }
     }
 
     override fun deleteDownloads() {

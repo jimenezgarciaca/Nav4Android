@@ -19,8 +19,6 @@ import io.github.jimenezgarciaca.nav4android.ui.sheet.OptionsSheetDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.SheetAction
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioWriter
 import io.github.jimenezgarciaca.nav4android.util.FavoriteRegistry
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
@@ -59,7 +57,6 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        if (::song.isInitialized) MappingUtil.observeExternalAudioRefresh(viewLifecycleOwner) { buildRows() }
     }
 
     private fun buildRows() {
@@ -72,11 +69,7 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
         state.rows = rows
     }
 
-    private fun isDownloaded(): Boolean = if (Preferences.getDownloadDirectoryUri() == null) {
-        DownloadUtil.getDownloadTracker(requireContext()).isDownloaded(song.id)
-    } else {
-        ExternalAudioReader.getUri(song) != null
-    }
+    private fun isDownloaded(): Boolean = DownloadUtil.getDownloadTracker(requireContext()).isDownloaded(song.id)
 
     private fun enqueue(next: Boolean) {
         MediaManager.enqueue(main.mediaBrowserListenableFuture, song, next)
@@ -101,20 +94,14 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
 
     private fun download() {
         val context = main
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            val download = Download(song).apply { playlistId = this@SongBottomSheetDialog.playlistId; playlistName = this@SongBottomSheetDialog.playlistName }
-            DownloadUtil.getDownloadTracker(context).download(MappingUtil.mapDownload(song), download)
-        } else {
-            ExternalAudioWriter.downloadToUserDirectory(context, song, playlistId, playlistName)
-        }
+        val download = Download(song).apply { playlistId = this@SongBottomSheetDialog.playlistId; playlistName = this@SongBottomSheetDialog.playlistName }
+        DownloadUtil.getDownloadTracker(context).download(MappingUtil.mapDownload(song), download)
+        
     }
 
     private fun removeDownload() {
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(main).remove(MappingUtil.mapDownload(song), Download(song))
-        } else {
-            ExternalAudioReader.delete(song)
-        }
+        DownloadUtil.getDownloadTracker(main).remove(MappingUtil.mapDownload(song), Download(song))
+        
     }
 
     private fun goToAlbum() {

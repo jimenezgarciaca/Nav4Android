@@ -44,7 +44,6 @@ import io.github.jimenezgarciaca.nav4android.ui.player.PlayerUiState
 import io.github.jimenezgarciaca.nav4android.ui.theme.ScreenTheme
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioWriter
 import io.github.jimenezgarciaca.nav4android.util.FavoriteRegistry
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
@@ -289,11 +288,8 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
 
     override fun download() {
         val song = viewModel.liveMedia.value ?: return
-        if (Preferences.getDownloadDirectoryUri() == null) {
-            DownloadUtil.getDownloadTracker(requireContext()).download(MappingUtil.mapDownload(song), Download(song))
-        } else {
-            ExternalAudioWriter.downloadToUserDirectory(requireContext(), song)
-        }
+        DownloadUtil.getDownloadTracker(requireContext()).download(MappingUtil.mapDownload(song), Download(song))
+        
     }
 
     override fun trackInfo() {

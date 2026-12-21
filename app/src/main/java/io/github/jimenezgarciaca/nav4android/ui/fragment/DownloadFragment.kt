@@ -45,14 +45,6 @@ class DownloadFragment : Fragment(), DownloadActions {
     private lateinit var downloadViewModel: DownloadViewModel
     private var mediaBrowserListenableFuture: ListenableFuture<MediaBrowser>? = null
 
-    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            // La misma ruta que Ajustes, para que ambos dejen el mismo modo.
-            DownloadUtil.useDownloadDirectory(requireContext(), uri)
-            Toast.makeText(requireContext(), R.string.settings_download_folder_set, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         downloadViewModel = ViewModelProvider(requireActivity())[DownloadViewModel::class.java]
         val binding = FragmentDownloadBinding.inflate(inflater, container, false)
@@ -84,7 +76,6 @@ class DownloadFragment : Fragment(), DownloadActions {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { downloadViewModel.state.collect { back.isEnabled = it.path.isNotEmpty() } }
-                launch { downloadViewModel.refreshResult.collect(::showRefreshResult) }
             }
         }
     }
@@ -144,22 +135,5 @@ class DownloadFragment : Fragment(), DownloadActions {
             putInt(Constants.ITEM_POSITION, index)
         }
         activity.navController.navigate(R.id.songBottomSheetDialog, bundle)
-    }
-
-    override fun onRefresh() = downloadViewModel.refreshExternalDownloads()
-
-    override fun onPickFolder() {
-        runCatching { pickFolder.launch(null) }
-            .onFailure { Toast.makeText(requireContext(), R.string.download_refresh_no_directory, Toast.LENGTH_SHORT).show() }
-    }
-
-    private fun showRefreshResult(count: Int) {
-        val context = context ?: return
-        val text = when {
-            count < 0 -> getString(R.string.download_refresh_no_directory)
-            count == 0 -> getString(R.string.download_refresh_no_changes)
-            else -> resources.getQuantityString(R.plurals.download_refresh_removed, count, count)
-        }
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     }
 }

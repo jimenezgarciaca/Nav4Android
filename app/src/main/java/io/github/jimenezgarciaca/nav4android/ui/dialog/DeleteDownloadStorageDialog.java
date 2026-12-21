@@ -18,8 +18,6 @@ import io.github.jimenezgarciaca.nav4android.databinding.DialogDeleteDownloadSto
 import io.github.jimenezgarciaca.nav4android.model.Download;
 import io.github.jimenezgarciaca.nav4android.repository.DownloadRepository;
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil;
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader;
-import io.github.jimenezgarciaca.nav4android.util.ExternalDownloadMetadataStore;
 import io.github.jimenezgarciaca.nav4android.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -57,32 +55,7 @@ public class DeleteDownloadStorageDialog extends DialogFragment {
             positiveButton.setOnClickListener(v -> {
                 Context context = requireContext().getApplicationContext();
                 new Thread(() -> {
-                    // Primero los ficheros de la carpeta propia: se buscan por sus filas, que removeAll borra.
-                    String uriString = Preferences.getDownloadDirectoryUri();
-                    if (uriString != null) {
-                        DocumentFile directory = DocumentFile.fromTreeUri(context, Uri.parse(uriString));
-                        if (directory != null && directory.canWrite()) {
-                            List<Download> trackedDownloads = new DownloadRepository().getAllDownloads();
-                            Map<String, Download> trackedFilesMap = new HashMap<>();
-                            for (Download d : trackedDownloads) {
-                                if (d.getDownloadUri() != null) {
-                                    trackedFilesMap.put(d.getDownloadUri(), d);
-                                }
-                            }
-
-                            for (DocumentFile file : directory.listFiles()) {
-                                String fileUri = file.getUri().toString();
-                                if (trackedFilesMap.containsKey(fileUri)) {
-                                    file.delete();
-                                }
-                            }
-                        }
-                        ExternalDownloadMetadataStore.clear();
-                    }
-
-                    // También en modo carpeta: las descargas internas de antes de elegirla seguían ahí.
                     DownloadUtil.getDownloadTracker(context).removeAll();
-                    if (uriString != null) ExternalAudioReader.refreshCache();
                 }).start();
                 dialog.dismiss();
             });

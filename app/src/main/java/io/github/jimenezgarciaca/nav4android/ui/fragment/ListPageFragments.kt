@@ -74,8 +74,6 @@ import io.github.jimenezgarciaca.nav4android.ui.components.SongRow
 import io.github.jimenezgarciaca.nav4android.ui.theme.ScreenTheme
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioReader
-import io.github.jimenezgarciaca.nav4android.util.ExternalAudioWriter
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
 import io.github.jimenezgarciaca.nav4android.util.MusicUtil
 import io.github.jimenezgarciaca.nav4android.util.Preferences
@@ -481,20 +479,13 @@ class FavoritesFragment : ComposePageFragment() {
         val snapshot = ArrayList(list)
         val main = Handler(Looper.getMainLooper())
         SWEEP.execute {
-            if (Preferences.getDownloadDirectoryUri() == null) {
-                val manager = DownloadUtil.getDownloadTracker(app)
-                val missing = snapshot.filterNot { manager.isDownloaded(it.id) }
-                main.post {
-                    missing.forEach { manager.download(MappingUtil.mapDownload(it), Download(it)) }
-                    notifyStarted(app, missing.size)
-                }
-            } else {
-                val missing = snapshot.filter { !ExternalAudioWriter.isPending(it.id) && ExternalAudioReader.getUri(it) == null }
-                main.post {
-                    missing.forEach { ExternalAudioWriter.downloadToUserDirectory(app, it) }
-                    notifyStarted(app, missing.size)
-                }
+            val manager = DownloadUtil.getDownloadTracker(app)
+            val missing = snapshot.filterNot { manager.isDownloaded(it.id) }
+            main.post {
+                missing.forEach { manager.download(MappingUtil.mapDownload(it), Download(it)) }
+                notifyStarted(app, missing.size)
             }
+            
         }
     }
 
