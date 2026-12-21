@@ -13,6 +13,8 @@
 * Catálogos de Álbumes, Artistas, Géneros y Listas en Compose, con el mismo marco: filtro por texto, menú de orden y cuadrícula o lista. Reproducir en cada álbum y lista.
 * Reproductor en Compose, al estilo de Spotify: carátula (se desliza para cambiar de pista), título, artista y favorito, barra de posición y controles; abajo, temporizador y cola. En ⋮: radio de la canción, añadir a una lista, descargar, valorar, velocidad e información (formato y calidad). Fuera detener, retroceder y avanzar 10 s, saltar silencios, el formato a la vista y los enlaces de compartir.
 * Hojas de opciones (canción, álbum, artista, lista y descargas) en Compose: cabecera con carátula y favorito, tres accesos en cuadro (Siguiente, A la cola, A una lista) y debajo el resto. «Valorar» pasa a Información (y sigue con mantener pulsado el corazón). «Eliminar de la lista» solo desde una lista.
+* Emisoras en Compose: «Añadir una emisora» arriba, un toque suena, ⋮ o mantener pulsado edita; tirar hacia abajo actualiza (antes, mantener pulsado el título).
+* Ajustes en Compose, con las mismas opciones, en el mismo orden y guardadas en las mismas claves.
 
 ## 0.4.0 — Servicio y repositorios en Kotlin (R2)
 
