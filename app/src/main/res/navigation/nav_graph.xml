@@ -103,12 +103,12 @@
         android:id="@+id/artistPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.ArtistPageFragment"
         android:label="ArtistPageFragment"
-        tools:layout="@layout/fragment_artist_page" />
+ />
     <fragment
         android:id="@+id/albumPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.AlbumPageFragment"
         android:label="AlbumPageFragment"
-        tools:layout="@layout/fragment_album_page" />
+ />
     <fragment
         android:id="@+id/songListPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.SongListPageFragment"
@@ -128,7 +128,7 @@
         android:id="@+id/playlistPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistPageFragment"
         android:label="PlaylistPageFragment"
-        tools:layout="@layout/fragment_playlist_page" />
+ />
     <fragment
         android:id="@+id/playlistEditorFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistEditorFragment"

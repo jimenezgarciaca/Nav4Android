@@ -575,4 +575,5 @@
     <string name="sheet_remove_downloads">Eliminar descargas</string>
     <string name="track_info_rate">Valorar</string>
     <string name="sort_default">Por defecto</string>
+    <string name="page_downloaded_icon">Descargada</string>
 </resources>
