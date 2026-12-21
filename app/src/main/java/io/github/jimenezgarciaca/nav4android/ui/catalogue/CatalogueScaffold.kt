@@ -51,7 +51,7 @@ data class SortOption(val key: String, @StringRes val label: Int)
  */
 @Composable
 fun CatalogueScaffold(
-    @StringRes title: Int,
+    title: String,
     filter: String,
     onFilter: (String) -> Unit,
     sort: String,
@@ -93,14 +93,15 @@ fun CatalogueScaffold(
                     Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.search_clear))
                 }
             } else {
-                Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp))
                 IconButton(onClick = { searching = true }) {
                     Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.catalogue_filter_hint))
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SortButton(sort, sortOptions, onSort)
+            if (sortOptions.isNotEmpty()) SortButton(sort, sortOptions, onSort)
             Box(Modifier.weight(1f))
             extra()
         }

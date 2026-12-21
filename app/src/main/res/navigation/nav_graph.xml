@@ -113,17 +113,17 @@
         android:id="@+id/songListPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.SongListPageFragment"
         android:label="SongListPageFragment"
-        tools:layout="@layout/fragment_song_list_page" />
+ />
     <fragment
         android:id="@+id/albumListPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.AlbumListPageFragment"
         android:label="AlbumListPageFragment"
-        tools:layout="@layout/fragment_album_list_page" />
+ />
     <fragment
         android:id="@+id/artistListPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.ArtistListPageFragment"
         android:label="ArtistListPageFragment"
-        tools:layout="@layout/fragment_artist_list_page" />
+ />
     <fragment
         android:id="@+id/playlistPageFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistPageFragment"
@@ -179,13 +179,13 @@
         android:id="@+id/favoritesFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.FavoritesFragment"
         android:label="FavoritesFragment"
-        tools:layout="@layout/fragment_favorites" />
+ />
     <!-- Aleatorio: lista de canciones con una tanda de 50 al azar y "Otra tanda". -->
     <fragment
         android:id="@+id/randomSongsFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.SongListPageFragment"
         android:label="RandomSongsFragment"
-        tools:layout="@layout/fragment_song_list_page">
+>
         <argument
             android:name="MEDIA_RANDOM"
             app:argType="string"

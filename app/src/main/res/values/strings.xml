@@ -591,4 +591,5 @@
     <string name="sheet_remove_download">Remove download</string>
     <string name="sheet_remove_downloads">Remove downloads</string>
     <string name="track_info_rate">Rate</string>
+    <string name="sort_default">Default</string>
 </resources>

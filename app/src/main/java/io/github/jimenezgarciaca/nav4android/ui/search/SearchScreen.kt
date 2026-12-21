@@ -278,33 +278,10 @@ private fun BestCard(best: BestMatch, actions: SearchActions) {
 
 private data class Quad(val a: String, val b: String, val c: String?, val d: Boolean)
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SongRow(song: Child, all: List<Child>, index: Int, playingId: String?, actions: SearchActions) {
-    val title = song.title.orEmpty()
-    val playing = song.id == playingId
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp)
-            .combinedClickable(onClick = { actions.playSong(all, index) }, onLongClick = { actions.songOptions(song, index) })
-            .padding(start = 16.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        CoverArt(song.coverArtId, Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)), size = 150,
-            placeholderRes = R.drawable.ic_placeholder_song, iconSize = 20.dp)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-            Text(listOfNotNull(song.artist, song.album).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(MusicUtil.getReadableDurationString(song.duration?.toLong() ?: 0L, false), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        IconButton(onClick = { actions.songOptions(song, index) }) {
-            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.content_description_options_item, title))
-        }
-    }
-}
+private fun SongRow(song: Child, all: List<Child>, index: Int, playingId: String?, actions: SearchActions) =
+    io.github.jimenezgarciaca.nav4android.ui.components.SongRow(song, song.id == playingId,
+        onClick = { actions.playSong(all, index) }, onOptions = { actions.songOptions(song, index) })
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

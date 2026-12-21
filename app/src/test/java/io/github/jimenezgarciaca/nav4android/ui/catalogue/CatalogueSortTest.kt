@@ -45,6 +45,18 @@ class CatalogueSortTest {
     }
 
     @Test
+    fun songsByTitleAndStarred() {
+        val a = io.github.jimenezgarciaca.nav4android.subsonic.models.Child("a").apply { title = "beta"; starred = Date(5) }
+        val b = io.github.jimenezgarciaca.nav4android.subsonic.models.Child("b").apply { title = "Alfa"; starred = null }
+        val c = io.github.jimenezgarciaca.nav4android.subsonic.models.Child("c").apply { title = "gamma"; starred = Date(9) }
+        val list = listOf(a, b, c)
+        assertEquals(listOf("b", "a", "c"), CatalogueSort.songs(list, Constants.MEDIA_BY_TITLE).map { it.id })
+        assertEquals(listOf("c", "a", "b"), CatalogueSort.songs(list, Constants.MEDIA_MOST_RECENTLY_STARRED).map { it.id })
+        assertEquals(listOf("a", "c", "b"), CatalogueSort.songs(list, Constants.MEDIA_LEAST_RECENTLY_STARRED).map { it.id })
+        assertEquals(listOf("a", "b", "c"), CatalogueSort.songs(list, CatalogueSort.ORIGINAL).map { it.id })
+    }
+
+    @Test
     fun artistsByAlbumCount() {
         val list = listOf(ArtistID3(id = "1", name = "B", albumCount = 1), ArtistID3(id = "2", name = "a", albumCount = 7))
         assertEquals(listOf("2", "1"), CatalogueSort.artists(list, Constants.ARTIST_ORDER_BY_ALBUM_COUNT).map { it.id })

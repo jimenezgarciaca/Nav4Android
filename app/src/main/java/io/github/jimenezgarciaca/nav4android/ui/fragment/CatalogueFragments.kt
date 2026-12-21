@@ -100,7 +100,7 @@ class AlbumCatalogueFragment : CatalogueFragment<AlbumCatalogueViewModel>(AlbumC
         val filter by viewModel.filter.collectAsState()
         val sort by viewModel.sort.collectAsState()
         val loading by viewModel.loading.collectAsState()
-        CatalogueScaffold(R.string.album_catalogue_title, filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
+        CatalogueScaffold(stringResource(R.string.album_catalogue_title), filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
             loading, albums.isEmpty()) {
             AlbumGrid(albums,
                 open = { activity.navController.navigate(R.id.albumPageFragment, albumBundle(it)) },
@@ -130,7 +130,7 @@ class ArtistCatalogueFragment : CatalogueFragment<ArtistCatalogueViewModel>(Arti
         val filter by viewModel.filter.collectAsState()
         val sort by viewModel.sort.collectAsState()
         val loading by viewModel.loading.collectAsState()
-        CatalogueScaffold(R.string.artist_catalogue_title, filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
+        CatalogueScaffold(stringResource(R.string.artist_catalogue_title), filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
             loading, artists.isEmpty()) {
             ArtistGrid(artists,
                 open = { activity.navController.navigate(R.id.artistPageFragment, artistBundle(it)) },
@@ -155,7 +155,7 @@ class GenreCatalogueFragment : CatalogueFragment<GenreCatalogueViewModel>(GenreC
         val filter by viewModel.filter.collectAsState()
         val sort by viewModel.sort.collectAsState()
         val loading by viewModel.loading.collectAsState()
-        CatalogueScaffold(R.string.genre_catalogue_title, filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
+        CatalogueScaffold(stringResource(R.string.genre_catalogue_title), filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
             loading, genres.isEmpty(),
             extra = {
                 IconButton(onClick = { activity.navController.navigate(R.id.filterFragment) }) {
@@ -191,7 +191,7 @@ class PlaylistCatalogueFragment : CatalogueFragment<PlaylistCatalogueViewModel>(
         val filter by viewModel.filter.collectAsState()
         val sort by viewModel.sort.collectAsState()
         val loading by viewModel.loading.collectAsState()
-        CatalogueScaffold(R.string.playlist_catalogue_title, filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
+        CatalogueScaffold(stringResource(R.string.playlist_catalogue_title), filter, viewModel::setFilter, sort, SORTS, viewModel::setSort, ::back,
             loading && playlists.isEmpty(), playlists.isEmpty()) {
             PlaylistList(playlists, open = ::openPlaylist, play = ::playPlaylist,
                 options = { activity.navController.navigate(R.id.playlistRowBottomSheetDialog, playlistBundle(it)) })
