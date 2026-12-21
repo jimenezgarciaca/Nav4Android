@@ -593,4 +593,7 @@
     <string name="track_info_rate">Rate</string>
     <string name="sort_default">Default</string>
     <string name="page_downloaded_icon">Downloaded</string>
+    <string name="filter_show_songs">Show songs</string>
+    <string name="playlist_editor_drag">Drag to move</string>
+    <string name="playlist_editor_remove">Remove from playlist</string>
 </resources>

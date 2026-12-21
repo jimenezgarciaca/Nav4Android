@@ -24,7 +24,7 @@
         android:id="@+id/loginFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.LoginFragment"
         android:label="LoginFragment"
-        tools:layout="@layout/fragment_login">
+>
         <action
             android:id="@+id/action_loginFragment_to_homeFragment"
             app:destination="@id/homeFragment"
@@ -72,7 +72,7 @@
         android:id="@+id/filterFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.FilterFragment"
         android:label="FilterFragment"
-        tools:layout="@layout/fragment_filter" />
+ />
     <fragment
         android:id="@+id/artistCatalogueFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.ArtistCatalogueFragment"
@@ -133,7 +133,7 @@
         android:id="@+id/playlistEditorFragment"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistEditorFragment"
         android:label="PlaylistEditorFragment"
-        tools:layout="@layout/fragment_playlist_editor" />
+ />
     <dialog
         android:id="@+id/songBottomSheetDialog"
         android:name="io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.SongBottomSheetDialog"
