@@ -17,6 +17,7 @@
 * Ajustes en Compose, con las mismas opciones, en el mismo orden y guardadas en las mismas claves.
 * Páginas de álbum, lista y artista enteras en Compose. Álbum: número de pista, separador por disco y marca de descargada. Lista: marca de descargada y «Mantener sincronizada» en ⋮. Artista: populares, secciones por tipo (álbum, EP, sencillo, recopilatorio…) con «Ver todo», «Aparece en», artistas parecidos y biografía plegable.
 * Inicio de sesión y filtro de géneros (con botón «Ver canciones») en Compose. En el inicio de sesión, un solo botón «Añadir o editar servidor» (fuera «Iniciar sesión», que solo llevaba a la bienvenida).
+* «A una lista» en Compose: se ven las listas (antes podían quedar ocultas), un toque añade y avisa del resultado; fuera el interruptor de lista pública.
 * Listas del servidor: la app solo les añade canciones y crea listas nuevas. Fuera el editor de listas, renombrar, editar detalles, «Eliminar de la lista» y borrar listas.
 * Páginas de lista (álbumes de un género, recientes, más escuchados y favoritos; artistas favoritos; canciones favoritas, populares de un artista, por géneros) y Favoritos en Compose, con el marco de los catálogos. Las de canciones llevan aleatorio y un botón de reproducir; la de un género, «Reproducir mezcla».
 
