@@ -579,4 +579,5 @@
     <string name="filter_show_songs">Ver canciones</string>
     <string name="playlist_editor_drag">Arrastrar para mover</string>
     <string name="playlist_editor_remove">Quitar de la lista</string>
+    <string name="login_add_server">Añadir o editar servidor</string>
 </resources>

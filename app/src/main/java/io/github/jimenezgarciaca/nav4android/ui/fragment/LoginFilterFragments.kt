@@ -29,7 +29,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -86,13 +85,8 @@ class LoginFragment : Fragment() {
                                 items(list) { server -> ServerRow(server) }
                             }
                         }
-                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedButton(onClick = { openLogin(advanced = false) }, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.menu_login_button))
-                            }
-                            Button(onClick = { openLogin(advanced = true) }, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.la_button_advanced_editor), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                        Button(onClick = ::openServerEditor, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(stringResource(R.string.login_add_server))
                         }
                     }
                 }
@@ -110,11 +104,12 @@ class LoginFragment : Fragment() {
     }
 
     // Los mismos extras que antes: el formulario simple o el editor avanzado del servidor.
-    private fun openLogin(advanced: Boolean) {
+    /** Abre directamente el editor de servidores (sin la bienvenida ni la pantalla de permisos). */
+    private fun openServerEditor() {
         startActivity(Intent(requireActivity(), LoginActivity::class.java).apply {
-            putExtra("HIDE_TAB_LAYOUT", advanced)
-            putExtra("HIDE_TOPAPPBAR_LAYOUT", !advanced)
-            putExtra("SELECT_FRAGMENT", if (advanced) 2 else 0)
+            putExtra("HIDE_TAB_LAYOUT", true)
+            putExtra("HIDE_TOPAPPBAR_LAYOUT", false)
+            putExtra("SELECT_FRAGMENT", 2)
         })
     }
 
