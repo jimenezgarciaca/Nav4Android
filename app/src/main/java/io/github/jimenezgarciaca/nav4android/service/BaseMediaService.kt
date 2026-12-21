@@ -812,20 +812,8 @@ abstract class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarge
         exoplayer.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
         exoplayer.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
         exoplayer.repeatMode = Preferences.getRepeatMode()
-        exoplayer.playbackParameters = getPlaybackParameters(Preferences.getPlaybackSpeed())
-    }
-
-    private fun getPlaybackParameters(speed: Float): PlaybackParameters {
-        val pitch = if (Preferences.isPlaybackSpeedPitchEnabled()) getAdjustedPitch(speed) else 1.0f
-        return PlaybackParameters(speed, pitch)
-    }
-
-    private fun getAdjustedPitch(speed: Float): Float {
-        return if (Preferences.isPlaybackSpeedManualPitchEnabled()) {
-            Preferences.getPlaybackSpeedManualPitch()
-        } else {
-            speed
-        }
+        // Sin control de velocidad (21 dic 2026): siempre la normal, aunque quede guardada otra.
+        exoplayer.playbackParameters = PlaybackParameters.DEFAULT
     }
 
     private fun initializeMediaLibrarySession(player: Player) {

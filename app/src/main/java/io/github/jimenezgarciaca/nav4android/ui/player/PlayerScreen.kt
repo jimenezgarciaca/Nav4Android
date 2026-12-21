@@ -75,8 +75,6 @@ interface PlayerActions {
     fun songRadio()
     fun addToPlaylist()
     fun download()
-    fun rate()
-    fun playbackSpeed()
     fun trackInfo()
 }
 
@@ -120,7 +118,7 @@ private fun Controls(state: PlayerUiState, actions: PlayerActions) {
         }
         if (!state.isRadio) {
             Box(Modifier.size(48.dp).combinedClickable(role = Role.Button, enabled = state.hasMedia,
-                onClick = actions::toggleFavorite, onLongClick = actions::rate), contentAlignment = Alignment.Center) {
+                onClick = actions::toggleFavorite), contentAlignment = Alignment.Center) {
                 Icon(painterResource(if (state.favorite) R.drawable.ic_favorite else R.drawable.ic_favorites_outlined),
                     contentDescription = stringResource(R.string.content_description_favorite),
                     tint = if (state.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,8 +136,6 @@ private fun Controls(state: PlayerUiState, actions: PlayerActions) {
                     item(R.string.radio_song, actions::songRadio)()
                     item(R.string.player_overflow_menu_add_to_playlist, actions::addToPlaylist)()
                     item(R.string.song_bottom_sheet_download, actions::download)()
-                    item(R.string.song_bottom_sheet_rate, actions::rate)()
-                    item(R.string.player_menu_speed, actions::playbackSpeed)()
                 }
                 item(R.string.player_menu_info, actions::trackInfo)()
             }

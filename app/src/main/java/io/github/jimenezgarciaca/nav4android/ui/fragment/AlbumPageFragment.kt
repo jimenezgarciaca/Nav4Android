@@ -19,7 +19,6 @@ import io.github.jimenezgarciaca.nav4android.subsonic.models.ArtistID3
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.ui.components.SongRow
 import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaylistChooserDialog
-import io.github.jimenezgarciaca.nav4android.ui.dialog.RatingDialog
 import io.github.jimenezgarciaca.nav4android.ui.page.AlbumHeader
 import io.github.jimenezgarciaca.nav4android.ui.page.AlbumHeaderActions
 import io.github.jimenezgarciaca.nav4android.ui.page.DiscHeader
@@ -77,7 +76,6 @@ class AlbumPageFragment : ComposePageFragment(), AlbumHeaderActions {
             PageMenuItem(R.string.sheet_quick_next) { enqueue(true) },
             PageMenuItem(R.string.sheet_quick_queue) { enqueue(false) },
             PageMenuItem(R.string.sheet_quick_playlist, onClick = ::addToPlaylist),
-            PageMenuItem(R.string.track_info_rate, onClick = ::rate),
         )) {
             if (a != null) item("header") { AlbumHeader(a, info, songs, this@AlbumPageFragment) }
             itemsIndexed(tracks, key = { i, s -> "${s.id}-$i" }) { i, song ->
@@ -147,12 +145,6 @@ class AlbumPageFragment : ComposePageFragment(), AlbumHeaderActions {
         val list = songs()
         if (list.isEmpty()) return
         PlaylistChooserDialog().apply { arguments = Bundle().apply { putParcelableArrayList(Constants.TRACKS_OBJECT, ArrayList(list)) } }
-            .show(activity.supportFragmentManager, null)
-    }
-
-    private fun rate() {
-        val album = viewModel.album.value ?: return
-        RatingDialog().apply { arguments = Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album.strippedForNav()) } }
             .show(activity.supportFragmentManager, null)
     }
 

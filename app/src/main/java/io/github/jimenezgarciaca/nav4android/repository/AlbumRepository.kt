@@ -59,10 +59,6 @@ class AlbumRepository {
         return starredAlbums
     }
 
-    fun setRating(id: String?, rating: Int) {
-        App.getSubsonicClientInstance(false).mediaAnnotationClient.setRating(id, rating).enqueueSubsonic {}
-    }
-
     fun getAlbumTracks(id: String?): MutableLiveData<List<Child>> {
         val albumTracks = MutableLiveData<List<Child>>()
         getAlbumTracks(id) { albumTracks.value = it }

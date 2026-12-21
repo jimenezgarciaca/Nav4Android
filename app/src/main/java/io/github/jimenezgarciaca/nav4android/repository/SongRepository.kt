@@ -62,10 +62,6 @@ class SongRepository {
         App.getSubsonicClientInstance(false).mediaAnnotationClient.scrobble(id, submission).enqueueSubsonic {}
     }
 
-    fun setRating(id: String?, rating: Int) {
-        App.getSubsonicClientInstance(false).mediaAnnotationClient.setRating(id, rating).enqueueSubsonic {}
-    }
-
     fun getSongsByGenre(id: String?, page: Int): MutableLiveData<List<Child>> {
         val songsByGenre = MutableLiveData<List<Child>>()
         listClient.getSongsByGenre(id, 100, 100 * page).enqueueSubsonic { response ->

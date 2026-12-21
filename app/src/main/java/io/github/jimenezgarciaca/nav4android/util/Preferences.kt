@@ -27,10 +27,6 @@ object Preferences {
     private const val SERVER_ID = "server_id"
     private const val OPEN_SUBSONIC = "open_subsonic"
     private const val OPEN_SUBSONIC_EXTENSIONS = "open_subsonic_extensions"
-    private const val PLAYBACK_SPEED = "playback_speed"
-    private const val PLAYBACK_SPEED_PITCH = "playback_speed_pitch"
-    private const val PLAYBACK_SPEED_MANUAL_PITCH = "playback_speed_manual_pitch"
-    private const val PLAYBACK_SPEED_MANUAL_PITCH_VALUE = "playback_speed_manual_pitch_value"
     private const val BITRATE_VISIBLE = "bitrate_visible"
     private const val QUICK_ACTION_VISIBLE = "quick_action_visible"
     private const val SKIP_SILENCE = "skip_silence"
@@ -344,46 +340,6 @@ object Preferences {
     @JvmStatic
     fun setNotificationPermissionAsked() {
         App.getInstance().preferences.edit().putBoolean(NOTIFICATION_PERMISSION_ASKED, true).apply()
-    }
-
-    @JvmStatic
-    fun getPlaybackSpeed(): Float {
-        return App.getInstance().preferences.getFloat(PLAYBACK_SPEED, 1f)
-    }
-
-    @JvmStatic
-    fun setPlaybackSpeed(playbackSpeed: Float) {
-        App.getInstance().preferences.edit().putFloat(PLAYBACK_SPEED, playbackSpeed).apply()
-    }
-
-    @JvmStatic
-    fun isPlaybackSpeedPitchEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(PLAYBACK_SPEED_PITCH, false)
-    }
-
-    @JvmStatic
-    fun setPlaybackSpeedPitchEnabled(isEnabled: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(PLAYBACK_SPEED_PITCH, isEnabled).apply()
-    }
-
-    @JvmStatic
-    fun isPlaybackSpeedManualPitchEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(PLAYBACK_SPEED_MANUAL_PITCH, false)
-    }
-
-    @JvmStatic
-    fun setPlaybackSpeedManualPitchEnabled(isEnabled: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(PLAYBACK_SPEED_MANUAL_PITCH, isEnabled).apply()
-    }
-
-    @JvmStatic
-    fun getPlaybackSpeedManualPitch(): Float {
-        return App.getInstance().preferences.getFloat(PLAYBACK_SPEED_MANUAL_PITCH_VALUE, 1f)
-    }
-
-    @JvmStatic
-    fun setPlaybackSpeedManualPitch(pitch: Float) {
-        App.getInstance().preferences.edit().putFloat(PLAYBACK_SPEED_MANUAL_PITCH_VALUE, pitch).apply()
     }
 
     @JvmStatic

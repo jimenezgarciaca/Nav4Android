@@ -567,7 +567,6 @@ public class MainActivity extends BaseActivity {
         App.signOut();
 
         // Ajustes que dependen de la cuenta.
-        Preferences.setPlaybackSpeed(1.0f);
         Preferences.setSkipSilenceMode(false);
         Preferences.setDataSavingMode(false);
         Preferences.setStarredSyncEnabled(false);

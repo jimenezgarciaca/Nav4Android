@@ -13,9 +13,6 @@ interface MediaAnnotationService {
     @GET("unstar")
     fun unstar(@QueryMap params: Map<String, String>, @Query("id") id: String?, @Query("albumId") albumId: String?, @Query("artistId") artistId: String?): Call<ApiResponse>
 
-    @GET("setRating")
-    fun setRating(@QueryMap params: Map<String, String>, @Query("id") id: String?, @Query("rating") rating: Int): Call<ApiResponse>
-
     @GET("scrobble")
     fun scrobble(@QueryMap params: Map<String, String>, @Query("id") id: String?, @Query("submission") submission: Boolean?): Call<ApiResponse>
 }

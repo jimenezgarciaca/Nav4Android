@@ -14,7 +14,6 @@ import io.github.jimenezgarciaca.nav4android.service.MediaManager
 import io.github.jimenezgarciaca.nav4android.repository.SimilarRadio
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaylistChooserDialog
-import io.github.jimenezgarciaca.nav4android.ui.dialog.RatingDialog
 import io.github.jimenezgarciaca.nav4android.ui.dialog.TrackInfoDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.OptionsSheetDialog
 import io.github.jimenezgarciaca.nav4android.ui.sheet.SheetAction
@@ -49,7 +48,6 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
         state.placeholder = R.drawable.ic_placeholder_song
         state.favorite = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.id, song.starred != null)
         state.onFavorite = { viewModel.setFavorite(requireContext()) }
-        state.onFavoriteLong = { dismiss(); rate() }
         state.quick = listOf(
             SheetAction(R.drawable.ic_skip_next, R.string.sheet_quick_next) { enqueue(true) },
             SheetAction(R.drawable.ic_queue, R.string.sheet_quick_queue) { enqueue(false) },
@@ -97,12 +95,8 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
             .show(main.supportFragmentManager, null)
     }
 
-    private fun rate() {
-        RatingDialog().apply { arguments = Bundle().apply { putParcelable(Constants.TRACK_OBJECT, song) } }.show(main.supportFragmentManager, null)
-    }
-
     private fun info() {
-        TrackInfoDialog.newInstance(MappingUtil.mapMediaItem(song).mediaMetadata, song).show(main.supportFragmentManager, null)
+        TrackInfoDialog.newInstance(MappingUtil.mapMediaItem(song).mediaMetadata).show(main.supportFragmentManager, null)
     }
 
     private fun download() {

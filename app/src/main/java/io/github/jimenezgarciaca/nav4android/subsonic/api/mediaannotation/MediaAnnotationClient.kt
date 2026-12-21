@@ -18,11 +18,6 @@ class MediaAnnotationClient(private val subsonic: Subsonic) {
         return service.unstar(subsonic.params, id, albumId, artistId)
     }
 
-    fun setRating(id: String?, rating: Int): Call<ApiResponse> {
-        Log.d(TAG, "setRating()")
-        return service.setRating(subsonic.params, id, rating)
-    }
-
     fun scrobble(id: String?, submission: Boolean): Call<ApiResponse> {
         Log.d(TAG, "scrobble()")
         return service.scrobble(subsonic.params, id, submission)

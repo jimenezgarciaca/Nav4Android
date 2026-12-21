@@ -201,7 +201,6 @@
     <string name="track_info_suffix">Extensión</string>
     <string name="settings_version_title">Versión</string>
     <string name="settings_download_wifi_only_title">Descargar solo en Wi-Fi</string>
-    <string name="song_bottom_sheet_rate">Valorar</string>
     <string name="song_bottom_sheet_remove">Eliminar</string>
     <string name="song_subtitle_formatter">%1$s  •  %2$s  %3$s</string>
     <string name="share_no_expiration">Nunca</string>
@@ -539,7 +538,6 @@
         <item quantity="one">%d álbum</item>
         <item quantity="other">%d álbumes</item>
     </plurals>
-    <string name="player_menu_speed">Velocidad</string>
     <string name="player_menu_info">Información</string>
     <string name="player_shuffle">Aleatorio</string>
     <string name="player_next">Siguiente</string>
@@ -553,7 +551,6 @@
     <string name="sheet_quick_playlist">A una lista</string>
     <string name="sheet_remove_download">Eliminar descarga</string>
     <string name="sheet_remove_downloads">Eliminar descargas</string>
-    <string name="track_info_rate">Valorar</string>
     <string name="sort_default">Por defecto</string>
     <string name="page_downloaded_icon">Descargada</string>
     <string name="filter_show_songs">Ver canciones</string>

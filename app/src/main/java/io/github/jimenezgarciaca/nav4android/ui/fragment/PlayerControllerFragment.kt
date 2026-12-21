@@ -21,7 +21,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaBrowser
@@ -36,9 +35,7 @@ import io.github.jimenezgarciaca.nav4android.service.MediaService
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
 import io.github.jimenezgarciaca.nav4android.ui.components.NowPlayingArtworkPager
-import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaybackSpeedDialog
 import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaylistChooserDialog
-import io.github.jimenezgarciaca.nav4android.ui.dialog.RatingDialog
 import io.github.jimenezgarciaca.nav4android.ui.dialog.SleepTimerDialog
 import io.github.jimenezgarciaca.nav4android.ui.dialog.TrackInfoDialog
 import io.github.jimenezgarciaca.nav4android.ui.player.PlayerActions
@@ -117,10 +114,6 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // La velocidad elegida llega como resultado, también si el diálogo se recreó al girar.
-        requireActivity().supportFragmentManager.setFragmentResultListener(PlaybackSpeedDialog.RESULT_KEY, viewLifecycleOwner) { _, result ->
-            applySpeed(result.getFloat(PlaybackSpeedDialog.RESULT_SPEED, Preferences.getPlaybackSpeed()))
-        }
     }
 
     override fun onStart() {
@@ -133,7 +126,6 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
             browser = b
             b.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
             b.repeatMode = Preferences.getRepeatMode()
-            b.setPlaybackParameters(parameters(Preferences.getPlaybackSpeed()))
             b.addListener(listener)
             refresh(b)
         }, MoreExecutors.directExecutor())
@@ -216,19 +208,6 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
         } else {
             MediaManager.startQueue(browserFuture, queue, page)
         }
-    }
-
-    private fun parameters(speed: Float): PlaybackParameters {
-        val pitch = when {
-            !Preferences.isPlaybackSpeedPitchEnabled() -> 1f
-            Preferences.isPlaybackSpeedManualPitchEnabled() -> Preferences.getPlaybackSpeedManualPitch()
-            else -> speed
-        }
-        return PlaybackParameters(speed, pitch)
-    }
-
-    private fun applySpeed(speed: Float) {
-        browser?.setPlaybackParameters(parameters(speed))
     }
 
     // --- Acciones ---
@@ -317,17 +296,7 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
         }
     }
 
-    override fun rate() {
-        val song = viewModel.liveMedia.value ?: return
-        RatingDialog().apply { arguments = Bundle().apply { putParcelable(Constants.TRACK_OBJECT, song) } }
-            .show(requireActivity().supportFragmentManager, null)
-    }
-
-    override fun playbackSpeed() {
-        PlaybackSpeedDialog().show(requireActivity().supportFragmentManager, null)
-    }
-
     override fun trackInfo() {
-        TrackInfoDialog.newInstance(metadata, viewModel.liveMedia.value).show(requireActivity().supportFragmentManager, null)
+        TrackInfoDialog.newInstance(metadata).show(requireActivity().supportFragmentManager, null)
     }
 }
