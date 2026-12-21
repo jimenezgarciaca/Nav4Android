@@ -440,7 +440,7 @@ class FavoritesFragment : ComposePageFragment() {
                 activity.navController.navigate(R.id.artistListPageFragment, Bundle().apply { putString(Constants.ARTIST_STARRED, Constants.ARTIST_STARRED) })
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                .toggleable(value = sync, role = Role.Switch) { setSync(it) }
+                .toggleable(value = sync, role = Role.Switch) { changeSync(it) }
                 .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_download), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f).padding(start = 20.dp, end = 16.dp)) {
@@ -462,7 +462,7 @@ class FavoritesFragment : ComposePageFragment() {
         }
     }
 
-    private fun setSync(on: Boolean) {
+    private fun changeSync(on: Boolean) {
         sync = on
         Preferences.setStarredSyncEnabled(on)
         if (on) songs?.let(::downloadMissing)
