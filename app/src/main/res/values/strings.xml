@@ -228,9 +228,6 @@
     <string name="playlist_chooser_dialog_create_button">Create</string>
     <string name="playlist_chooser_dialog_title">Add to a playlist</string>
     <string name="playlist_chooser_dialog_toast_add_failure">Failed to add song(s) to playlist</string>
-    <string name="playlist_chooser_dialog_toast_remove_failure">Failed to remove song from playlist</string>
-    <string name="playlist_chooser_dialog_visibility_switch_label">Mark the playlist as public</string>
-    <string name="playlist_chooser_dialog_visibility_summary_v2">Turning this on marks the playlist public. Leaving it alone does not change the playlist visibility.</string>
     <string name="playlist_counted_tracks">%1$d tracks •  %2$s</string>
     <string name="playlist_duration">Duration  •  %1$s</string>
     <string name="playlist_editor_dialog_hint_name">Playlist Name</string>
@@ -581,4 +578,6 @@
     <string name="page_downloaded_icon">Downloaded</string>
     <string name="filter_show_songs">Show songs</string>
     <string name="login_add_server">Add or edit server</string>
+    <string name="playlist_chooser_dialog_toast_add_success">Added to “%1$s”</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">Already in the playlist</string>
 </resources>

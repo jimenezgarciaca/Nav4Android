@@ -139,8 +139,6 @@
     <string name="playlist_chooser_dialog_create_button">Crear</string>
     <string name="playlist_chooser_dialog_title">Añadir a una lista de reproducción</string>
     <string name="playlist_chooser_dialog_toast_add_failure">Error al añadir a la lista</string>
-    <string name="playlist_chooser_dialog_toast_remove_failure">Error al eliminar la canción de la lista</string>
-    <string name="playlist_chooser_dialog_visibility_switch_label">Marcar la lista de reproducción como pública</string>
     <string name="playlist_counted_tracks">%1$d pistas •  %2$s</string>
     <string name="playlist_duration">Duración  •  %1$s</string>
     <string name="playlist_editor_dialog_hint_name">Nombre de la lista</string>
@@ -387,7 +385,6 @@
     <string name="la_server_switch_cert">Certificado del cliente (mTLS)</string>
     <string name="la_shortcut_label">Introducción</string>
     <string name="artist_page_title_most_streamed_song_unavailable">No hay canciones principales disponibles\nToca para ocultar</string>
-    <string name="playlist_chooser_dialog_visibility_summary_v2">Al activar esto, la lista de reproducción se hace pública. Si lo dejas como está, no cambia la visibilidad de la lista de reproducción.</string>
     <string name="menu_keep_synced_button">Mantener sincronizada</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">Descargando %d pista</item>
@@ -564,4 +561,6 @@
     <string name="page_downloaded_icon">Descargada</string>
     <string name="filter_show_songs">Ver canciones</string>
     <string name="login_add_server">Añadir o editar servidor</string>
+    <string name="playlist_chooser_dialog_toast_add_success">Añadido a «%1$s»</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">Ya estaba en la lista</string>
 </resources>
