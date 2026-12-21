@@ -60,8 +60,11 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         favoriteRepository = new FavoriteRepository();
     }
 
+    private LiveData<List<Queue>> queueSong;
+
     public LiveData<List<Queue>> getQueueSong() {
-        return queueRepository.getLiveQueue();
+        if (queueSong == null) queueSong = queueRepository.getLiveQueue();
+        return queueSong;
     }
 
     public void setFavorite(Context context, Child media) {

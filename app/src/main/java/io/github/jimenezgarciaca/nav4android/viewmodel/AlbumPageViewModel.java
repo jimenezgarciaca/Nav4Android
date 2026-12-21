@@ -119,7 +119,15 @@ public class AlbumPageViewModel extends AndroidViewModel {
         return artistRepository.getArtistInfo(artistId);
     }
 
+    private LiveData<AlbumInfo> albumInfo;
+    private String albumInfoFor;
+
+    /** Una sola consulta por álbum: la pantalla lo lee en cada redibujado. */
     public LiveData<AlbumInfo> getAlbumInfo() {
-        return albumRepository.getAlbumInfo(albumId);
+        if (albumInfo == null || !java.util.Objects.equals(albumInfoFor, albumId)) {
+            albumInfo = albumRepository.getAlbumInfo(albumId);
+            albumInfoFor = albumId;
+        }
+        return albumInfo;
     }
 }

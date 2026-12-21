@@ -116,8 +116,17 @@ public class ArtistPageViewModel extends AndroidViewModel {
         return artistRepository.getArtistFullInfo(id);
     }
 
+    private LiveData<List<Child>> topSongs;
+    private String topSongsFor;
+
+    /** Una sola consulta por artista: la pantalla lo lee en cada redibujado. */
     public LiveData<List<Child>> getArtistTopSongList() {
-        return artistRepository.getTopSongs(artist.getName(), 20);
+        String name = artist.getName();
+        if (topSongs == null || !java.util.Objects.equals(topSongsFor, name)) {
+            topSongs = artistRepository.getTopSongs(name, 20);
+            topSongsFor = name;
+        }
+        return topSongs;
     }
 
     public LiveData<List<Child>> getArtistShuffleList() {

@@ -20,7 +20,10 @@ public class LoginViewModel extends AndroidViewModel {
         serverRepository = new ServerRepository();
     }
 
+    private LiveData<List<Server>> serverList;
+
     public LiveData<List<Server>> getServerList() {
-        return serverRepository.getLiveServer();
+        if (serverList == null) serverList = serverRepository.getLiveServer();
+        return serverList;
     }
 }
