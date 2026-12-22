@@ -38,7 +38,7 @@ import io.github.jimenezgarciaca.nav4android.viewmodel.PlaybackViewModel
 class AlbumPageFragment : ComposePageFragment(), AlbumHeaderActions {
     private lateinit var viewModel: AlbumPageViewModel
     private lateinit var playback: PlaybackViewModel
-    private var pendingArtist: LiveData<ArtistID3>? = null
+    private var pendingArtist: LiveData<ArtistID3?>? = null
 
     override fun setup(args: Bundle): Boolean {
         val album = args.getParcelable<AlbumID3>(Constants.ALBUM_OBJECT) ?: return false

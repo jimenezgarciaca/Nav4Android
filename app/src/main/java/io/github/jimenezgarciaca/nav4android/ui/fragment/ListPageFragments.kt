@@ -279,7 +279,7 @@ class SongListPageFragment : ComposePageFragment() {
             args.getString(Constants.MEDIA_BY_ARTIST) != null -> {
                 viewModel.title = Constants.MEDIA_BY_ARTIST
                 viewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT) ?: return false
-                title = getString(R.string.song_list_page_top, viewModel.artist.name)
+                title = getString(R.string.song_list_page_top, viewModel.artist?.name)
             }
             args.getString(Constants.MEDIA_BY_GENRES) != null -> {
                 viewModel.title = Constants.MEDIA_BY_GENRES
@@ -312,7 +312,7 @@ class SongListPageFragment : ComposePageFragment() {
 
     @Composable
     override fun Screen() {
-        var live by remember { mutableStateOf<LiveData<List<Child>>>(viewModel.songList) }
+        var live by remember { mutableStateOf<LiveData<List<Child>>>(viewModel.getSongList()) }
         val songs by live.observeAsState(emptyList())
         val playingId by playback.currentSongId.observeAsState()
         var filter by rememberSaveable { mutableStateOf("") }

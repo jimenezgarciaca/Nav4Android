@@ -23,7 +23,7 @@ class AlbumPageViewModel(application: Application) : AndroidViewModel(applicatio
     private var artistId: String? = null
 
     val album = MutableLiveData<AlbumID3?>(null)
-    var albumSongLiveList: LiveData<List<Child>>? = null
+    var albumSongLiveList: LiveData<List<Child>> = MutableLiveData()
         private set
 
     fun setAlbum(owner: LifecycleOwner, value: AlbumID3) {
