@@ -180,7 +180,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
                             } catch (e: Exception) {
                                 Log.e("PlayerQueueBridge", "Error triggering playback", e)
                             }
-                        }, ContextCompat.getMainExecutor(context))
+                        }, ContextCompat.getMainExecutor(fragment.context!!))
                     },
                     onRemoveTrack = { removeIndex ->
                         run {
