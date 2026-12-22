@@ -52,7 +52,6 @@ object DownloadUtil {
     // ajuste solo se aplica en el siguiente arranque; entonces se vacía el sitio viejo.
     private const val APPLIED_STORAGE_KEY = "download_storage_applied"
     private const val STORAGE_INTERNAL = 0
-    private const val STORAGE_SD_CARD = 1
     private const val TRASH_PREFIX = DOWNLOAD_CONTENT_DIRECTORY + "_old_"
 
     private val STORAGE_EXECUTOR: ExecutorService = Executors.newSingleThreadExecutor()
@@ -63,8 +62,6 @@ object DownloadUtil {
     private var downloadDirectory: File? = null
     private var downloadStorage = STORAGE_INTERNAL
 
-    // Se pidió la tarjeta SD pero no estaba al arrancar el proceso.
-    private var sdCardMissing = false
     private var downloadCache: Cache? = null
     private var streamingCache: SimpleCache? = null
     private var downloadManager: DownloadManager? = null
@@ -249,7 +246,6 @@ object DownloadUtil {
      * vieja a la papelera (rápido, en el hilo que llame) y la borra en segundo plano.
      */
     private fun takeStorageChange(context: Context): Boolean {
-        if (sdCardMissing) return false
         val preferences = App.getInstance().preferences
         val applied = preferences.getInt(APPLIED_STORAGE_KEY, downloadStorage)
         if (!preferences.contains(APPLIED_STORAGE_KEY) || applied != downloadStorage) {
@@ -305,42 +301,12 @@ object DownloadUtil {
         return directory!!
     }
 
-    /**
-     * True si el almacenamiento pedido no es el que usa este proceso (cambio pendiente de reiniciar,
-     * o tarjeta SD ausente). Mientras tanto no se descarga: lo descargado iría a un sitio que al
-     * reiniciar se vacía o se deja de usar.
-     */
-    @JvmStatic
-    @Synchronized
-    fun isStorageChangePending(context: Context): Boolean {
-        ensureDownloadManagerInitialized(context)
-        val requested = if (Preferences.getDownloadStoragePreference() == 1) STORAGE_SD_CARD else STORAGE_INTERNAL
-        return requested != downloadStorage
-    }
-
-    /** La tarjeta SD, o null si el móvil no tiene o no está montada. */
-    @JvmStatic
-    fun getSdCardDirectory(context: Context): File? {
-        val external = context.getExternalFilesDirs(null)
-        return if (external.size > 1) external[1] else null
-    }
-
     @Synchronized
     private fun getDownloadDirectory(context: Context): File {
         downloadDirectory?.let { return it }
 
-        if (Preferences.getDownloadStoragePreference() == 1) {
-            val sdCard = getSdCardDirectory(context)
-            if (sdCard != null) {
-                downloadDirectory = sdCard
-                downloadStorage = STORAGE_SD_CARD
-                return sdCard
-            }
-            // La tarjeta puede tardar en montarse: esta sesión usa interno, pero no se
-            // guarda ni cuenta como cambio (si no, se borrarían las descargas de la SD).
-            sdCardMissing = true
-        }
-
+        // Solo almacenamiento interno (22 dic 2026). Si antes se usó la tarjeta SD, al arrancar
+        // takeStorageChange retira aquella carpeta.
         var directory: File? = context.getExternalFilesDirs(null)[0]
         // workaround for crdroid degoogled android 16 sometimes unable to write to the
         // default external files dir, fall back to internal dir if we can't write

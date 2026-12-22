@@ -71,10 +71,6 @@ class DownloaderManager(context: Context, downloadManager: DownloadManager, load
             return true
         }
         if (isRequested(id)) return true
-        if (DownloadUtil.isStorageChangePending(context)) {
-            notifyRestartNeeded()
-            return false
-        }
 
         val uri = mediaItem.localConfiguration?.uri ?: mediaItem.requestMetadata.mediaUri
         if (uri == null) {
@@ -103,16 +99,6 @@ class DownloaderManager(context: Context, downloadManager: DownloadManager, load
             return false
         }
         return true
-    }
-
-    /** Un solo aviso por tanda: el almacenamiento de descargas cambia al reiniciar la app. */
-    private fun notifyRestartNeeded() {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastRestartNotice < 3000L) return
-        lastRestartNotice = now
-        Handler(Looper.getMainLooper()).post {
-            Toast.makeText(context, R.string.download_storage_dialog_sub_summary, Toast.LENGTH_LONG).show()
-        }
     }
 
     fun download(mediaItems: List<MediaItem>, downloads: List<DownloadRow>): Int =
@@ -207,7 +193,6 @@ class DownloaderManager(context: Context, downloadManager: DownloadManager, load
         private val requested: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
         @Volatile
-        private var lastRestartNotice = 0L
 
         // Sin DownloadHelper: para un fichero progresivo solo copiaba uri y tipo, y creaba los
         // renderizadores de cada canción sin liberarlos nunca.

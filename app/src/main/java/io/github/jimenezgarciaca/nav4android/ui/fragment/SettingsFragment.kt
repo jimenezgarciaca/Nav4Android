@@ -27,8 +27,6 @@ import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.interfaces.DialogClickCallback
 import io.github.jimenezgarciaca.nav4android.service.DownloaderService
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
-import io.github.jimenezgarciaca.nav4android.ui.dialog.DeleteDownloadStorageDialog
-import io.github.jimenezgarciaca.nav4android.ui.dialog.DownloadStorageDialog
 import io.github.jimenezgarciaca.nav4android.ui.settings.Choice
 import io.github.jimenezgarciaca.nav4android.ui.settings.SettingsActions
 import io.github.jimenezgarciaca.nav4android.ui.settings.SettingsScreen
@@ -86,7 +84,6 @@ class SettingsFragment : Fragment(), SettingsActions {
         val account = if (!user.isNullOrEmpty() && !server.isNullOrEmpty()) "$user · ${Uri.parse(server).host}" else null
         val titles = resources.getStringArray(R.array.audio_quality_titles)
         val values = resources.getStringArray(R.array.audio_quality_values)
-        val storagePref = Preferences.getDownloadStoragePreference()
         val languages = UIUtil.getLangPreferenceDropdownEntries(requireContext()).map { (label, value) -> Choice(value, label) }
         state = SettingsState(
             account = account,
@@ -98,8 +95,6 @@ class SettingsFragment : Fragment(), SettingsActions {
             qualities = titles.zip(values) { t, v -> Choice(v, t) },
             dataSaving = Preferences.isDataSavingMode(),
             downloadWifiOnly = Preferences.isDownloadWifiOnly(),
-            storageSummary = getString(if (storagePref == 1) R.string.download_storage_external_dialog_positive_button
-                else R.string.download_storage_internal_dialog_negative_button),
             scrobbling = Preferences.isScrobblingEnabled(),
             language = prefs.getString(KEY_LANGUAGE, "default") ?: "default",
             languages = languages,
@@ -138,14 +133,6 @@ class SettingsFragment : Fragment(), SettingsActions {
         val requirements = Requirements(if (on) Requirements.NETWORK_UNMETERED else Requirements.NETWORK)
         DownloadService.sendSetRequirements(requireContext(), DownloaderService::class.java, requirements, false)
         reload()
-    }
-
-    override fun storage() {
-        DownloadStorageDialog.newInstance(object : DialogClickCallback {
-            override fun onPositiveClick() = reload()
-            override fun onNegativeClick() = reload()
-            override fun onNeutralClick() = reload()
-        }).show(activity.supportFragmentManager, null)
     }
 
     override fun deleteDownloads() {

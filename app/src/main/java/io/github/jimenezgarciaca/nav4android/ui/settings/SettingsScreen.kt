@@ -48,7 +48,6 @@ data class SettingsState(
     val dataSaving: Boolean,
     val downloadWifiOnly: Boolean,
     /** null: no se muestra (hay carpeta propia). */
-    val storageSummary: String?,
     /** null: no se muestra. */
     val scrobbling: Boolean,
     val language: String,
@@ -64,7 +63,6 @@ interface SettingsActions {
     fun setQuality(key: String, value: String)
     fun setDataSaving(on: Boolean)
     fun setDownloadWifiOnly(on: Boolean)
-    fun storage()
     fun deleteDownloads()
     fun setScrobbling(on: Boolean)
     fun setLanguage(value: String)
@@ -105,7 +103,6 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
             item { Section(R.string.settings_section_offline) }
             item { Toggle(R.string.settings_data_saver_title, R.string.settings_data_saver_summary, state.dataSaving, actions::setDataSaving) }
             item { Toggle(R.string.settings_download_wifi_only_title, R.string.settings_download_wifi_only_summary, state.downloadWifiOnly, actions::setDownloadWifiOnly) }
-            state.storageSummary?.let { summary -> item { Entry(stringResource(R.string.settings_download_storage_title), summary, onClick = actions::storage) } }
             item { Entry(stringResource(R.string.settings_delete_download_storage_title), stringResource(R.string.settings_delete_download_storage_summary), onClick = actions::deleteDownloads) }
 
             item { Section(R.string.settings_section_privacy) }

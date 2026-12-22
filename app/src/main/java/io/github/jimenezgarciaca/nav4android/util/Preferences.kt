@@ -48,7 +48,6 @@ object Preferences {
     private const val SYNC_STARRED_TRACKS_FOR_OFFLINE_USE = "sync_starred_tracks_for_offline_use"
     private const val REPLAY_GAIN_MODE = "replay_gain_mode"
     private const val STREAMING_CACHE_STORAGE = "streaming_cache_storage"
-    private const val DOWNLOAD_STORAGE = "download_storage"
     private const val DEFAULT_DOWNLOAD_VIEW_TYPE = "default_download_view_type"
     private const val AUDIO_TRANSCODE_DOWNLOAD = "audio_transcode_download"
     private const val MAX_BITRATE_DOWNLOAD = "max_bitrate_download"
@@ -699,21 +698,6 @@ object Preferences {
     }
 
 
-
-    @JvmStatic
-    fun getDownloadStoragePreference(): Int {
-        // 2 era la carpeta propia, que ya no existe (21 dic 2026): vuelve a interno.
-        val value = App.getInstance().preferences.getString(DOWNLOAD_STORAGE, "0")?.toIntOrNull() ?: 0
-        return if (value == 1) 1 else 0
-    }
-
-    @JvmStatic
-    fun setDownloadStoragePreference(storagePreference: Int) {
-        return App.getInstance().preferences.edit().putString(
-                DOWNLOAD_STORAGE,
-                storagePreference.toString()
-        ).apply()
-    }
 
     @JvmStatic
     fun getDefaultDownloadViewType(): String {
