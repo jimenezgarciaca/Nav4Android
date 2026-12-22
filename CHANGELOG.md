@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — Navegación en Compose y sin vistas (R4, en curso)
+
+* Una sola actividad con Navigation Compose; las pantallas dejan de ser fragmentos. Barra superior, barra de secciones y reproductor (barra pequeña, desplegado y cola) en Compose.
+* Hojas de opciones como hojas inferiores de Compose y diálogos de Compose: temporizador, elegir lista, lista nueva, información de la pista, servidor inaccesible, batería, borrar descargas y editor de emisoras con búsqueda en el directorio.
+* Inicio de sesión dentro de la app: el editor de servidores es una pantalla más (fuera la bienvenida y la página de permisos). El atajo «Iniciar sesión» abre la lista de servidores.
+* Pantalla propia tras un cierre inesperado, con el informe para compartir (sin identificadores del dispositivo).
+* Sin Java: la app y sus pruebas, en Kotlin. Fuera View Binding, los diseños y menús XML, 169 recursos sin uso y las bibliotecas que ya no se usaban (RecyclerView, ConstraintLayout, CoordinatorLayout, SwipeRefreshLayout, Shimmer, sdp, navegación de fragmentos, media3-ui).
+* APK de 8,2 a 7,4 MB.
+* Corrección: en la hoja de una lista, Siguiente, A la cola y Descargar volvían a funcionar.
+
 ## 0.5.0 — Interfaz en Compose, primer bloque (R3, en curso)
 
 * «Radio» queda solo para la radio de artistas parecidos; las de internet son «Emisoras», también la pestaña inferior.
