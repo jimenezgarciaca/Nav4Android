@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Esquema Material 3 "content" generado desde el color del logo (#5B4BE0). -->
-    <color name="brand_gradient_start">#4B4FE0</color>
-    <color name="brand_gradient_end">#8A3FE0</color>
     <color name="splash_background">#13121B</color>
     <color name="md_theme_light_primary">#422DC7</color>
     <color name="md_theme_light_onPrimary">#FFFFFF</color>
@@ -81,9 +79,6 @@
     <color name="md_theme_amoled_outline">#49454F</color>
 
     <color name="titleTextColor">#1C1B23</color>
-    <color name="deleteIconColor">#E53935</color>
-    <color name="dividerColor">#C8C4D7</color>
-    <color name="white">#FFFFFF</color>
 
 
 

@@ -1,6 +1,6 @@
 name: Medida R4e
 
-# De un solo uso (R4e, tercera ejecución): se lanza al cambiar este fichero en una rama y se borra después.
+# De un solo uso (R4e, cuarta ejecución): se lanza al cambiar este fichero en una rama y se borra después.
 # - lint: informe completo de lint (sin línea base): avisos por tipo y recursos sin uso.
 # - medida: tamaño del APK y arranque en frío en un emulador, R0 (commit 3d6333e) frente a la rama.
 #   Las dos release se firman con la clave de depuración que crea el propio Gradle, solo para poder
@@ -44,6 +44,13 @@ jobs:
                   path = loc.get('file').split('/app/src/main/')[-1] if loc is not None else '?'
                   print(path, i.get('message'))
           PY
+      - name: New lint baseline
+        run: |
+          rm -f app/lint-baseline.xml
+          ./gradlew --no-daemon updateLintBaseline || true
+          echo "INICIO"
+          gzip -9c app/lint-baseline.xml | base64 -w 1000
+          echo "FIN"
 
   medida:
     runs-on: ubuntu-latest
@@ -65,7 +72,9 @@ jobs:
       - name: Build both releases
         run: |
           chmod +x ./gradlew r0/gradlew
-          ./gradlew --no-daemon assembleRelease :app:validateSigningDebug
+          ./gradlew --no-daemon assembleRelease assembleDebug
+          ks=$(find "$HOME" -name debug.keystore 2>/dev/null | head -n 1)
+          [ -n "$ks" ] || { echo "::error::No está la clave de depuración"; exit 1; }
           (cd r0 && ./gradlew --no-daemon assembleRelease)
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           mkdir -p "$RUNNER_TEMP/apk"
@@ -73,7 +82,7 @@ jobs:
             apk=$(find "$d/app/build/outputs/apk/release" -name '*universal-release*.apk' | head -n 1)
             [ -n "$apk" ] || apk=$(find "$d/app/build/outputs/apk/release" -name '*-release*.apk' | head -n 1)
             name=$([ "$d" = r0 ] && echo r0 || echo rama)
-            "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
+            "$tools/apksigner" sign --ks "$ks" --ks-pass pass:android \
               --ks-key-alias androiddebugkey --key-pass pass:android \
               --out "$RUNNER_TEMP/apk/$name.apk" "$apk"
           done
