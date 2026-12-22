@@ -25,6 +25,7 @@ import io.github.jimenezgarciaca.nav4android.App
 import io.github.jimenezgarciaca.nav4android.BuildConfig
 import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.interfaces.DialogClickCallback
+import io.github.jimenezgarciaca.nav4android.ui.dialog.DeleteDownloadStorageDialog
 import io.github.jimenezgarciaca.nav4android.service.DownloaderService
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
 import io.github.jimenezgarciaca.nav4android.ui.settings.Choice

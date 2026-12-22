@@ -192,8 +192,6 @@ class DownloaderManager(context: Context, downloadManager: DownloadManager, load
         // Handed to the service and not yet finished, the map above only learns of a download once it completes.
         private val requested: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-        @Volatile
-
         // Sin DownloadHelper: para un fichero progresivo solo copiaba uri y tipo, y creaba los
         // renderizadores de cada canción sin liberarlos nunca.
         private fun buildDownloadRequest(mediaItem: MediaItem, uri: Uri): DownloadRequest =
