@@ -80,7 +80,7 @@ class ArtistPageFragment : ComposePageFragment(), ArtistActions {
         artist = args.getParcelable(Constants.ARTIST_OBJECT) ?: return false
         viewModel = ViewModelProvider(requireActivity())[ArtistPageViewModel::class.java]
         playback = ViewModelProvider(requireActivity())[PlaybackViewModel::class.java]
-        viewModel.setArtist(artist)
+        viewModel.artist = artist
         viewModel.fetchCategorizedAlbums(viewLifecycleOwner)
         return true
     }

@@ -55,7 +55,7 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
         val arg = args.getParcelable<Playlist>(Constants.PLAYLIST_OBJECT) ?: return false
         viewModel = ViewModelProvider(requireActivity())[PlaylistPageViewModel::class.java]
         playback = ViewModelProvider(requireActivity())[PlaybackViewModel::class.java]
-        viewModel.setPlaylist(arg)
+        viewModel.playlist = arg
         viewModel.updateLastPlayed(arg.id)
         playlist = arg
         return true
