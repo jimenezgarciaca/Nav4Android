@@ -104,7 +104,7 @@ class LoginFragment : Page() {
     // Los mismos extras que antes: el formulario simple o el editor avanzado del servidor.
     /** Abre directamente el editor de servidores (sin la bienvenida ni la pantalla de permisos). */
     private fun openServerEditor() {
-        startActivity(Intent(requireActivity(), LoginActivity::class.java).apply {
+        activity.startActivity(Intent(requireActivity(), LoginActivity::class.java).apply {
             putExtra("HIDE_TAB_LAYOUT", true)
             putExtra("HIDE_TOPAPPBAR_LAYOUT", false)
             putExtra("SELECT_FRAGMENT", 2)

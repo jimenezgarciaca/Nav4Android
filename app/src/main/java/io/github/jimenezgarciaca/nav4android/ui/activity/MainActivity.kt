@@ -110,7 +110,7 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
-        setUpEdgeToEdge(this)
+        setUpEdgeToEdge()
         fixUpEdgeToEdge()
         super.onCreate(savedInstanceState)
         val launch = intent
