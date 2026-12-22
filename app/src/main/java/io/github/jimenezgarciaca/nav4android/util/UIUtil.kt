@@ -40,8 +40,8 @@ object UIUtil {
             Log.w("UIUtil", "No se pudo leer locale_config", e)
         }
         val entries = tags.map { Locale.forLanguageTag(it) }
-            .map { Util.toPascalCase(it.displayName) to it.toLanguageTag() }
+            .map { Util.toPascalCase(it.displayName).orEmpty() to it.toLanguageTag() }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first })
-        return linkedMapOf(context.getString(R.string.settings_system_language) to "default").apply { putAll(entries) }
+        return linkedMapOf(context.getString(R.string.settings_system_language) to "default").apply { putAll(entries.toMap()) }
     }
 }

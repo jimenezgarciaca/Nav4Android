@@ -57,7 +57,7 @@ class App : Application() {
     }
 
     val preferences: SharedPreferences
-        get() = sharedPreferences ?: PreferenceManager.getDefaultSharedPreferences(context).also { sharedPreferences = it }
+        get() = sharedPreferences ?: PreferenceManager.getDefaultSharedPreferences(getContext()).also { sharedPreferences = it }
 
     companion object {
         private var instance: App? = null
