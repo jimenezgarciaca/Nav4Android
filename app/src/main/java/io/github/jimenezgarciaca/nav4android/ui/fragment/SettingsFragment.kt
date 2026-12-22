@@ -128,7 +128,7 @@ class SettingsFragment : Page(), SettingsActions {
     }
 
     override fun deleteDownloads() {
-        DeleteDownloadStorageDialog().show(activity.supportFragmentManager, null)
+        DeleteDownloadStorageDialog().show(activity)
     }
 
     override fun setLanguage(value: String) {

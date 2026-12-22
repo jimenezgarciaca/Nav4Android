@@ -49,7 +49,7 @@ class DownloadedBottomSheetDialog : OptionsSheetDialog() {
 
     private fun addToPlaylist() {
         PlaylistChooserDialog().apply { arguments = Bundle().apply { putParcelableArrayList(Constants.TRACKS_OBJECT, ArrayList(songs)) } }
-            .show(main.supportFragmentManager, null)
+            .show(main)
     }
 
     private fun remove() {

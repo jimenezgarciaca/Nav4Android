@@ -1,7 +1,6 @@
 package io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog
 
 import android.os.Bundle
-import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
@@ -46,8 +45,7 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
         return true
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun onShown() {
         if (!::album.isInitialized) return
         viewModel.albumTracks.observe(viewLifecycleOwner) { tracks = it; buildRows() }
     }
@@ -94,7 +92,7 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
 
     private fun addToPlaylist(songs: List<Child>) {
         PlaylistChooserDialog().apply { arguments = Bundle().apply { putParcelableArrayList(Constants.TRACKS_OBJECT, ArrayList(songs)) } }
-            .show(main.supportFragmentManager, null)
+            .show(main)
     }
 
     private fun downloadAll(songs: List<Child>) {
@@ -109,7 +107,7 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
     }
 
     private fun goToArtist() {
-        val nav = (requireActivity() as io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity).navController
+        val nav = main.navController
         val activity = main
         val live = viewModel.artist
         live.observe(activity) { artist ->

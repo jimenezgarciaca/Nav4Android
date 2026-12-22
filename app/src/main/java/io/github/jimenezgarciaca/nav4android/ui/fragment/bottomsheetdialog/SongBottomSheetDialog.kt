@@ -1,7 +1,6 @@
 package io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog
 
 import android.os.Bundle
-import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
@@ -54,10 +53,6 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
         return true
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-    }
-
     private fun buildRows() {
         val rows = mutableListOf(SheetAction(R.drawable.ic_radio, R.string.radio_song, ::radio))
         if (song.albumId != null) rows += SheetAction(R.drawable.ic_albums, R.string.song_bottom_sheet_go_to_album, ::goToAlbum)
@@ -84,11 +79,11 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
 
     private fun addToPlaylist() {
         PlaylistChooserDialog().apply { arguments = Bundle().apply { putParcelableArrayList(Constants.TRACKS_OBJECT, arrayListOf(song)) } }
-            .show(main.supportFragmentManager, null)
+            .show(main)
     }
 
     private fun info() {
-        TrackInfoDialog.newInstance(MappingUtil.mapMediaItem(song).mediaMetadata).show(main.supportFragmentManager, null)
+        TrackInfoDialog.newInstance(MappingUtil.mapMediaItem(song).mediaMetadata).show(main)
     }
 
     private fun download() {
@@ -104,7 +99,7 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
     }
 
     private fun goToAlbum() {
-        val nav = (requireActivity() as io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity).navController
+        val nav = main.navController
         val activity = main
         val live = viewModel.album
         live.observe(activity) { album ->
@@ -115,7 +110,7 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
     }
 
     private fun goToArtist() {
-        val nav = (requireActivity() as io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity).navController
+        val nav = main.navController
         val activity = main
         val live = viewModel.artist
         live.observe(activity) { artist ->

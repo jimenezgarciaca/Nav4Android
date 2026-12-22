@@ -1,7 +1,6 @@
 package io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog
 
 import android.os.Bundle
-import android.view.View
 import android.widget.Toast
 import androidx.media3.common.util.UnstableApi
 import io.github.jimenezgarciaca.nav4android.R
@@ -53,13 +52,10 @@ class PlaylistRowBottomSheetDialog : OptionsSheetDialog() {
         )
     }
 
-    // La hoja ya está cerrada al llegar las canciones: se observan en la pantalla de debajo, y si se
-    // navega fuera, la acción se descarta.
+    // La hoja ya está cerrada al llegar las canciones: se observan en la actividad.
     private fun withSongs(action: (MainActivity, List<Child>) -> Unit) {
         val activity = activity as? MainActivity ?: return
-        val screen = parentFragmentManager.primaryNavigationFragment ?: return
-        if (screen.view == null) return
-        LiveDataUtils.observePlaylistSongsOnce(screen.viewLifecycleOwner, playlist.id) { songs -> action(activity, songs) }
+        LiveDataUtils.observePlaylistSongsOnce(activity, playlist.id) { songs -> action(activity, songs) }
     }
 
     private fun downloadAll(activity: MainActivity, songs: List<Child>) {

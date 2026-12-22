@@ -276,7 +276,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
         }
         PlaylistChooserDialog().apply {
             arguments = bundle
-        }.show(fragment.fragmentManager, null)
+        }.show(fragment.context as io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity)
     }
 
     private fun downloadAll(songs: List<Child>) {

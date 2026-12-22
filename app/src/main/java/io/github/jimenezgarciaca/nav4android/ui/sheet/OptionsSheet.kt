@@ -1,9 +1,5 @@
 package io.github.jimenezgarciaca.nav4android.ui.sheet
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -34,8 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,12 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.util.UnstableApi
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.github.jimenezgarciaca.nav4android.R
-import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
 import io.github.jimenezgarciaca.nav4android.ui.components.CoverArt
-import io.github.jimenezgarciaca.nav4android.ui.theme.ScreenTheme
 
 /** Una opción de la hoja. Al tocarla se cierra la hoja y después se ejecuta. */
 class SheetAction(@DrawableRes val icon: Int, @StringRes val label: Int, val onClick: () -> Unit)
@@ -67,31 +57,6 @@ class OptionsSheetState {
     /** Accesos en cuadro de arriba (hasta tres). */
     var quick by mutableStateOf<List<SheetAction>>(emptyList())
     var rows by mutableStateOf<List<SheetAction>>(emptyList())
-}
-
-/**
- * Hojas de opciones (R3): cabecera con carátula, título y favorito; tres accesos en cuadro y la
- * lista de opciones. Cada hoja concreta rellena el estado en [setup].
- */
-@UnstableApi
-abstract class OptionsSheetDialog : BottomSheetDialogFragment() {
-    protected val state = OptionsSheetState()
-    protected val main: MainActivity get() = requireActivity() as MainActivity
-
-    /** false si faltan los argumentos: la hoja se cierra. */
-    protected abstract fun setup(args: Bundle): Boolean
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val args = arguments
-        if (args == null || !setup(args)) {
-            dismissAllowingStateLoss()
-            return View(requireContext())
-        }
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { ScreenTheme { OptionsSheet(state) { action -> dismiss(); action.onClick() } } }
-        }
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

@@ -141,7 +141,7 @@ class AlbumPageFragment : ComposePageFragment(), AlbumHeaderActions {
         val list = songs()
         if (list.isEmpty()) return
         PlaylistChooserDialog().apply { arguments = Bundle().apply { putParcelableArrayList(Constants.TRACKS_OBJECT, ArrayList(list)) } }
-            .show(activity.supportFragmentManager, null)
+            .show(activity)
     }
 
     private fun downloadAlbum() {

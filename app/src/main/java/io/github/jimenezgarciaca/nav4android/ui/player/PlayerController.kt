@@ -363,7 +363,7 @@ class PlayerController(private val activity: MainActivity) : PlayerActions, Queu
     }
 
     override fun sleepTimer() {
-        SleepTimerDialog().show(activity.supportFragmentManager, null)
+        SleepTimerDialog().show(activity)
     }
 
     override fun openQueue() = queue.openQueue()
@@ -376,7 +376,7 @@ class PlayerController(private val activity: MainActivity) : PlayerActions, Queu
         val song = viewModel.liveMedia.value ?: return
         PlaylistChooserDialog().apply {
             arguments = Bundle().apply { putParcelableArrayList(Constants.TRACKS_OBJECT, arrayListOf(song)) }
-        }.show(activity.supportFragmentManager, null)
+        }.show(activity)
     }
 
     override fun download() {
@@ -386,6 +386,6 @@ class PlayerController(private val activity: MainActivity) : PlayerActions, Queu
     }
 
     override fun trackInfo() {
-        TrackInfoDialog.newInstance(metadata).show(activity.supportFragmentManager, null)
+        TrackInfoDialog.newInstance(metadata).show(activity)
     }
 }

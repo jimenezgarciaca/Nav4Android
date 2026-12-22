@@ -1,66 +1,83 @@
 package io.github.jimenezgarciaca.nav4android.ui.dialog
 
-import android.app.Dialog
-import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import androidx.fragment.app.DialogFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.media3.common.util.UnstableApi
 import io.github.jimenezgarciaca.nav4android.R
-import io.github.jimenezgarciaca.nav4android.databinding.DialogPlaylistEditorBinding
 import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
+import io.github.jimenezgarciaca.nav4android.ui.nav.Overlay
 import io.github.jimenezgarciaca.nav4android.util.Constants
 
 /**
  * Crea en el servidor una lista nueva con las canciones recibidas. Es lo único que la app cambia
  * de las listas además de añadirles canciones: no se renombran, reordenan ni borran (21 dic 2026).
  */
-class NewPlaylistDialog : DialogFragment() {
-    private var bind: DialogPlaylistEditorBinding? = null
+@UnstableApi
+class NewPlaylistDialog : Overlay() {
+    private var name by mutableStateOf("")
+    private var showError by mutableStateOf(false)
+    private var saving by mutableStateOf(false)
 
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val b = DialogPlaylistEditorBinding.inflate(layoutInflater)
-        bind = b
-        return MaterialAlertDialogBuilder(requireActivity())
-            .setView(b.root)
-            .setTitle(R.string.playlist_details_dialog_title)
-            .setPositiveButton(R.string.playlist_editor_dialog_positive_button, null)
-            .setNegativeButton(R.string.playlist_editor_dialog_negative_button) { d, _ -> d.cancel() }
-            .create()
-    }
-
-    override fun onStart() {
-        super.onStart()
-        val dialog = dialog as? AlertDialog ?: return
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { create() }
-    }
-
-    override fun onDestroyView() {
-        bind = null
-        super.onDestroyView()
+    @Composable
+    override fun Content() {
+        AlertDialog(
+            onDismissRequest = ::dismiss,
+            title = { Text(stringResource(R.string.playlist_details_dialog_title)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; showError = false },
+                    label = { Text(stringResource(R.string.playlist_editor_dialog_hint_name)) },
+                    singleLine = true,
+                    isError = showError,
+                    supportingText = if (showError) { { Text(stringResource(R.string.error_required)) } } else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = ::create, enabled = !saving) { Text(stringResource(R.string.playlist_editor_dialog_positive_button)) }
+            },
+            dismissButton = {
+                TextButton(onClick = ::dismiss) { Text(stringResource(R.string.playlist_editor_dialog_negative_button)) }
+            },
+        )
     }
 
     private fun create() {
-        val b = bind ?: return
-        val name = b.playlistNameTextView.text?.toString()?.trim().orEmpty()
-        if (name.isEmpty()) {
-            b.playlistNameTextView.error = getString(R.string.error_required)
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) {
+            showError = true
             return
         }
-        val songs = requireArguments().getParcelableArrayList<Child>(Constants.TRACKS_OBJECT).orEmpty()
-        val appContext = requireContext().applicationContext
-        PlaylistRepository().createPlaylist(null, name, ArrayList(songs.map { it.id }), object : PlaylistRepository.PlaylistActionCallback {
-            override fun onSuccess() = done(appContext, R.string.playlist_editor_dialog_action_save_success, dismissAfter = true)
-            override fun onFailure() = done(appContext, R.string.playlist_editor_dialog_action_save_failure, dismissAfter = false)
+        saving = true
+        val songs = arguments?.getParcelableArrayList<Child>(Constants.TRACKS_OBJECT).orEmpty()
+        // El aviso usa el contexto de la aplicación: puede llegar con la actividad ya cerrada.
+        appContext = main.applicationContext
+        PlaylistRepository().createPlaylist(null, trimmed, ArrayList(songs.map { it.id }), object : PlaylistRepository.PlaylistActionCallback {
+            override fun onSuccess() = done(R.string.playlist_editor_dialog_action_save_success, close = true)
+            override fun onFailure() = done(R.string.playlist_editor_dialog_action_save_failure, close = false)
         })
     }
 
-    private fun done(appContext: android.content.Context, message: Int, dismissAfter: Boolean) {
-        val activity = activity ?: return Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
-        activity.runOnUiThread {
-            Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
-            if (dismissAfter && isAdded) dismiss()
+    private var appContext: android.content.Context? = null
+
+    private fun done(message: Int, close: Boolean) {
+        val context = appContext ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            saving = false
+            if (close) dismiss()
         }
     }
 }

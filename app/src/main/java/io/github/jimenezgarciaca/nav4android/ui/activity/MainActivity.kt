@@ -31,6 +31,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,7 +86,9 @@ import io.github.jimenezgarciaca.nav4android.ui.fragment.SearchFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.SettingsFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.SongListPageFragment
 import io.github.jimenezgarciaca.nav4android.ui.login.LoginActivity
+import io.github.jimenezgarciaca.nav4android.ui.dialog.BatteryOptimizationDialog
 import io.github.jimenezgarciaca.nav4android.ui.nav.AppNav
+import io.github.jimenezgarciaca.nav4android.ui.nav.Overlay
 import io.github.jimenezgarciaca.nav4android.ui.nav.Page
 import io.github.jimenezgarciaca.nav4android.ui.nav.PageHost
 import io.github.jimenezgarciaca.nav4android.ui.player.PlayerController
@@ -104,6 +108,8 @@ class MainActivity : BaseActivity() {
     /** Navegación en Compose con la forma de llamar del NavController de antes. */
     val navController = AppNav(this)
     private lateinit var player: PlayerController
+    /** Hojas de opciones y diálogos abiertos, encima de todo (R4d). */
+    val overlays = mutableStateListOf<Overlay>()
     // Lo que antes eran visibilidades de vistas: la barra inferior, la del reproductor y el aviso sin conexión.
     private var navBarVisible by mutableStateOf(false)
     private var playerBarAllowed by mutableStateOf(true)
@@ -228,6 +234,7 @@ class MainActivity : BaseActivity() {
             // Después del NavHost: su callback de «Atrás» se registra antes y este tiene prioridad
             // (la cola, dentro del reproductor, se registra después y va antes).
             BackHandler(enabled = player.expanded) { player.collapse() }
+            overlays.toList().forEach { overlay -> key(overlay) { overlay.Content() } }
         }
     }
 
@@ -413,11 +420,11 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showServerUnreachableDialog() {
-        if (!Preferences.showServerUnreachableDialog()) return
-        val fm = supportFragmentManager
-        if (fm.isStateSaved || fm.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return
-        ServerUnreachableDialog().show(fm, ServerUnreachableDialog.TAG)
+        if (!Preferences.showServerUnreachableDialog() || overlays.any { it is ServerUnreachableDialog }) return
+        ServerUnreachableDialog().show(this)
     }
+
+    override fun showBatteryOptimizationDialog() = BatteryOptimizationDialog().show(this)
 
     private fun getOpenSubsonicExtensions() {
         if (Preferences.getToken() == null && Preferences.getPassword() == null) return

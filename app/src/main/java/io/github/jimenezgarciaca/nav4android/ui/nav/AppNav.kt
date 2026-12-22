@@ -2,7 +2,6 @@ package io.github.jimenezgarciaca.nav4android.ui.nav
 
 import android.os.Bundle
 import androidx.annotation.IdRes
-import androidx.fragment.app.DialogFragment
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -21,7 +20,7 @@ import io.github.jimenezgarciaca.nav4android.ui.fragment.bottomsheetdialog.SongB
  * identifica por el nombre de su id; los argumentos viajan en el SavedStateHandle de la entrada,
  * así sobreviven al giro y a que el sistema cierre la app en segundo plano.
  *
- * Las hojas de opciones siguen siendo DialogFragment hasta R4d: se muestran sin entrar en la pila.
+ * Las hojas de opciones se muestran encima (Overlay), sin entrar en la pila.
  */
 class AppNav(private val activity: MainActivity) {
     lateinit var controller: NavHostController
@@ -32,11 +31,9 @@ class AppNav(private val activity: MainActivity) {
     fun navigate(@IdRes id: Int) = navigate(id, null)
 
     fun navigate(@IdRes id: Int, args: Bundle?) {
-        dialogFor(id)?.let { dialog ->
-            val fm = activity.supportFragmentManager
-            if (fm.isStateSaved) return
-            dialog.arguments = args
-            dialog.show(fm, null)
+        dialogFor(id)?.let { sheet ->
+            sheet.arguments = args
+            sheet.show(activity)
             return
         }
         if (!isReady) return
@@ -77,7 +74,7 @@ class AppNav(private val activity: MainActivity) {
 
     fun idOf(route: String): Int? = activity.resources.getIdentifier(route, "id", activity.packageName).takeIf { it != 0 }
 
-    private fun dialogFor(@IdRes id: Int): DialogFragment? = when (id) {
+    private fun dialogFor(@IdRes id: Int): Overlay? = when (id) {
         R.id.songBottomSheetDialog -> SongBottomSheetDialog()
         R.id.playlistBottomSheetDialog -> PlaylistBottomSheetDialog()
         R.id.playlistRowBottomSheetDialog -> PlaylistRowBottomSheetDialog()

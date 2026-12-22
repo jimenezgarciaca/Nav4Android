@@ -81,6 +81,6 @@ class ArtistBottomSheetDialog : OptionsSheetDialog() {
 
     private fun addToPlaylist(songs: List<Child>) {
         PlaylistChooserDialog().apply { arguments = Bundle().apply { putParcelableArrayList(Constants.TRACKS_OBJECT, ArrayList(songs)) } }
-            .show(main.supportFragmentManager, null)
+            .show(main)
     }
 }
