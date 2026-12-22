@@ -34,7 +34,6 @@ import org.mockito.kotlin.never
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mockConstruction
-import org.mockito.Mockito.mockStatic
 
 class BaseSessionCallbackTest {
 
@@ -142,9 +141,12 @@ class BaseSessionCallbackTest {
 
         FavoriteRegistry.set(FavoriteRegistry.Kind.SONG, "song1", true)
 
-        mockStatic(App::class.java).use { appStatic ->
-            appStatic.`when`<App> { App.getInstance() }.thenReturn(app)
-
+        // App está en Kotlin: getInstance() va por el companion, así que se sustituye la instancia
+        // guardada (campo estático de App) en vez de interceptar el método estático.
+        val instanceField = App::class.java.getDeclaredField("instance").apply { isAccessible = true }
+        val previous = instanceField.get(null)
+        instanceField.set(null, app)
+        try {
             mockConstruction(SessionCommand::class.java).use {
                 val callback = object : BaseSessionCallback(context, service) {
                     fun firstButton() = buildCustomLayout(player).first()
@@ -152,6 +154,8 @@ class BaseSessionCallbackTest {
 
                 assertEquals(R.drawable.ic_favorite, callback.firstButton().iconResId)
             }
+        } finally {
+            instanceField.set(null, previous)
         }
     }
     @Test
