@@ -1,6 +1,6 @@
 name: Medida R4e
 
-# De un solo uso (R4e, segunda ejecución): se lanza al cambiar este fichero en una rama y se borra después.
+# De un solo uso (R4e, tercera ejecución): se lanza al cambiar este fichero en una rama y se borra después.
 # - lint: informe completo de lint (sin línea base): avisos por tipo y recursos sin uso.
 # - medida: tamaño del APK y arranque en frío en un emulador, R0 (commit 3d6333e) frente a la rama.
 #   Las dos release se firman con la clave de depuración que crea el propio Gradle, solo para poder

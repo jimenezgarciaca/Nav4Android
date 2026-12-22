@@ -556,4 +556,10 @@
     <string name="player_mini_next">Next</string>
     <string name="player_collapse">Collapse player</string>
     <string name="la_server_new">Add new server</string>
+    <!-- Antes venían de media3-ui (R4e): botones de aleatorio y repetir en Android Auto. -->
+    <string name="exo_controls_shuffle_on_description">Shuffle on</string>
+    <string name="exo_controls_shuffle_off_description">Shuffle off</string>
+    <string name="exo_controls_repeat_off_description">Repeat none</string>
+    <string name="exo_controls_repeat_one_description">Repeat one</string>
+    <string name="exo_controls_repeat_all_description">Repeat all</string>
 </resources>
