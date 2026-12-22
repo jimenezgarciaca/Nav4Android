@@ -52,7 +52,6 @@ public class RadioEditorDialog extends DialogFragment {
     private String radioName;
     private String radioStreamURL;
     private String radioHomepageURL;
-    private String radioCoverArtUrl;
 
     private PopupWindow searchPopup;
     private PopupRadioSearchBinding popupBind;
@@ -75,14 +74,13 @@ public class RadioEditorDialog extends DialogFragment {
         }
 
         setupObservers();
-        setupSourceToggle();
         setupSearchButton();
 
         return new MaterialAlertDialogBuilder(requireContext())
                 .setView(bind.getRoot())
                 .setTitle(R.string.radio_editor_dialog_title)
                 // The real click handler is set in onStart() so it does not auto-dismiss the
-                // dialog: on a server failure we keep it open so the user can switch to Local.
+                // dialog: on a server failure we keep it open to show the error.
                 .setPositiveButton(R.string.radio_editor_dialog_positive_button, (dialog, id) -> {})
                 // Como "Guardar", "Eliminar" se gestiona en onStart para esperar a la respuesta.
                 .setNeutralButton(R.string.radio_editor_dialog_neutral_button, (dialog, id) -> {})
@@ -90,24 +88,6 @@ public class RadioEditorDialog extends DialogFragment {
                     dialog.cancel();
                 })
                 .create();
-    }
-
-    private void setupSourceToggle() {
-        if (radioEditorViewModel.isEditing()) {
-            bind.sourceToggleLayout.setVisibility(View.GONE);
-            bind.searchDirectoryButton.setVisibility(View.GONE);
-        } else {
-            bind.sourceToggleLayout.setVisibility(View.VISIBLE);
-            bind.searchDirectoryButton.setVisibility(View.VISIBLE);
-            bind.radioSourceToggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-                if (isChecked) {
-                    boolean isLocal = checkedId == R.id.radio_source_local;
-                    radioEditorViewModel.setLocal(isLocal);
-                    bind.internetRadioStationCoverArtUrlLayout.setVisibility(isLocal ? View.VISIBLE : View.GONE);
-                }
-            });
-            bind.radioSourceToggle.check(R.id.radio_source_server);
-        }
     }
 
     private void setupSearchButton() {
@@ -345,9 +325,6 @@ public class RadioEditorDialog extends DialogFragment {
         bind.internetRadioStationNameTextView.setText(station.name);
         bind.internetRadioStationStreamUrlTextView.setText(streamUrl);
         bind.internetRadioStationHomepageUrlTextView.setText(station.homepage);
-
-        String coverArtUrl = (station.favicon != null && !station.favicon.isEmpty()) ? station.favicon : null;
-        bind.internetRadioStationCoverArtUrlTextView.setText(coverArtUrl);
     }
 
     private void setupObservers() {
@@ -403,12 +380,10 @@ public class RadioEditorDialog extends DialogFragment {
 
         if (radioEditorViewModel.getRadioToEdit() == null) {
             radioEditorViewModel.createRadio(radioName, radioStreamURL,
-                    radioHomepageURL.isEmpty() ? null : radioHomepageURL,
-                    radioCoverArtUrl.isEmpty() ? null : radioCoverArtUrl);
+                    radioHomepageURL.isEmpty() ? null : radioHomepageURL);
         } else {
             radioEditorViewModel.updateRadio(radioName, radioStreamURL,
-                    radioHomepageURL.isEmpty() ? null : radioHomepageURL,
-                    radioCoverArtUrl.isEmpty() ? null : radioCoverArtUrl);
+                    radioHomepageURL.isEmpty() ? null : radioHomepageURL);
         }
     }
 
@@ -428,13 +403,7 @@ public class RadioEditorDialog extends DialogFragment {
             bind.internetRadioStationStreamUrlTextView.setText(toEdit.getStreamUrl());
             bind.internetRadioStationHomepageUrlTextView.setText(toEdit.getHomePageUrl());
 
-            bind.sourceToggleLayout.setVisibility(View.GONE);
             bind.searchDirectoryButton.setVisibility(View.GONE);
-
-            if (radioEditorViewModel.isLocal()) {
-                bind.internetRadioStationCoverArtUrlLayout.setVisibility(View.VISIBLE);
-                bind.internetRadioStationCoverArtUrlTextView.setText(toEdit.getCoverArt());
-            }
         }
     }
 
@@ -442,8 +411,6 @@ public class RadioEditorDialog extends DialogFragment {
         radioName = Objects.requireNonNull(bind.internetRadioStationNameTextView.getText()).toString().trim();
         radioStreamURL = Objects.requireNonNull(bind.internetRadioStationStreamUrlTextView.getText()).toString().trim();
         radioHomepageURL = Objects.requireNonNull(bind.internetRadioStationHomepageUrlTextView.getText()).toString().trim();
-        radioCoverArtUrl = bind.internetRadioStationCoverArtUrlTextView.getText() != null
-                ? bind.internetRadioStationCoverArtUrlTextView.getText().toString().trim() : "";
         if (TextUtils.isEmpty(radioName)) {
             bind.internetRadioStationNameTextView.setError(getString(R.string.error_required));
             return false;

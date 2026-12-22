@@ -21,7 +21,6 @@ public class RadioEditorViewModel extends AndroidViewModel {
 
     private final RadioRepository radioRepository;
     private InternetRadioStation toEdit;
-    private boolean isLocal = false;
 
     private final MutableLiveData<Boolean> isSuccess = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
@@ -44,34 +43,17 @@ public class RadioEditorViewModel extends AndroidViewModel {
 
     public void setRadioToEdit(InternetRadioStation internetRadioStation) {
         this.toEdit = internetRadioStation;
-        this.isLocal = internetRadioStation != null && radioRepository.isLocalStation(internetRadioStation.getId());
-    }
-
-    public boolean isLocal() {
-        return isLocal;
-    }
-
-    public void setLocal(boolean local) {
-        isLocal = local;
     }
 
     public boolean isEditing() {
         return toEdit != null;
     }
 
-    public void createRadio(String name, String streamURL, String homepageURL, String coverArtUrl) {
+    public void createRadio(String name, String streamURL, String homepageURL) {
         errorMessage.setValue(null);
         isSuccess.setValue(false);
 
-        if (isLocal) {
-            createLocalRadio(name, streamURL, homepageURL, coverArtUrl);
-        } else {
-            createServerRadio(name, streamURL, homepageURL);
-        }
-    }
-
-    private void createLocalRadio(String name, String streamURL, String homepageURL, String coverArtUrl) {
-        radioRepository.createLocalStation(name, streamURL, homepageURL, coverArtUrl, () -> isSuccess.setValue(true));
+        createServerRadio(name, streamURL, homepageURL);
     }
 
     private void createServerRadio(String name, String streamURL, String homepageURL) {
@@ -103,21 +85,13 @@ public class RadioEditorViewModel extends AndroidViewModel {
                 });
     }
 
-    public void updateRadio(String name, String streamURL, String homepageURL, String coverArtUrl) {
+    public void updateRadio(String name, String streamURL, String homepageURL) {
         if (toEdit == null || toEdit.getId() == null) return;
 
         errorMessage.setValue(null);
         isSuccess.setValue(false);
 
-        if (isLocal) {
-            updateLocalRadio(name, streamURL, homepageURL, coverArtUrl);
-        } else {
-            updateServerRadio(name, streamURL, homepageURL);
-        }
-    }
-
-    private void updateLocalRadio(String name, String streamURL, String homepageURL, String coverArtUrl) {
-        radioRepository.updateLocalStation(toEdit.getId(), name, streamURL, homepageURL, coverArtUrl, () -> isSuccess.setValue(true));
+        updateServerRadio(name, streamURL, homepageURL);
     }
 
     private void updateServerRadio(String name, String streamURL, String homepageURL) {
@@ -153,15 +127,7 @@ public class RadioEditorViewModel extends AndroidViewModel {
         errorMessage.setValue(null);
         isSuccess.setValue(false);
 
-        if (isLocal) {
-            deleteLocalRadio();
-        } else {
-            deleteServerRadio();
-        }
-    }
-
-    private void deleteLocalRadio() {
-        radioRepository.deleteLocalStation(toEdit.getId(), () -> isSuccess.setValue(true));
+        deleteServerRadio();
     }
 
     private void deleteServerRadio() {

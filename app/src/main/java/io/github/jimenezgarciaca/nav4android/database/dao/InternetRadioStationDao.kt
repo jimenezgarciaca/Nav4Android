@@ -12,9 +12,6 @@ interface InternetRadioStationDao {
     @Query("SELECT * FROM internet_radio_station_cache")
     fun getAll(): List<InternetRadioStationCache>
 
-    @Query("SELECT * FROM internet_radio_station_cache WHERE source = 'local'")
-    fun getLocal(): List<InternetRadioStationCache>
-
     @Query("SELECT * FROM internet_radio_station_cache WHERE id = :id LIMIT 1")
     fun getById(id: String?): InternetRadioStationCache?
 

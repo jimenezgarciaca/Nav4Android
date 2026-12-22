@@ -233,14 +233,12 @@ class AutomotiveRepository {
     ) {
         MAPPING_EXECUTOR.execute {
             try {
-                val localStations = AppDatabase.getInstance().internetRadioStationDao().getLocal()
-                    .map { it.toInternetRadioStation() }
-                if (serverError != null && localStations.isEmpty()) {
+                if (serverError != null) {
                     future.setException(serverError)
                     return@execute
                 }
 
-                val radioStations = mergeAndSortRadioStations(serverStations, localStations)
+                val radioStations = sortRadioStations(serverStations)
                 val mediaItems = ArrayList<MediaItem>()
                 for (radioStation in radioStations) {
                     try {
@@ -704,16 +702,11 @@ class AutomotiveRepository {
 
         private fun sortKey(album: AlbumID3): String = album.sortName?.takeIf { it.isNotEmpty() } ?: album.name ?: ""
 
-        // Merge the server's internet radios with the user's locally-added ones, sorted by name
-        // (case-insensitive, null names first). Pulled out so that locals are always included even
-        // when the server returns none is covered by a unit test.
+        // Emisoras del servidor por nombre (sin distinguir mayúsculas; sin nombre, primero).
         @JvmStatic
         @VisibleForTesting
-        fun mergeAndSortRadioStations(
-            serverStations: List<InternetRadioStation>?,
-            localStations: List<InternetRadioStation>?,
-        ): List<InternetRadioStation> =
-            (serverStations.orEmpty() + localStations.orEmpty()).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name ?: "" })
+        fun sortRadioStations(serverStations: List<InternetRadioStation>?): List<InternetRadioStation> =
+            serverStations.orEmpty().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name ?: "" })
 
         @JvmStatic
         @VisibleForTesting

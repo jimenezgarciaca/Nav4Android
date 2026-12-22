@@ -299,11 +299,6 @@
     <string name="playback_speed_manual_pitch_decrease_button_content_description">Reducir tono manual</string>
     <string name="playback_speed_manual_pitch_increase_button_content_description">Aumentar tono manual</string>
     <string name="playlist_editor_dialog_action_save_success">Lista de reproducción guardada</string>
-    <string name="radio_editor_source_label">Guardar en</string>
-    <string name="radio_editor_source_server">Servidor</string>
-    <string name="radio_editor_source_local">Local</string>
-    <string name="radio_editor_dialog_hint_cover_art_url">URL de la imagen (opcional)</string>
-    <string name="radio_local_badge">LOCAL</string>
     <string name="radio_search_hint">Nombre</string>
     <string name="radio_search_button">Buscar</string>
     <string name="radio_search_add">Añadir</string>

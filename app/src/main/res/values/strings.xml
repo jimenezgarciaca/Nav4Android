@@ -251,11 +251,6 @@
     <string name="radio_station_info_empty_subtitle">Once you add a station, you\'ll find it here</string>
     <string name="radio_station_info_empty_title">No stations</string>
     <string name="radio_dialog_not_supported_snackbar">This server does not support managing stations.</string>
-    <string name="radio_editor_source_label">Save to</string>
-    <string name="radio_editor_source_server">Server</string>
-    <string name="radio_editor_source_local">Local</string>
-    <string name="radio_editor_dialog_hint_cover_art_url">Cover Art URL (optional)</string>
-    <string name="radio_local_badge">LOCAL</string>
     <string name="radio_search_hint">Station name</string>
     <string name="radio_search_button">Search</string>
     <string name="radio_search_add">Add</string>
