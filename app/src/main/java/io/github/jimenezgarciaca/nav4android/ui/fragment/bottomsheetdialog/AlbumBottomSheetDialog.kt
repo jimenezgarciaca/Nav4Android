@@ -32,7 +32,7 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
     override fun setup(args: Bundle): Boolean {
         album = args.getParcelable(Constants.ALBUM_OBJECT) ?: return false
         viewModel = ViewModelProvider(requireActivity())[AlbumBottomSheetViewModel::class.java]
-        viewModel.setAlbum(album)
+        viewModel.album = album
         state.title = album.name.orEmpty()
         state.subtitle = album.artist.orEmpty()
         state.coverArtId = album.coverArtId

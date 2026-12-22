@@ -38,7 +38,7 @@ class SongBottomSheetDialog : OptionsSheetDialog() {
         playlistId = args.getString(Constants.PLAYLIST_ID)
         playlistName = args.getString(Constants.PLAYLIST_NAME)
         viewModel = ViewModelProvider(requireActivity())[SongBottomSheetViewModel::class.java]
-        viewModel.setSong(song)
+        viewModel.song = song
 
         state.title = song.title.orEmpty()
         state.subtitle = listOfNotNull(song.artist, song.album).joinToString(" · ")

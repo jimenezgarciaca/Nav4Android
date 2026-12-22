@@ -145,7 +145,7 @@ class AlbumListPageFragment : ComposePageFragment() {
             args.getString(Constants.ALBUM_NEW_RELEASES) != null -> set(Constants.ALBUM_NEW_RELEASES, getString(R.string.album_list_page_new_releases), false)
             args.getString(Constants.ALBUM_BY_GENRE) != null && args.getParcelable<io.github.jimenezgarciaca.nav4android.subsonic.models.Genre>(Constants.GENRE_OBJECT) != null -> {
                 viewModel.genre = args.getParcelable(Constants.GENRE_OBJECT)
-                set(Constants.ALBUM_BY_GENRE, viewModel.genre.genre.orEmpty(), false)
+                set(Constants.ALBUM_BY_GENRE, viewModel.genre?.genre.orEmpty(), false)
             }
             args.getParcelableArrayList<AlbumID3>(Constants.ALBUMS_OBJECT) != null -> {
                 viewModel.albums = args.getParcelableArrayList(Constants.ALBUMS_OBJECT)
@@ -153,7 +153,7 @@ class AlbumListPageFragment : ComposePageFragment() {
             }
             args.getParcelable<ArtistID3>(Constants.ARTIST_OBJECT) != null -> {
                 viewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT)
-                set(Constants.ALBUM_FROM_ARTIST, viewModel.artist.name.orEmpty(), false)
+                set(Constants.ALBUM_FROM_ARTIST, viewModel.artist?.name.orEmpty(), false)
             }
             else -> return false
         }
@@ -234,7 +234,7 @@ class ArtistListPageFragment : ComposePageFragment() {
 
     @Composable
     override fun Screen() {
-        val live = remember { viewModel.getArtistList(viewLifecycleOwner) }
+        val live = remember { viewModel.getArtistList() }
         val artists by live.observeAsState(emptyList())
         var filter by rememberSaveable { mutableStateOf("") }
         var sort by rememberSaveable { mutableStateOf(Constants.ARTIST_ORDER_BY_NAME) }
@@ -274,7 +274,7 @@ class SongListPageFragment : ComposePageFragment() {
             args.getString(Constants.MEDIA_BY_GENRE) != null -> {
                 viewModel.title = Constants.MEDIA_BY_GENRE
                 viewModel.genre = args.getParcelable(Constants.GENRE_OBJECT) ?: return false
-                title = viewModel.genre.genre.orEmpty()
+                title = viewModel.genre?.genre.orEmpty()
             }
             args.getString(Constants.MEDIA_BY_ARTIST) != null -> {
                 viewModel.title = Constants.MEDIA_BY_ARTIST

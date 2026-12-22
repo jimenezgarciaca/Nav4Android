@@ -27,7 +27,7 @@ class ArtistBottomSheetDialog : OptionsSheetDialog() {
     override fun setup(args: Bundle): Boolean {
         artist = args.getParcelable<ArtistID3>(Constants.ARTIST_OBJECT)?.strippedForNav() ?: return false
         viewModel = ViewModelProvider(requireActivity())[ArtistBottomSheetViewModel::class.java]
-        viewModel.setArtist(artist)
+        viewModel.artist = artist
         state.title = artist.name.orEmpty()
         state.coverArtId = artist.coverArtId
         state.placeholder = R.drawable.ic_placeholder_artist

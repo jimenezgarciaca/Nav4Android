@@ -6,7 +6,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import io.github.jimenezgarciaca.nav4android.repository.QueueRepository
 import io.github.jimenezgarciaca.nav4android.repository.SystemRepository
-import io.github.jimenezgarciaca.nav4android.subsonic.base.SubsonicResponse
+import io.github.jimenezgarciaca.nav4android.subsonic.models.SubsonicResponse
 import io.github.jimenezgarciaca.nav4android.subsonic.models.OpenSubsonicExtension
 import io.github.jimenezgarciaca.nav4android.util.Preferences
 
