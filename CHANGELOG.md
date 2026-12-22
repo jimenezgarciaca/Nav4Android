@@ -8,7 +8,7 @@
 * Pantalla propia tras un cierre inesperado, con el informe para compartir (sin identificadores del dispositivo).
 * Sin Java: la app y sus pruebas, en Kotlin. Fuera View Binding, los diseños y menús XML, 169 recursos sin uso y las bibliotecas que ya no se usaban (RecyclerView, ConstraintLayout, CoordinatorLayout, SwipeRefreshLayout, Shimmer, sdp, navegación de fragmentos, media3-ui).
 * APK de 8,2 a 7,4 MB.
-* Corrección: en la hoja de una lista, Siguiente, A la cola y Descargar volvían a funcionar.
+* Corrección: en la hoja de una lista, Siguiente, A la cola y Descargar vuelven a funcionar.
 
 ## 0.5.0 — Interfaz en Compose, primer bloque (R3, en curso)
 
