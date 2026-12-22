@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.graphics.Insets
@@ -129,7 +131,11 @@ class MainActivity : BaseActivity() {
         initBackPressed()
         initBottomNavigation()
         bind.navHostCompose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        bind.navHostCompose.setContent { AppNavHost() }
+        // AppCompatActivity no deja en la vista el dueño de los eventos de navegación que pide el
+        // NavHost (la app se cerraba al arrancar en la build 228): se le da aquí la propia actividad.
+        bind.navHostCompose.setContent {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides this@MainActivity) { AppNavHost() }
+        }
         DownloadRepair.repairIfNeeded(this)
         AlbumArtistBackfill.backfillIfNeeded()
         maybeSchedulePlaybackIntent(intent)
