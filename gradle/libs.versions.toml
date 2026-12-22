@@ -26,7 +26,6 @@ retrofit = "2.11.0"
 # su núcleo alfa (Gradle se queda con la versión más alta) a la app publicada.
 okhttp = "5.5.1"
 sdp = "1.1.1"
-customactivityoncrash = "2.4.0"
 shimmer = "0.5.0"
 annotation = "1.10.0"
 activityKtx = "1.13.0"
@@ -91,7 +90,6 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
 
 sdp-android = { group = "com.intuit.sdp", name = "sdp-android", version.ref = "sdp" }
-customactivityoncrash = { group = "cat.ereza", name = "customactivityoncrash", version.ref = "customactivityoncrash" }
 shimmer = { group = "com.facebook.shimmer", name = "shimmer", version.ref = "shimmer" }
 
 kotlin-metadata = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }

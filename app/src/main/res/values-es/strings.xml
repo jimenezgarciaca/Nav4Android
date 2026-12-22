@@ -309,28 +309,12 @@
     <string name="radio_search_country_hint">País</string>
     <string name="settings_download_wifi_only_summary">Las descargas se pausarán en datos móviles y continuarán automáticamente en Wi-Fi.</string>
     <string name="player_overflow_menu_add_to_playlist">Añadir a la lista</string>
-    <string name="ca_info_label">Info</string>
-    <string name="ca_info_description">
-        Por favor, abre una incidencia en GitHub e incluye una copia del informe de error para que podamos solucionarlo.
-    </string>
     <string name="ca_info_title">Nav4Android falló</string>
     <string name="ca_info_button_close">Cerrar app</string>
     <string name="ca_info_button_restart">Reiniciar app</string>
-    <string name="ca_logs_label">Logs</string>
-    <string name="ca_logs_title">Java Stack Trace</string>
-    <string name="ca_logs_description">
-        Esto es lo que falló.
-    </string>
     <string name="ca_export_button_copy">Copiar logs</string>
     <string name="ca_export_button_share">Compartir logs</string>
     <string name="ca_export_toast_log_copied_to_clipboard">Log copiado al portapapeles</string>
-    <string name="ca_export_label">Exportar</string>
-    <string name="ca_export_title">Exportar logs</string>
-    <string name="ca_export_description">
-        La información del dispositivo se añade al principio del informe exportado.\n\n
-
-        Los datos no se envían a ningún sitio sin su consentimiento.
-    </string>
     <string name="playlist_error_not_found_title">No se encontró la lista de reproducción</string>
     <string name="playlist_error_not_found_message">No se pudo encontrar la lista en el servidor. Será elminará de la caché local</string>
     <string name="playlist_error_not_found_toast">Lista de reproducción eliminada de la caché</string>
@@ -552,4 +536,6 @@
     <string name="login_add_server">Añadir o editar servidor</string>
     <string name="playlist_chooser_dialog_toast_add_success">Añadido a «%1$s»</string>
     <string name="playlist_chooser_dialog_toast_all_skipped">Ya estaba en la lista</string>
+    <string name="crash_explanation">La app se ha cerrado por un error. Puedes compartir este informe; no incluye datos de tu servidor ni de tu cuenta.</string>
+    <string name="crash_no_report">No hay informe del cierre.</string>
 </resources>

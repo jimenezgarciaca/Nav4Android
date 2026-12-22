@@ -166,7 +166,6 @@ dependencies {
 
     // Misc
     implementation libs.sdp.android
-    implementation libs.customactivityoncrash
     implementation(libs.shimmer) {
         artifact {
             name = 'shimmer'

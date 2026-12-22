@@ -375,32 +375,13 @@
     <string name="player_overflow_menu_add_to_playlist">Add to playlist</string>
 
     <!-- Crash Activity -->
-
-    <string name="ca_info_label">Info</string>
     <string name="ca_info_title">Nav4Android Crashed</string>
     <string name="ca_info_device_info" translatable="false">Device Information</string>
-    <string name="ca_info_description">
-        Please open an issue on GitHub and include a copy of the crash report to address it.
-    </string>
     <string name="ca_info_button_close">Close app</string>
     <string name="ca_info_button_restart">Restart app</string>
-
-    <string name="ca_logs_label">Logs</string>
-    <string name="ca_logs_title">Java Stack Trace</string>
-    <string name="ca_logs_description">
-        This is what went wrong.
-    </string>
     <string name="ca_export_button_copy">Copy log</string>
     <string name="ca_export_button_share">Share log</string>
     <string name="ca_export_toast_log_copied_to_clipboard">Report copied to clipboard</string>
-
-    <string name="ca_export_label">Export</string>
-    <string name="ca_export_title">Report retrival</string>
-    <string name="ca_export_description">
-        Device information is prepended to the exported report.\n\n
-
-        The data is not sent anywhere without your consent.
-    </string>
 
     <!-- Login Activity  -->
 
@@ -569,4 +550,6 @@
     <string name="login_add_server">Add or edit server</string>
     <string name="playlist_chooser_dialog_toast_add_success">Added to “%1$s”</string>
     <string name="playlist_chooser_dialog_toast_all_skipped">Already in the playlist</string>
+    <string name="crash_explanation">The app closed because of an error. You can share this report; it holds no details of your server or account.</string>
+    <string name="crash_no_report">No crash report.</string>
 </resources>

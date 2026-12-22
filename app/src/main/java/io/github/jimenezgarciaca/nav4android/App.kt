@@ -7,7 +7,6 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.preference.PreferenceManager
-import cat.ereza.customactivityoncrash.config.CaocConfig
 import io.github.jimenezgarciaca.nav4android.database.AppDatabase
 import io.github.jimenezgarciaca.nav4android.helper.ThemeHelper
 import io.github.jimenezgarciaca.nav4android.model.Server
@@ -16,7 +15,7 @@ import io.github.jimenezgarciaca.nav4android.repository.RadioRepository
 import io.github.jimenezgarciaca.nav4android.subsonic.RetrofitClient
 import io.github.jimenezgarciaca.nav4android.subsonic.Subsonic
 import io.github.jimenezgarciaca.nav4android.subsonic.SubsonicPreferences
-import io.github.jimenezgarciaca.nav4android.ui.crash.CrashActivity
+import io.github.jimenezgarciaca.nav4android.crash.CrashHandler
 import io.github.jimenezgarciaca.nav4android.util.ClientCertManager
 import io.github.jimenezgarciaca.nav4android.util.CredentialCipher
 import io.github.jimenezgarciaca.nav4android.util.FavoriteRegistry
@@ -29,20 +28,7 @@ class App : Application() {
         super.onCreate()
         StartupTrace.init(this)
         StartupTrace.mark("App.onCreate inicio")
-        CaocConfig.Builder.create()
-            .backgroundMode(CaocConfig.BACKGROUND_MODE_SHOW_CUSTOM)
-            .enabled(true)
-            .showErrorDetails(true)
-            .showRestartButton(true)
-            .logErrorOnRestart(true)
-            .trackActivities(false)
-            .minTimeBetweenCrashesMs(3000)
-            .errorDrawable(R.drawable.ui_crash)
-            .restartActivity(null)
-            .errorActivity(CrashActivity::class.java)
-            .eventListener(null)
-            .customCrashDataCollector(null)
-            .apply()
+        CrashHandler.install(this)
         // Sin ajuste de tema: siempre el modo claro u oscuro del sistema.
         ThemeHelper.applyTheme(ThemeHelper.DEFAULT_MODE)
         instance = App()

@@ -52,7 +52,7 @@
             android:exported="false"/>
 
         <activity
-            android:name=".ui.crash.CrashActivity"
+            android:name=".crash.CrashActivity"
             android:label="@string/ca_info_title"
             android:process=":error_activity" />
 
