@@ -555,4 +555,5 @@
     <string name="player_mini_play_pause">Play or pause</string>
     <string name="player_mini_next">Next</string>
     <string name="player_collapse">Collapse player</string>
+    <string name="la_server_new">Add new server</string>
 </resources>

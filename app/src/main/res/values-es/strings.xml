@@ -541,4 +541,5 @@
     <string name="player_mini_play_pause">Reproducir o pausar</string>
     <string name="player_mini_next">Siguiente</string>
     <string name="player_collapse">Plegar el reproductor</string>
+    <string name="la_server_new">Servidor nuevo</string>
 </resources>

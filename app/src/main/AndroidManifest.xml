@@ -47,11 +47,6 @@
         </activity>
 
         <activity
-            android:name=".ui.login.LoginActivity"
-            android:theme="@style/AppTheme"
-            android:exported="false"/>
-
-        <activity
             android:name=".crash.CrashActivity"
             android:label="@string/ca_info_title"
             android:process=":error_activity" />

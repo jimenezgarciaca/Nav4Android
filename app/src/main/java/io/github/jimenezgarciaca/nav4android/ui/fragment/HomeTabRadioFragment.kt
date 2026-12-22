@@ -61,10 +61,6 @@ class HomeTabRadioFragment : Page(), StationsActions {
         val stations = radioViewModel.getInternetRadioStations(viewLifecycleOwner)
         live = stations
         stations.observe(viewLifecycleOwner) { refreshing = false }
-        // El editor avisa de cada alta, cambio o borrado ya confirmado, también si se ha recreado al girar.
-        activity.supportFragmentManager.setFragmentResultListener(RadioEditorDialog.RESULT_KEY, viewLifecycleOwner) { _, _ ->
-            radioViewModel.refreshInternetRadioStations(viewLifecycleOwner)
-        }
     }
 
     override fun onStart() {
@@ -85,12 +81,19 @@ class HomeTabRadioFragment : Page(), StationsActions {
     }
 
     override fun edit(station: InternetRadioStation) {
-        RadioEditorDialog().apply { arguments = Bundle().apply { putParcelable(Constants.INTERNET_RADIO_STATION_OBJECT, station) } }
-            .show(activity.supportFragmentManager, null)
+        RadioEditorDialog().apply {
+            arguments = Bundle().apply { putParcelable(Constants.INTERNET_RADIO_STATION_OBJECT, station) }
+            onChanged = ::refreshAfterEdit
+        }.show(activity)
     }
 
     override fun add() {
-        RadioEditorDialog().show(activity.supportFragmentManager, null)
+        RadioEditorDialog().apply { onChanged = ::refreshAfterEdit }.show(activity)
+    }
+
+    // El editor avisa de cada alta, cambio o borrado ya confirmado por el servidor.
+    private fun refreshAfterEdit() {
+        if (isAdded) radioViewModel.refreshInternetRadioStations(viewLifecycleOwner)
     }
 
     override fun refresh() {

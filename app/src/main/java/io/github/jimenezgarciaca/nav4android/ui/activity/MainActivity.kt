@@ -85,7 +85,7 @@ import io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistPageFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.SearchFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.SettingsFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.SongListPageFragment
-import io.github.jimenezgarciaca.nav4android.ui.login.LoginActivity
+import io.github.jimenezgarciaca.nav4android.ui.login.ServerEditorPage
 import io.github.jimenezgarciaca.nav4android.ui.dialog.BatteryOptimizationDialog
 import io.github.jimenezgarciaca.nav4android.ui.nav.AppNav
 import io.github.jimenezgarciaca.nav4android.ui.nav.Overlay
@@ -202,6 +202,7 @@ class MainActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (consumeLoginExtra(intent)) goToLogin()
         maybeSchedulePlaybackIntent(intent)
         consumePendingNowPlayingIntent()
     }
@@ -270,6 +271,7 @@ class MainActivity : BaseActivity() {
         val start = if (isUserAuthenticated) route(R.id.homeFragment) else route(R.id.loginFragment)
         NavHost(controller, startDestination = start) {
             page(R.id.loginFragment) { LoginFragment() }
+            page(R.id.serverEditorFragment) { ServerEditorPage() }
             page(R.id.homeFragment) { HomeTabMusicFragment() }
             page(R.id.radioFragment, Bundle().apply { putString(Constants.HOME_SECTION, Constants.HOME_SECTION_RADIO) }) { HomeTabRadioFragment() }
             page(R.id.libraryFragment) { LibraryFragment() }
@@ -292,7 +294,8 @@ class MainActivity : BaseActivity() {
         }
         LaunchedEffect(controller) {
             controller.addOnDestinationChangedListener { _, destination, _ -> onDestinationChanged(destination.route) }
-            if (isUserAuthenticated) goFromLogin() else goToLogin()
+            if (isUserAuthenticated && !loginRequested) goFromLogin() else goToLogin()
+            loginRequested = false
         }
     }
 
@@ -473,15 +476,24 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** Atajo «Iniciar sesión» del icono: abre la lista de servidores aunque haya sesión. */
+    private var loginRequested = false
+
+    private fun consumeLoginExtra(intent: Intent?): Boolean {
+        if (intent?.getStringExtra(LOGIN_EXTRA) != LOGIN_EXTRA_OPEN) return false
+        intent.removeExtra(LOGIN_EXTRA)
+        return true
+    }
+
     private fun setupLoginShortcut() {
-        if (intent.getStringExtra("LOGIN_ACTIVITY_INTENT") == "open_legacy_login_fragment") goToLogin()
+        loginRequested = consumeLoginExtra(intent)
         Thread {
             val shortcutManager = getSystemService(ShortcutManager::class.java) ?: return@Thread
             val shortcut = ShortcutInfo.Builder(this, "login_activity_shortcut")
                 .setShortLabel(getString(R.string.la_shortcut_label))
                 .setLongLabel(getString(R.string.la_shortcut_label))
                 .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
-                .setIntents(arrayOf(Intent(this, LoginActivity::class.java).setAction(Intent.ACTION_VIEW)))
+                .setIntents(arrayOf(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(LOGIN_EXTRA, LOGIN_EXTRA_OPEN)))
                 .build()
             shortcutManager.dynamicShortcuts = listOf(shortcut)
         }.start()
@@ -490,6 +502,8 @@ class MainActivity : BaseActivity() {
     companion object {
         private const val TAG = "MainActivity"
         private const val MAX_SAVED_STATE_BYTES = 400 * 1024
+        private const val LOGIN_EXTRA = "LOGIN_ACTIVITY_INTENT"
+        private const val LOGIN_EXTRA_OPEN = "open_legacy_login_fragment"
         private val SECTION_ITEMS = listOf(
             Triple(R.id.homeFragment, R.drawable.ic_home, R.string.menu_home_label),
             Triple(R.id.searchFragment, R.drawable.ic_search, R.string.menu_search_button),

@@ -3,6 +3,7 @@
 <resources>
     <item name="landingFragment" type="id" />
     <item name="loginFragment" type="id" />
+    <item name="serverEditorFragment" type="id" />
     <item name="homeFragment" type="id" />
     <item name="libraryFragment" type="id" />
     <item name="downloadFragment" type="id" />

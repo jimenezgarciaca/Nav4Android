@@ -55,7 +55,6 @@ import io.github.jimenezgarciaca.nav4android.model.Server
 import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository
 import io.github.jimenezgarciaca.nav4android.repository.SystemRepository
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
-import io.github.jimenezgarciaca.nav4android.ui.login.LoginActivity
 import io.github.jimenezgarciaca.nav4android.ui.theme.ScreenTheme
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.viewmodel.FilterViewModel
@@ -101,15 +100,8 @@ class LoginFragment : Page() {
         }
     }
 
-    // Los mismos extras que antes: el formulario simple o el editor avanzado del servidor.
-    /** Abre directamente el editor de servidores (sin la bienvenida ni la pantalla de permisos). */
-    private fun openServerEditor() {
-        activity.startActivity(Intent(requireActivity(), LoginActivity::class.java).apply {
-            putExtra("HIDE_TAB_LAYOUT", true)
-            putExtra("HIDE_TOPAPPBAR_LAYOUT", false)
-            putExtra("SELECT_FRAGMENT", 2)
-        })
-    }
+    /** El editor de servidores, dentro de la navegación (R4d). */
+    private fun openServerEditor() = activity.navController.navigate(R.id.serverEditorFragment)
 
     private fun signIn(server: Server) {
         App.signIn(server)
