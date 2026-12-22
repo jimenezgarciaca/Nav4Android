@@ -11,7 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
+import io.github.jimenezgarciaca.nav4android.ui.nav.MainTopBar
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaBrowser
@@ -30,27 +36,31 @@ import io.github.jimenezgarciaca.nav4android.viewmodel.RadioViewModel
 
 /** Emisoras (R3) en Compose. */
 @UnstableApi
-class HomeTabRadioFragment : Fragment(), StationsActions {
-    private val activity get() = requireActivity() as MainActivity
+class HomeTabRadioFragment : Page(), StationsActions {
     private lateinit var radioViewModel: RadioViewModel
     private var browserFuture: ListenableFuture<MediaBrowser>? = null
     private var refreshing by mutableStateOf(false)
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    private var live: androidx.lifecycle.LiveData<List<InternetRadioStation>?>? = null
+
+    override fun onCreate() {
         radioViewModel = ViewModelProvider(requireActivity())[RadioViewModel::class.java]
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    }
+
+    @Composable
+    override fun Content() {
+        val stations by (live ?: return).observeAsState()
+        Column(Modifier.fillMaxSize()) {
+            MainTopBar(activity, viewLifecycleOwner, libraryScoped = false)
+            Box(Modifier.weight(1f)) { StationsScreen(stations, refreshing, this@HomeTabRadioFragment) }
         }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val live = radioViewModel.getInternetRadioStations(viewLifecycleOwner)
-        live.observe(viewLifecycleOwner) { refreshing = false }
-        (view as ComposeView).setContent {
-            val stations by live.observeAsState()
-            ScreenTheme { StationsScreen(stations, refreshing, this@HomeTabRadioFragment) }
-        }
+    override fun onViewCreated() {
+        super.onViewCreated()
+        val stations = radioViewModel.getInternetRadioStations(viewLifecycleOwner)
+        live = stations
+        stations.observe(viewLifecycleOwner) { refreshing = false }
         // El editor avisa de cada alta, cambio o borrado ya confirmado, también si se ha recreado al girar.
         activity.supportFragmentManager.setFragmentResultListener(RadioEditorDialog.RESULT_KEY, viewLifecycleOwner) { _, _ ->
             radioViewModel.refreshInternetRadioStations(viewLifecycleOwner)
@@ -59,6 +69,8 @@ class HomeTabRadioFragment : Fragment(), StationsActions {
 
     override fun onStart() {
         super.onStart()
+        activity.setBottomNavigationBarVisibility(true)
+        activity.setBottomSheetVisibility(true)
         browserFuture = MediaBrowser.Builder(requireContext(), SessionToken(requireContext(), ComponentName(requireContext(), MediaService::class.java))).buildAsync()
     }
 
@@ -84,6 +96,6 @@ class HomeTabRadioFragment : Fragment(), StationsActions {
     override fun refresh() {
         refreshing = true
         radioViewModel.refreshInternetRadioStations(viewLifecycleOwner)
-        view?.postDelayed({ refreshing = false }, 5_000)
+        activity.window.decorView.postDelayed({ refreshing = false }, 5_000)
     }
 }

@@ -47,7 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModelProvider
@@ -85,20 +85,19 @@ import java.util.concurrent.Executors
 
 /** Base de las páginas de lista en Compose (R3): navegador multimedia y vista Compose. */
 @UnstableApi
-abstract class ComposePageFragment : Fragment() {
-    protected val activity get() = requireActivity() as MainActivity
+abstract class ComposePageFragment : Page() {
     protected var browserFuture: ListenableFuture<MediaBrowser>? = null
+    private var ready = false
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val args = arguments
-        if (args == null || !setup(args)) {
-            activity.navController.navigateUp()
-            return View(requireContext())
-        }
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { ScreenTheme { Screen() } }
-        }
+    override fun onViewCreated() {
+        ready = setup(arguments ?: Bundle())
+        // Sin los argumentos que necesita, se vuelve atrás.
+        if (!ready) activity.window.decorView.post { activity.navController.navigateUp() }
+    }
+
+    @Composable
+    override fun Content() {
+        if (ready) Screen()
     }
 
     /** false si faltan argumentos: se vuelve atrás. */
@@ -136,7 +135,7 @@ class AlbumListPageFragment : ComposePageFragment() {
     private var showCount = false
 
     override fun setup(args: Bundle): Boolean {
-        viewModel = ViewModelProvider(this)[AlbumListPageViewModel::class.java]
+        viewModel = ViewModelProvider(viewModelStoreOwner)[AlbumListPageViewModel::class.java]
         when {
             args.getString(Constants.ALBUM_RECENTLY_PLAYED) != null -> set(Constants.ALBUM_RECENTLY_PLAYED, getString(R.string.album_list_page_recently_played), true)
             args.getString(Constants.ALBUM_MOST_PLAYED) != null -> set(Constants.ALBUM_MOST_PLAYED, getString(R.string.album_list_page_most_played), true)
@@ -227,7 +226,7 @@ class ArtistListPageFragment : ComposePageFragment() {
 
     override fun setup(args: Bundle): Boolean {
         if (args.getString(Constants.ARTIST_STARRED) == null) return false
-        viewModel = ViewModelProvider(this)[ArtistListPageViewModel::class.java]
+        viewModel = ViewModelProvider(viewModelStoreOwner)[ArtistListPageViewModel::class.java]
         viewModel.title = Constants.ARTIST_STARRED
         return true
     }
@@ -386,14 +385,8 @@ class FavoritesFragment : ComposePageFragment() {
 
     override fun setup(args: Bundle): Boolean = true
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        // Sin argumentos: no se vuelve atrás.
-        if (arguments == null) arguments = Bundle()
-        return super.onCreateView(inflater, container, savedInstanceState)
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun onViewCreated() {
+        super.onViewCreated()
         // Sin valor inicial vacío: el recuento queda en blanco hasta que responde el servidor.
         SongRepository().getStarredSongsOrEmpty().observe(viewLifecycleOwner) { list: List<Child>? ->
             if (list == null) return@observe

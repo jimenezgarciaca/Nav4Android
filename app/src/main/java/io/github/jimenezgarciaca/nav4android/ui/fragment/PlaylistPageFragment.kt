@@ -1,7 +1,6 @@
 package io.github.jimenezgarciaca.nav4android.ui.fragment
 
 import android.os.Bundle
-import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,13 +60,14 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
         return true
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        freshOpen = savedInstanceState == null
+    override fun onCreate() {
+        super.onCreate()
+        // Una vez por entrada en la pila: al girar o al volver a la página no cuenta como apertura.
+        freshOpen = true
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun onViewCreated() {
+        super.onViewCreated()
         if (playlist == null) return
         viewModel.playlistMissingEvent.observe(viewLifecycleOwner) { missing ->
             if (missing != true || missingDialog?.isShowing == true) return@observe
@@ -169,7 +169,7 @@ class PlaylistPageFragment : ComposePageFragment(), PlaylistHeaderActions {
     }
 
     private fun downloadMissing(songs: List<Child>?) {
-        if (songs == null || view == null) return
+        if (songs == null || !isAdded) return
         val p = viewModel.playlist ?: return
         lastSyncedIds = songs.map { it.id }
         DownloadUtil.downloadMissing(requireContext(), songs, p.id, p.name) { missing ->

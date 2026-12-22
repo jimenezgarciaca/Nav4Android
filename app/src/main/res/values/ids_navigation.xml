@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Destinos de la navegación (R4c): sus nombres son las rutas de Navigation Compose. -->
+<resources>
+    <item name="landingFragment" type="id" />
+    <item name="loginFragment" type="id" />
+    <item name="homeFragment" type="id" />
+    <item name="libraryFragment" type="id" />
+    <item name="downloadFragment" type="id" />
+    <item name="settingsFragment" type="id" />
+    <item name="searchFragment" type="id" />
+    <item name="filterFragment" type="id" />
+    <item name="artistCatalogueFragment" type="id" />
+    <item name="albumCatalogueFragment" type="id" />
+    <item name="genreCatalogueFragment" type="id" />
+    <item name="playlistCatalogueFragment" type="id" />
+    <item name="artistPageFragment" type="id" />
+    <item name="albumPageFragment" type="id" />
+    <item name="songListPageFragment" type="id" />
+    <item name="albumListPageFragment" type="id" />
+    <item name="artistListPageFragment" type="id" />
+    <item name="playlistPageFragment" type="id" />
+    <item name="songBottomSheetDialog" type="id" />
+    <item name="playlistBottomSheetDialog" type="id" />
+    <item name="playlistRowBottomSheetDialog" type="id" />
+    <item name="artistBottomSheetDialog" type="id" />
+    <item name="albumBottomSheetDialog" type="id" />
+    <item name="downloadBottomSheetDialog" type="id" />
+    <item name="radioFragment" type="id" />
+    <item name="favoritesFragment" type="id" />
+    <item name="randomSongsFragment" type="id" />
+</resources>

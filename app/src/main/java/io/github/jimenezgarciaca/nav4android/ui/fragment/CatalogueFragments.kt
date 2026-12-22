@@ -15,7 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
@@ -50,23 +50,19 @@ import io.github.jimenezgarciaca.nav4android.viewmodel.PlaylistCatalogueViewMode
 
 /** Base de los catálogos en Compose (R3): ViewModel de la actividad, navegador multimedia y marco común. */
 @UnstableApi
-abstract class CatalogueFragment<VM : CatalogueViewModel<*>>(private val vmClass: Class<VM>) : Fragment() {
-    protected val activity get() = requireActivity() as MainActivity
+abstract class CatalogueFragment<VM : CatalogueViewModel<*>>(private val vmClass: Class<VM>) : Page() {
     protected lateinit var viewModel: VM
     protected var mediaBrowserListenableFuture: ListenableFuture<MediaBrowser>? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onCreate() {
+        super.onCreate()
         viewModel = ViewModelProvider(requireActivity())[vmClass]
-        // Visita nueva (no vuelta atrás ni restauración): sin filtro.
-        if (savedInstanceState == null) viewModel.startVisit()
+        // Visita nueva (una vez por entrada en la pila; no al volver atrás ni al girar): sin filtro.
+        viewModel.startVisit()
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { ScreenTheme { Screen() } }
-        }
+    @Composable
+    override fun Content() = Screen()
 
     @Composable
     protected abstract fun Screen()

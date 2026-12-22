@@ -5,7 +5,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
-import androidx.navigation.fragment.NavHostFragment
 import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.model.Download
 import io.github.jimenezgarciaca.nav4android.repository.SimilarRadio
@@ -110,7 +109,7 @@ class AlbumBottomSheetDialog : OptionsSheetDialog() {
     }
 
     private fun goToArtist() {
-        val nav = NavHostFragment.findNavController(this)
+        val nav = (requireActivity() as io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity).navController
         val activity = main
         val live = viewModel.artist
         live.observe(activity) { artist ->

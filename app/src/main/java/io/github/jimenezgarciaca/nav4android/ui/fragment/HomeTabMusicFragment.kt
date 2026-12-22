@@ -11,7 +11,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
+import io.github.jimenezgarciaca.nav4android.ui.nav.MainTopBar
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -44,38 +50,38 @@ import io.github.jimenezgarciaca.nav4android.viewmodel.MainViewModel
  * el resto abre la página. La pantalla es Compose dentro del fragmento: la navegación no cambia.
  */
 @UnstableApi
-class HomeTabMusicFragment : Fragment(), HomeActions {
+class HomeTabMusicFragment : Page(), HomeActions {
     private lateinit var homeViewModel: HomeViewModel
     private lateinit var mainViewModel: MainViewModel
     private var mediaBrowserListenableFuture: ListenableFuture<MediaBrowser>? = null
 
-    private val activity get() = requireActivity() as MainActivity
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreate() {
         homeViewModel = ViewModelProvider(requireActivity())[HomeViewModel::class.java]
         mainViewModel = ViewModelProvider(requireActivity())[MainViewModel::class.java]
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val recent by homeViewModel.recentAlbums.collectAsState()
-                val newest by homeViewModel.newestAlbums.collectAsState()
-                val frequent by homeViewModel.frequentAlbums.collectAsState()
-                val refreshing by homeViewModel.refreshing.collectAsState()
-                val mixes = remember(recent, frequent) { buildMixes(frequent, recent) }
-                ScreenTheme {
-                    HomeScreen(
-                        state = HomeState(recent, mixes, newest, frequent, refreshing),
-                        actions = this@HomeTabMusicFragment,
-                        onRefresh = homeViewModel::refresh,
-                        quickAccessSlots = HomeViewModel.QUICK_ACCESS_ALBUMS + 1,
-                    )
-                }
+    }
+
+    @Composable
+    override fun Content() {
+        val recent by homeViewModel.recentAlbums.collectAsState()
+        val newest by homeViewModel.newestAlbums.collectAsState()
+        val frequent by homeViewModel.frequentAlbums.collectAsState()
+        val refreshing by homeViewModel.refreshing.collectAsState()
+        val mixes = remember(recent, frequent) { buildMixes(frequent, recent) }
+        Column(Modifier.fillMaxSize()) {
+            MainTopBar(activity, viewLifecycleOwner, libraryScoped = true)
+            Box(Modifier.weight(1f)) {
+                HomeScreen(
+                    state = HomeState(recent, mixes, newest, frequent, refreshing),
+                    actions = this@HomeTabMusicFragment,
+                    onRefresh = homeViewModel::refresh,
+                    quickAccessSlots = HomeViewModel.QUICK_ACCESS_ALBUMS + 1,
+                )
             }
         }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+    override fun onViewCreated() {
+        super.onViewCreated()
         // Al cambiar de biblioteca en la barra superior se vuelve a cargar.
         mainViewModel.activeMusicFolderId.observe(viewLifecycleOwner) { homeViewModel.loadIfNeeded() }
         homeViewModel.loadIfNeeded()
@@ -83,6 +89,8 @@ class HomeTabMusicFragment : Fragment(), HomeActions {
 
     override fun onStart() {
         super.onStart()
+        activity.setBottomNavigationBarVisibility(true)
+        activity.setBottomSheetVisibility(true)
         mediaBrowserListenableFuture = MediaBrowser.Builder(
             requireContext(),
             SessionToken(requireContext(), ComponentName(requireContext(), MediaService::class.java)),

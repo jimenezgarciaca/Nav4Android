@@ -43,7 +43,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
 import io.github.jimenezgarciaca.nav4android.App
@@ -61,37 +63,33 @@ import io.github.jimenezgarciaca.nav4android.viewmodel.LoginViewModel
 
 /** Elegir servidor (R3): un toque entra; «Añadir servidor» abre el formulario de acceso. */
 @UnstableApi
-class LoginFragment : Fragment() {
-    private val activity get() = requireActivity() as MainActivity
+class LoginFragment : Page() {
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val viewModel = ViewModelProvider(requireActivity())[LoginViewModel::class.java]
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val servers by viewModel.serverList.observeAsState()
-                ScreenTheme {
-                    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                        Text(stringResource(R.string.login_title_expanded), style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp))
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            val list = servers.orEmpty()
-                            if (servers != null && list.isEmpty()) {
-                                Text(stringResource(R.string.login_empty), style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth().padding(32.dp))
-                            }
-                            LazyColumn(Modifier.fillMaxSize()) {
-                                items(list) { server -> ServerRow(server) }
-                            }
-                        }
-                        Button(onClick = ::openServerEditor, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(stringResource(R.string.login_add_server))
-                        }
+    @Composable
+    override fun Content() {
+        val viewModel = remember { ViewModelProvider(requireActivity())[LoginViewModel::class.java] }
+        val servers by viewModel.serverList.observeAsState()
+        ScreenTheme {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                Text(stringResource(R.string.login_title_expanded), style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp))
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    val list = servers.orEmpty()
+                    if (servers != null && list.isEmpty()) {
+                        Text(stringResource(R.string.login_empty), style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(32.dp))
                     }
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        items(list) { server -> ServerRow(server) }
+                    }
+                }
+                Button(onClick = ::openServerEditor, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(stringResource(R.string.login_add_server))
                 }
             }
         }
+
     }
 
     @androidx.compose.runtime.Composable
@@ -132,48 +130,44 @@ class LoginFragment : Fragment() {
 
 /** Filtrar por varios géneros (R3): chips y «Ver canciones» con dos o más. */
 @UnstableApi
-class FilterFragment : Fragment() {
-    private val activity get() = requireActivity() as MainActivity
+class FilterFragment : Page() {
 
     @OptIn(ExperimentalLayoutApi::class)
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val viewModel = ViewModelProvider(requireActivity())[FilterViewModel::class.java]
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val genres by remember { viewModel.genreList }.observeAsState()
-                val selected = remember { mutableStateListOf<String>().apply { addAll(viewModel.filters) } }
-                ScreenTheme {
-                    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { activity.navController.navigateUp() }) {
-                                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.content_description_back))
-                            }
-                            Text(stringResource(R.string.filter_title_expanded), style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.weight(1f).padding(start = 8.dp))
-                            Button(onClick = { finish(viewModel) }, modifier = Modifier.padding(end = 8.dp)) {
-                                Text(stringResource(R.string.filter_show_songs))
-                            }
-                        }
-                        if (genres == null) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        } else {
-                            FlowRow(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                genres.orEmpty().forEach { genre ->
-                                    val name = genre.genre.orEmpty()
-                                    val on = name in selected
-                                    FilterChip(selected = on, label = { Text(name) }, onClick = {
-                                        if (on) { selected.remove(name); viewModel.removeFilter(name, name) }
-                                        else { selected.add(name); viewModel.addFilter(name, name) }
-                                    })
-                                }
-                            }
+    @Composable
+    override fun Content() {
+        val viewModel = remember { ViewModelProvider(requireActivity())[FilterViewModel::class.java] }
+        val genres by remember { viewModel.genreList }.observeAsState()
+        val selected = remember { mutableStateListOf<String>().apply { addAll(viewModel.filters) } }
+        ScreenTheme {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { activity.navController.navigateUp() }) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.content_description_back))
+                    }
+                    Text(stringResource(R.string.filter_title_expanded), style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f).padding(start = 8.dp))
+                    Button(onClick = { finish(viewModel) }, modifier = Modifier.padding(end = 8.dp)) {
+                        Text(stringResource(R.string.filter_show_songs))
+                    }
+                }
+                if (genres == null) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                } else {
+                    FlowRow(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        genres.orEmpty().forEach { genre ->
+                            val name = genre.genre.orEmpty()
+                            val on = name in selected
+                            FilterChip(selected = on, label = { Text(name) }, onClick = {
+                                if (on) { selected.remove(name); viewModel.removeFilter(name, name) }
+                                else { selected.add(name); viewModel.addFilter(name, name) }
+                            })
                         }
                     }
                 }
             }
         }
+
     }
 
     private fun finish(viewModel: FilterViewModel) {

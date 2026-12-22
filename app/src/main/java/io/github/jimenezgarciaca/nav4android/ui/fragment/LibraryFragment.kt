@@ -11,7 +11,13 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
+import io.github.jimenezgarciaca.nav4android.ui.nav.MainTopBar
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -21,7 +27,6 @@ import androidx.media3.session.SessionToken
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.jimenezgarciaca.nav4android.R
-import io.github.jimenezgarciaca.nav4android.databinding.FragmentLibraryBinding
 import io.github.jimenezgarciaca.nav4android.repository.DownloadRepository
 import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository
 import io.github.jimenezgarciaca.nav4android.repository.SongRepository
@@ -44,36 +49,26 @@ import java.util.concurrent.Executors
  * (lo cubre la mezcla Descubrimiento del inicio).
  */
 @UnstableApi
-class LibraryFragment : Fragment(), LibraryActions {
-    private var bind: FragmentLibraryBinding? = null
+class LibraryFragment : Page(), LibraryActions {
     private lateinit var libraryViewModel: LibraryViewModel
     private var mediaBrowserListenableFuture: ListenableFuture<MediaBrowser>? = null
     private var refreshing by mutableStateOf(false)
 
-    private val activity get() = requireActivity() as MainActivity
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreate() {
         libraryViewModel = ViewModelProvider(requireActivity())[LibraryViewModel::class.java]
-        val binding = FragmentLibraryBinding.inflate(inflater, container, false)
-        bind = binding
-        binding.libraryComposeView.apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val playlists by libraryViewModel.allPlaylists.observeAsState()
-                ScreenTheme {
-                    LibraryScreen(playlists, refreshing, ::refresh, this@LibraryFragment)
-                }
-            }
-        }
-        return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        activity.setSupportActionBar(toolbar)
-        activity.navigationController.setHamburgerMenuForLandscape(activity, toolbar)
-        toolbar.overflowIcon?.setTint(resources.getColor(R.color.titleTextColor, null))
+    @Composable
+    override fun Content() {
+        val playlists by libraryViewModel.allPlaylists.observeAsState()
+        Column(Modifier.fillMaxSize()) {
+            MainTopBar(activity, viewLifecycleOwner, libraryScoped = true)
+            Box(Modifier.weight(1f)) { LibraryScreen(playlists, refreshing, ::refresh, this@LibraryFragment) }
+        }
+    }
+
+    override fun onViewCreated() {
+        super.onViewCreated()
         libraryViewModel.allPlaylists.observe(viewLifecycleOwner) { refreshing = false }
     }
 
@@ -95,11 +90,6 @@ class LibraryFragment : Fragment(), LibraryActions {
     override fun onStop() {
         mediaBrowserListenableFuture?.let { MediaBrowser.releaseFuture(it) }
         super.onStop()
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        bind = null
     }
 
     private fun refresh() {
@@ -143,7 +133,7 @@ class LibraryFragment : Fragment(), LibraryActions {
             executor.execute {
                 val songs: List<Child> = DownloadRepository().getAllDownloads()
                 executor.shutdown()
-                view?.post { start(songs, true, title) }
+                activity.runOnUiThread { start(songs, true, title) }
             }
         }
     }

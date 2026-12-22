@@ -25,7 +25,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionToken
-import androidx.navigation.fragment.NavHostFragment
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import io.github.jimenezgarciaca.nav4android.R
@@ -248,14 +247,14 @@ class PlayerControllerFragment : Fragment(), PlayerActions {
     override fun openAlbum() {
         val album = viewModel.liveAlbum.value ?: return
         if (album.id != metadata.extras?.getString("albumId")) return
-        NavHostFragment.findNavController(this).navigate(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) })
+        (requireActivity() as io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity).navController.navigate(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) })
         activity.collapseBottomSheetDelayed()
     }
 
     override fun openArtist() {
         val artist = viewModel.liveArtist.value ?: return
         if (artist.id != metadata.extras?.getString("artistId")) return
-        NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, artist) })
+        (requireActivity() as io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity).navController.navigate(R.id.artistPageFragment, Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, artist) })
         activity.collapseBottomSheetDelayed()
     }
 

@@ -11,7 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -40,33 +42,32 @@ import io.github.jimenezgarciaca.nav4android.viewmodel.SearchViewModel
 
 /** Búsqueda (R3, propuesta A) en Compose. */
 @UnstableApi
-class SearchFragment : Fragment(), SearchActions {
-    private val activity get() = requireActivity() as MainActivity
+class SearchFragment : Page(), SearchActions {
     private lateinit var searchViewModel: SearchViewModel
     private lateinit var playbackViewModel: PlaybackViewModel
     private var mediaBrowserListenableFuture: ListenableFuture<MediaBrowser>? = null
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreate() {
         searchViewModel = ViewModelProvider(requireActivity())[SearchViewModel::class.java]
         playbackViewModel = ViewModelProvider(requireActivity())[PlaybackViewModel::class.java]
-        val focusOnStart = searchViewModel.results.value == null && searchViewModel.query.value.isEmpty()
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val query by searchViewModel.query.collectAsState()
-                val filter by searchViewModel.filter.collectAsState()
-                val results by searchViewModel.results.collectAsState()
-                val loading by searchViewModel.loading.collectAsState()
-                val recent by searchViewModel.recent.collectAsState()
-                val playingId by playbackViewModel.currentSongId.observeAsState()
-                ScreenTheme {
-                    SearchScreen(
-                        SearchState(query, filter, results, loading, recent, playingId, focusOnStart),
-                        this@SearchFragment,
-                    )
-                }
-            }
+    }
+
+    @Composable
+    override fun Content() {
+        val focusOnStart = remember { searchViewModel.results.value == null && searchViewModel.query.value.isEmpty() }
+        val query by searchViewModel.query.collectAsState()
+        val filter by searchViewModel.filter.collectAsState()
+        val results by searchViewModel.results.collectAsState()
+        val loading by searchViewModel.loading.collectAsState()
+        val recent by searchViewModel.recent.collectAsState()
+        val playingId by playbackViewModel.currentSongId.observeAsState()
+        ScreenTheme {
+            SearchScreen(
+                SearchState(query, filter, results, loading, recent, playingId, focusOnStart),
+                this@SearchFragment,
+            )
         }
+
     }
 
     override fun onStart() {

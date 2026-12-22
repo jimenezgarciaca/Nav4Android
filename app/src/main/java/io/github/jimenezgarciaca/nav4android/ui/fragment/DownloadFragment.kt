@@ -11,7 +11,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
+import io.github.jimenezgarciaca.nav4android.ui.nav.MainTopBar
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -22,7 +29,6 @@ import androidx.media3.session.SessionToken
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.jimenezgarciaca.nav4android.R
-import io.github.jimenezgarciaca.nav4android.databinding.FragmentDownloadBinding
 import io.github.jimenezgarciaca.nav4android.service.MediaManager
 import io.github.jimenezgarciaca.nav4android.service.MediaService
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
@@ -40,43 +46,22 @@ import kotlinx.coroutines.launch
 
 /** Descargas (R3, propuesta A) en Compose. */
 @UnstableApi
-class DownloadFragment : Fragment(), DownloadActions {
-    private val activity get() = requireActivity() as MainActivity
+class DownloadFragment : Page(), DownloadActions {
     private lateinit var downloadViewModel: DownloadViewModel
     private var mediaBrowserListenableFuture: ListenableFuture<MediaBrowser>? = null
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreate() {
         downloadViewModel = ViewModelProvider(requireActivity())[DownloadViewModel::class.java]
-        val binding = FragmentDownloadBinding.inflate(inflater, container, false)
-        binding.downloadComposeView.apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val state by downloadViewModel.state.collectAsState()
-                ScreenTheme { DownloadScreen(state, this@DownloadFragment) }
-            }
-        }
-        return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        activity.setSupportActionBar(toolbar)
-        activity.navigationController.setHamburgerMenuForLandscape(activity, toolbar)
-        toolbar.overflowIcon?.setTint(resources.getColor(R.color.titleTextColor, null))
-
-        // "Atrás" cierra el grupo abierto; con el reproductor desplegado, primero lo pliega.
-        val back = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                if (activity.isBottomSheetExpanded) activity.collapseBottomSheetDelayed() else downloadViewModel.back()
-            }
-        }
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { downloadViewModel.state.collect { back.isEnabled = it.path.isNotEmpty() } }
-            }
+    @Composable
+    override fun Content() {
+        val state by downloadViewModel.state.collectAsState()
+        // «Atrás» cierra el grupo abierto (el reproductor desplegado, si lo está, tiene prioridad).
+        BackHandler(enabled = state.path.isNotEmpty()) { downloadViewModel.back() }
+        Column(Modifier.fillMaxSize()) {
+            MainTopBar(activity, viewLifecycleOwner, libraryScoped = false, showServer = false)
+            Box(Modifier.weight(1f)) { DownloadScreen(state, this@DownloadFragment) }
         }
     }
 

@@ -17,7 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.os.LocaleListCompat
-import androidx.fragment.app.Fragment
+import io.github.jimenezgarciaca.nav4android.ui.nav.Page
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Requirements
@@ -42,29 +44,19 @@ import io.github.jimenezgarciaca.nav4android.util.UIUtil
  * datos y descargas, privacidad, idioma y versión. Guarda en las mismas claves que antes.
  */
 @UnstableApi
-class SettingsFragment : Fragment(), SettingsActions {
-    private val activity get() = requireActivity() as MainActivity
+class SettingsFragment : Page(), SettingsActions {
     private val prefs get() = App.getInstance().preferences
-    private var landscape = false
     private var state by mutableStateOf<SettingsState?>(null)
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    @Composable
+    override fun Content() {
+        state?.let { ScreenTheme { SettingsScreen(it, this@SettingsFragment) } } 
     }
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { state?.let { ScreenTheme { SettingsScreen(it, this@SettingsFragment) } } }
-        }
 
     override fun onStart() {
         super.onStart()
         activity.setBottomNavigationBarVisibility(false)
         activity.setBottomSheetVisibility(false)
-        activity.setNavigationDrawerLock(true)
-        activity.setSystemBarsVisibility(!landscape)
     }
 
     override fun onResume() {
@@ -75,8 +67,7 @@ class SettingsFragment : Fragment(), SettingsActions {
     override fun onStop() {
         super.onStop()
         activity.setBottomSheetVisibility(true)
-        // El cajón solo se usa en horizontal.
-        if (landscape) activity.setNavigationDrawerLock(false)
+        activity.setBottomNavigationBarVisibility(true)
     }
 
     private fun reload() {
