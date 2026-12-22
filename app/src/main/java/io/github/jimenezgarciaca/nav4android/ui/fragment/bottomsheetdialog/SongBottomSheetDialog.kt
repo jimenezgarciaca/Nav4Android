@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
-import com.google.android.material.snackbar.Snackbar
 import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.model.Download
 import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository

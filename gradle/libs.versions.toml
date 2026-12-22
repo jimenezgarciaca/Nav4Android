@@ -6,16 +6,11 @@ reorderable = "3.1.0"
 
 # AndroidX / Material
 activity = "1.13.0"
-constraintlayout = "2.2.0"
-coordinatorlayout = "1.2.0"
-documentfile = "1.1.0"
 preferenceKtx = "1.2.1"
 navigation = "2.10.2"
-recyclerview = "1.4.0"
 room = "2.8.5"
 splashscreen = "1.0.1"
 appcompat = "1.7.0"
-swiperefreshlayout = "1.2.0"
 material = "1.14.0"
 
 # Third-party
@@ -25,8 +20,6 @@ retrofit = "2.11.0"
 # Núcleo y registro fijados a la misma versión estable: el registro 5.0.0-alpha.14 arrastraba
 # su núcleo alfa (Gradle se queda con la versión más alta) a la app publicada.
 okhttp = "5.5.1"
-sdp = "1.1.1"
-shimmer = "0.5.0"
 annotation = "1.10.0"
 activityKtx = "1.13.0"
 lifecycleLivedataKtx = "2.11.0"
@@ -51,21 +44,14 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 androidx-compose-runtime-livedata = { group = "androidx.compose.runtime", name = "runtime-livedata" }
 
 androidx-activity = { group = "androidx.activity", name="activity", version.ref = "activity" }
-androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
-androidx-coordinatorlayout = { group = "androidx.coordinatorlayout", name = "coordinatorlayout", version.ref = "coordinatorlayout" }
 # La usan las descargas en carpeta propia. Llegaba de forma transitiva y dejó de hacerlo en la fase 6.
-androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 androidx-preference-ktx = { group = "androidx.preference", name = "preference-ktx", version.ref = "preferenceKtx" }
-androidx-navigation-fragment-ktx = { group = "androidx.navigation", name = "navigation-fragment-ktx", version.ref = "navigation" }
-androidx-navigation-ui-ktx = { group = "androidx.navigation", name = "navigation-ui-ktx", version.ref = "navigation" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }
-androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 androidx-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
-androidx-swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefreshlayout" }
 
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
@@ -80,7 +66,6 @@ glide-compose = { group = "com.github.bumptech.glide", name = "compose", version
 media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
 media3-common = { group = "androidx.media3", name = "media3-common", version.ref = "media3" }
 media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls", version.ref = "media3" }
 media3-datasource-okhttp = { group = "androidx.media3", name = "media3-datasource-okhttp", version.ref = "media3" }
 # Sustituye a androidx.media3.exoplayer.MetadataRetriever, eliminado en Media3 1.11.
@@ -91,10 +76,7 @@ retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
 
-sdp-android = { group = "com.intuit.sdp", name = "sdp-android", version.ref = "sdp" }
-shimmer = { group = "com.facebook.shimmer", name = "shimmer", version.ref = "shimmer" }
 
-kotlin-metadata = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 androidx-activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activityKtx" }
 androidx-lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecycle-livedata-ktx", version.ref = "lifecycleLivedataKtx" }

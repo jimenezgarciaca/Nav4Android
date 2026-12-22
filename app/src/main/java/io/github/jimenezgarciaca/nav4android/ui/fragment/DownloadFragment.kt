@@ -26,7 +26,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionToken
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.service.MediaManager

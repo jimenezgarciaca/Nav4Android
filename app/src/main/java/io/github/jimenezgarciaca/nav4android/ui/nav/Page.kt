@@ -7,7 +7,6 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -49,8 +48,6 @@ abstract class Page {
     val activity: MainActivity get() = host
     val context: Context? get() = if (isAdded) host else null
     val resources: Resources get() = host.resources
-    val parentFragmentManager: FragmentManager get() = host.supportFragmentManager
-    val childFragmentManager: FragmentManager get() = host.supportFragmentManager
 
     fun requireContext(): Context = host
     fun requireActivity(): MainActivity = host

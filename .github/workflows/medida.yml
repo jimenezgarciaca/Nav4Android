@@ -1,0 +1,97 @@
+name: Medida R4e
+
+# De un solo uso (R4e): se lanza al cambiar este fichero en una rama y se borra después.
+# - lint: informe completo de lint (sin línea base): avisos por tipo y recursos sin uso.
+# - medida: tamaño del APK y arranque en frío en un emulador, R0 (commit 3d6333e) frente a la rama.
+#   Las dos release se firman con la clave de depuración que crea el propio Gradle, solo para poder
+#   instalarlas en el emulador; no se publican ni se suben como artefactos.
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['.github/workflows/medida.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Full lint
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon lintRelease -PlintCompleto
+          python3 - app/build/reports/lint-results-release.xml <<'PY'
+          import sys, collections, xml.etree.ElementTree as ET
+          issues = ET.parse(sys.argv[1]).getroot().findall('issue')
+          count = collections.Counter((i.get('severity'), i.get('id')) for i in issues)
+          for (sev, iid), n in sorted(count.items()):
+              print(f'{sev:12} {iid:40} {n}')
+          print('--- UnusedResources')
+          for i in issues:
+              if i.get('id') == 'UnusedResources':
+                  loc = i.find('location')
+                  path = loc.get('file').split('/app/src/main/')[-1] if loc is not None else '?'
+                  print(path, i.get('message'))
+          PY
+
+  medida:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: 3d6333e567ebacc5fa2c02523888f679ec1c8232
+          path: r0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Build both releases
+        run: |
+          chmod +x ./gradlew r0/gradlew
+          ./gradlew --no-daemon assembleRelease :app:validateSigningDebug
+          (cd r0 && ./gradlew --no-daemon assembleRelease)
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          mkdir -p "$RUNNER_TEMP/apk"
+          for d in . r0; do
+            apk=$(find "$d/app/build/outputs/apk/release" -name '*universal-release*.apk' | head -n 1)
+            [ -n "$apk" ] || apk=$(find "$d/app/build/outputs/apk/release" -name '*-release*.apk' | head -n 1)
+            name=$([ "$d" = r0 ] && echo r0 || echo rama)
+            "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
+              --ks-key-alias androiddebugkey --key-pass pass:android \
+              --out "$RUNNER_TEMP/apk/$name.apk" "$apk"
+          done
+          ls -l "$RUNNER_TEMP/apk"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure on emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            bash .github/scripts/arranque.sh $RUNNER_TEMP/apk/r0.apk R0
+            bash .github/scripts/arranque.sh $RUNNER_TEMP/apk/rama.apk R4e
+            bash .github/scripts/arranque.sh $RUNNER_TEMP/apk/r0.apk R0-2
+            bash .github/scripts/arranque.sh $RUNNER_TEMP/apk/rama.apk R4e-2

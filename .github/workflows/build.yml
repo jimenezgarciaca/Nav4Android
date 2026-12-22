@@ -4,8 +4,8 @@ name: Build
 # - build: pull requests y push a ramas distintas de main. Solo lectura, sin secretos: compila la
 #   depuración y pasa las pruebas unitarias.
 # - publish: push a main o ejecución manual (en cualquier rama). Compila la release sin firmar,
-#   comprueba el APK, lo firma con apksigner (el único paso que recibe los secretos) y lo publica
-#   en la release "ultima", que se sustituye en cada publicación.
+#   comprueba el APK, lo firma con apksigner (el único paso que recibe los secretos), lo arranca en
+#   un emulador y lo publica en la release "ultima", que se sustituye en cada publicación.
 #
 # No se suben artefactos: el APK va solo a la release.
 # Las acciones van fijadas por el hash de su commit (el comentario dice la versión).
@@ -37,6 +37,16 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+
+      # R4e: la app es solo Kotlin y Compose. Falla si vuelve un fichero Java o un diseño o menú XML.
+      - name: Check no Java or XML layouts
+        run: |
+          bad=$(git ls-files 'app/src/*.java' 'app/src/main/res/layout*/*' 'app/src/main/res/menu*/*')
+          if [ -n "$bad" ]; then
+            echo "::error::La app no admite Java ni diseños o menús XML:"
+            echo "$bad"
+            exit 1
+          fi
 
       - name: Check FFmpeg library matches Media3
         run: |
@@ -89,6 +99,16 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+
+      # R4e: la app es solo Kotlin y Compose. Falla si vuelve un fichero Java o un diseño o menú XML.
+      - name: Check no Java or XML layouts
+        run: |
+          bad=$(git ls-files 'app/src/*.java' 'app/src/main/res/layout*/*' 'app/src/main/res/menu*/*')
+          if [ -n "$bad" ]; then
+            echo "::error::La app no admite Java ni diseños o menús XML:"
+            echo "$bad"
+            exit 1
+          fi
 
       - name: Check FFmpeg library matches Media3
         run: |
@@ -231,6 +251,23 @@ jobs:
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/firma.jks"
+
+      # Prueba de arranque con el APK ya firmado (release con R8), antes de publicarlo: instalar,
+      # arrancar en frío cinco veces y comprobar que no se cierra. La build 228 se cerraba al arrancar.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Startup test on emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/arranque.sh dist/nav4android.apk Nav4Android
 
       - name: Publish release "ultima"
         env:

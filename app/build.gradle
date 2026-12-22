@@ -87,7 +87,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
         compose = true
     }
@@ -112,20 +111,13 @@ dependencies {
     implementation libs.androidx.activity.ktx
     implementation libs.androidx.activity.compose
     implementation libs.androidx.annotation
-    implementation libs.androidx.constraintlayout
-    implementation libs.androidx.coordinatorlayout
-    implementation libs.androidx.documentfile
     implementation libs.androidx.lifecycle.livedata.ktx
     implementation libs.androidx.lifecycle.viewmodel.ktx
     implementation libs.androidx.preference.ktx
-    implementation libs.androidx.navigation.fragment.ktx
-    implementation libs.androidx.navigation.ui.ktx
     implementation libs.androidx.navigation.compose
-    implementation libs.androidx.recyclerview
     implementation libs.androidx.room.runtime
     implementation libs.androidx.splashscreen
     implementation libs.androidx.appcompat
-    implementation libs.androidx.swiperefreshlayout
 
     // Compose
     implementation platform(libs.androidx.compose.bom)
@@ -152,7 +144,6 @@ dependencies {
     implementation libs.media3.session
     implementation libs.media3.common
     implementation libs.media3.exoplayer
-    implementation libs.media3.ui
     implementation libs.media3.exoplayer.hls
     implementation libs.media3.datasource.okhttp
     implementation libs.media3.inspector
@@ -167,14 +158,6 @@ dependencies {
     implementation libs.okhttp.logging
 
     // Misc
-    implementation libs.sdp.android
-    implementation(libs.shimmer) {
-        artifact {
-            name = 'shimmer'
-            type = 'aar'
-        }
-    }
-    implementation libs.kotlin.metadata
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.mockito:mockito-core:5.12.0'
