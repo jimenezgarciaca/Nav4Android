@@ -538,4 +538,7 @@
     <string name="playlist_chooser_dialog_toast_all_skipped">Ya estaba en la lista</string>
     <string name="crash_explanation">La app se ha cerrado por un error. Puedes compartir este informe; no incluye datos de tu servidor ni de tu cuenta.</string>
     <string name="crash_no_report">No hay informe del cierre.</string>
+    <string name="player_mini_play_pause">Reproducir o pausar</string>
+    <string name="player_mini_next">Siguiente</string>
+    <string name="player_collapse">Plegar el reproductor</string>
 </resources>

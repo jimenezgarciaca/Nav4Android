@@ -552,4 +552,7 @@
     <string name="playlist_chooser_dialog_toast_all_skipped">Already in the playlist</string>
     <string name="crash_explanation">The app closed because of an error. You can share this report; it holds no details of your server or account.</string>
     <string name="crash_no_report">No crash report.</string>
+    <string name="player_mini_play_pause">Play or pause</string>
+    <string name="player_mini_next">Next</string>
+    <string name="player_collapse">Collapse player</string>
 </resources>

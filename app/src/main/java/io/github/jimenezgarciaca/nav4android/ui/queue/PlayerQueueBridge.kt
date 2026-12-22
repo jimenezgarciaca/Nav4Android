@@ -4,7 +4,8 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -13,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -25,7 +25,6 @@ import io.github.jimenezgarciaca.nav4android.service.MediaManager
 import io.github.jimenezgarciaca.nav4android.service.QueueSections
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.ui.dialog.PlaylistChooserDialog
-import io.github.jimenezgarciaca.nav4android.ui.fragment.PlayerBottomSheetFragment
 import io.github.jimenezgarciaca.nav4android.util.Constants
 import io.github.jimenezgarciaca.nav4android.util.DownloadUtil
 import io.github.jimenezgarciaca.nav4android.util.MappingUtil
@@ -39,8 +38,7 @@ import kotlinx.coroutines.withContext
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerQueueBridge @JvmOverloads constructor(
-    private val composeView: ComposeView,
-    private val fragment: PlayerBottomSheetFragment,
+    private val fragment: QueueHost,
     private val playerBottomSheetViewModel: PlayerBottomSheetViewModel,
     private val playbackViewModel: PlaybackViewModel,
     private val downloadRepository: DownloadRepository = DownloadRepository()
@@ -48,24 +46,15 @@ class PlayerQueueBridge @JvmOverloads constructor(
     var isQueueOpen by mutableStateOf(false)
         private set
 
-    private var backCallback: OnBackPressedCallback? = null
     private var sheetHide: (suspend () -> Unit)? = null
 
-    fun init() {
-        composeView.visibility = View.GONE
-        backCallback = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                closeQueue()
-            }
-        }
-        fragment.requireActivity().onBackPressedDispatcher.addCallback(
-            fragment.viewLifecycleOwner,
-            backCallback!!
-        )
+    /** La cola, encima del reproductor desplegado mientras está abierta (R4c, sin vista propia). */
+    @Composable
+    fun Content() {
+        // «Atrás» con la cola abierta la cierra (después del reproductor: tiene prioridad).
+        BackHandler(enabled = isQueueOpen) { closeQueue() }
+        run {
 
-        composeView.apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
                 val rawQueueState by playerBottomSheetViewModel.queueSong.observeAsState(
                     playerBottomSheetViewModel.queueSong.value ?: emptyList()
                 )
@@ -242,16 +231,13 @@ class PlayerQueueBridge @JvmOverloads constructor(
                         MediaManager.resumeSongQueue(fragment.mediaBrowserListenableFuture, -1)
                     }
                 )
-            }
         }
     }
 
     fun openQueue() {
         if (isQueueOpen) return
-        composeView.visibility = View.VISIBLE
         isQueueOpen = true
-        backCallback?.isEnabled = true
-        fragment.updateBottomSheetDraggableState()
+        fragment.onQueueChanged(isQueueOpen)
     }
 
     fun closeQueue() {
@@ -276,9 +262,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
     private fun closeImmediate() {
         if (!isQueueOpen) return
         isQueueOpen = false
-        composeView.visibility = View.GONE
-        backCallback?.isEnabled = false
-        fragment.updateBottomSheetDraggableState()
+        fragment.onQueueChanged(isQueueOpen)
     }
 
     private fun saveToPlaylist(songs: List<Child>) {
@@ -292,7 +276,7 @@ class PlayerQueueBridge @JvmOverloads constructor(
         }
         PlaylistChooserDialog().apply {
             arguments = bundle
-        }.show(fragment.parentFragmentManager, null)
+        }.show(fragment.fragmentManager, null)
     }
 
     private fun downloadAll(songs: List<Child>) {
@@ -349,4 +333,13 @@ class PlayerQueueBridge @JvmOverloads constructor(
             }
         }
     }
+}
+
+/** Lo que la cola necesita de quien la muestra (antes, el fragmento del reproductor). */
+interface QueueHost {
+    val mediaBrowserListenableFuture: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaBrowser>?
+    val context: android.content.Context?
+    val viewLifecycleOwner: androidx.lifecycle.LifecycleOwner
+    val fragmentManager: androidx.fragment.app.FragmentManager
+    fun onQueueChanged(open: Boolean)
 }

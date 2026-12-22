@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import io.github.jimenezgarciaca.nav4android.ui.activity.MainActivity
@@ -15,7 +14,7 @@ class ConnectivityStatusBroadcastReceiver(private val activity: MainActivity) : 
     override fun onReceive(context: Context, intent: Intent) {
         if (ConnectivityManager.CONNECTIVITY_ACTION == intent.action) {
             val noConnectivity = intent.getBooleanExtra(ConnectivityManager.EXTRA_NO_CONNECTIVITY, false)
-            activity.bind.offlineModeTextView.visibility = if (noConnectivity) View.VISIBLE else View.GONE
+            activity.setOfflineMode(noConnectivity)
         }
     }
 }

@@ -11,6 +11,32 @@ import android.os.Parcel
 import android.util.Log
 import android.view.View
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,27 +44,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.graphics.Insets
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.common.util.concurrent.MoreExecutors
 import io.github.jimenezgarciaca.nav4android.App
 import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.broadcast.receiver.ConnectivityStatusBroadcastReceiver
-import io.github.jimenezgarciaca.nav4android.databinding.ActivityMainBinding
-import io.github.jimenezgarciaca.nav4android.navigation.BottomSheetController
-import io.github.jimenezgarciaca.nav4android.navigation.BottomSheetHelper
 import io.github.jimenezgarciaca.nav4android.navigation.setUpEdgeToEdge
 import io.github.jimenezgarciaca.nav4android.repository.PlaylistRepository
 import io.github.jimenezgarciaca.nav4android.service.MediaManager
@@ -58,7 +78,6 @@ import io.github.jimenezgarciaca.nav4android.ui.fragment.HomeTabMusicFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.HomeTabRadioFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.LibraryFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.LoginFragment
-import io.github.jimenezgarciaca.nav4android.ui.fragment.PlayerBottomSheetFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistCatalogueFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.PlaylistPageFragment
 import io.github.jimenezgarciaca.nav4android.ui.fragment.SearchFragment
@@ -68,6 +87,8 @@ import io.github.jimenezgarciaca.nav4android.ui.login.LoginActivity
 import io.github.jimenezgarciaca.nav4android.ui.nav.AppNav
 import io.github.jimenezgarciaca.nav4android.ui.nav.Page
 import io.github.jimenezgarciaca.nav4android.ui.nav.PageHost
+import io.github.jimenezgarciaca.nav4android.ui.player.PlayerController
+import io.github.jimenezgarciaca.nav4android.ui.theme.ScreenTheme
 import io.github.jimenezgarciaca.nav4android.util.AlbumArtistBackfill
 import io.github.jimenezgarciaca.nav4android.util.AssetLinkNavigator
 import io.github.jimenezgarciaca.nav4android.util.AssetLinkUtil
@@ -79,12 +100,15 @@ import io.github.jimenezgarciaca.nav4android.viewmodel.MainViewModel
 
 @UnstableApi
 class MainActivity : BaseActivity() {
-    lateinit var bind: ActivityMainBinding
     private lateinit var mainViewModel: MainViewModel
     /** Navegación en Compose con la forma de llamar del NavController de antes. */
     val navController = AppNav(this)
-    private lateinit var bottomSheetController: BottomSheetController
-    lateinit var bottomSheetBehavior: BottomSheetBehavior<View>
+    private lateinit var player: PlayerController
+    // Lo que antes eran visibilidades de vistas: la barra inferior, la del reproductor y el aviso sin conexión.
+    private var navBarVisible by mutableStateOf(false)
+    private var playerBarAllowed by mutableStateOf(true)
+    private var offline by mutableStateOf(false)
+    private var currentSection by mutableStateOf(R.id.homeFragment)
     private lateinit var assetLinkNavigator: AssetLinkNavigator
     private var pendingAssetLink: AssetLinkUtil.AssetLink? = null
     private lateinit var connectivityStatusBroadcastReceiver: ConnectivityStatusBroadcastReceiver
@@ -121,20 +145,15 @@ class MainActivity : BaseActivity() {
         val hasRestoredState = savedInstanceState != null && !savedInstanceState.isEmpty
         restoredLastSection = hasRestoredState || !launcherStart
 
-        bind = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(bind.root)
         mainViewModel = ViewModelProvider(this)[MainViewModel::class.java]
         assetLinkNavigator = AssetLinkNavigator(this)
         connectivityStatusBroadcastReceiver = ConnectivityStatusBroadcastReceiver(this)
         registerReceiver(connectivityStatusBroadcastReceiver, IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION))
-        initBottomSheet()
-        initBackPressed()
-        initBottomNavigation()
-        bind.navHostCompose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        player = PlayerController(this)
         // AppCompatActivity no deja en la vista el dueño de los eventos de navegación que pide el
         // NavHost (la app se cerraba al arrancar en la build 228): se le da aquí la propia actividad.
-        bind.navHostCompose.setContent {
-            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides this@MainActivity) { AppNavHost() }
+        setContent {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides this@MainActivity) { Screen() }
         }
         DownloadRepair.repairIfNeeded(this)
         AlbumArtistBackfill.backfillIfNeeded()
@@ -145,8 +164,14 @@ class MainActivity : BaseActivity() {
     override fun onStart() {
         super.onStart()
         pingServer()
-        initService()
+        MediaManager.check(mediaBrowserListenableFuture)
+        player.start()
         consumePendingNowPlayingIntent()
+    }
+
+    override fun onStop() {
+        player.stop()
+        super.onStop()
     }
 
     override fun onResume() {
@@ -180,6 +205,57 @@ class MainActivity : BaseActivity() {
     private val isUserAuthenticated: Boolean
         get() = Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null)
 
+    /** Pantalla, debajo la barra del reproductor y la de secciones; encima, el reproductor desplegado. */
+    @Composable
+    private fun Screen() {
+        ScreenTheme {
+            val savedQueue by player.savedQueue.observeAsState()
+            val showPlayerBar = playerBarAllowed && (player.ui.hasMedia || !savedQueue.isNullOrEmpty())
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxSize()) {
+                    if (offline) Text(stringResource(R.string.activity_info_offline_mode), Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.errorContainer).padding(2.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 11.sp, textAlign = TextAlign.Center)
+                    Box(Modifier.weight(1f)) { AppNavHost() }
+                    if (showPlayerBar) Surface(tonalElevation = 2.dp) { player.MiniBar() }
+                    if (navBarVisible) SectionBar()
+                    else Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+                }
+                AnimatedVisibility(player.expanded, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                    Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) { player.Expanded() }
+                }
+            }
+            // Después del NavHost: su callback de «Atrás» se registra antes y este tiene prioridad
+            // (la cola, dentro del reproductor, se registra después y va antes).
+            BackHandler(enabled = player.expanded) { player.collapse() }
+        }
+    }
+
+    @Composable
+    private fun SectionBar() {
+        NavigationBar {
+            SECTION_ITEMS.forEach { (id, icon, label) ->
+                NavigationBarItem(
+                    selected = currentSection == id,
+                    onClick = { onSectionClick(id) },
+                    icon = { Icon(painterResource(icon), contentDescription = null) },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
+    }
+
+    private fun onSectionClick(id: Int) {
+        if (currentSection != id) {
+            currentSection = id
+            navController.navigateToSection(id)
+            return
+        }
+        // Volver a pulsar la sección actual lleva a su raíz.
+        val current = navController.currentDestinationId
+        if (current != null && current != id && !navController.popBackStack(id, false)) navController.navigateToSection(id)
+    }
+
     @Composable
     private fun AppNavHost() {
         val controller = rememberNavController()
@@ -207,8 +283,6 @@ class MainActivity : BaseActivity() {
             page(R.id.favoritesFragment) { FavoritesFragment() }
             page(R.id.randomSongsFragment, Bundle().apply { putString(Constants.MEDIA_RANDOM, Constants.MEDIA_RANDOM) }) { SongListPageFragment() }
         }
-        // Después del NavHost: su callback de «Atrás» se registra antes y este tiene prioridad.
-        BackHandler(enabled = playerExpanded) { collapseBottomSheetDelayed() }
         LaunchedEffect(controller) {
             controller.addOnDestinationChangedListener { _, destination, _ -> onDestinationChanged(destination.route) }
             if (isUserAuthenticated) goFromLogin() else goToLogin()
@@ -226,139 +300,56 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun initBottomNavigation() {
-        bind.bottomNavigation.setOnItemSelectedListener { item ->
-            navController.navigateToSection(item.itemId)
-            true
-        }
-        // Volver a pulsar la sección actual lleva a su raíz.
-        bind.bottomNavigation.setOnItemReselectedListener { item ->
-            val current = navController.currentDestinationId
-            if (current != null && current != item.itemId && !navController.popBackStack(item.itemId, false)) {
-                navController.navigateToSection(item.itemId)
-            }
-        }
-    }
-
     private fun onDestinationChanged(route: String?) {
         val id = route?.let(navController::idOf) ?: return
         // La barra inferior marca la sección a la que pertenece la pantalla.
-        if (id in SECTIONS && bind.bottomNavigation.selectedItemId != id) {
-            bind.bottomNavigation.menu.findItem(id)?.isChecked = true
-        }
+        if (id in SECTIONS) currentSection = id
         // Pulsar una sección con el reproductor abierto lo pliega.
-        if (id in COLLAPSE_PLAYER && bottomSheetBehavior.state == BottomSheetBehavior.STATE_EXPANDED) {
-            bottomSheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
-        }
+        if (id in COLLAPSE_PLAYER && player.expanded) player.collapse()
         if (id == R.id.homeFragment && !restoredLastSection) {
             restoredLastSection = true
             // Se lee antes de guardar: si no, se sobrescribe con «home» y nunca se recupera.
             val target = sectionId(Preferences.getLastSection())
             if (target != R.id.homeFragment) {
-                bind.bottomNavigation.post { bind.bottomNavigation.selectedItemId = target }
+                window.decorView.post { onSectionClick(target) }
                 return
             }
         }
         sectionKey(id)?.let(Preferences::setLastSection)
     }
 
-    // REPRODUCTOR (aún en vistas)
+    // REPRODUCTOR
 
-    private fun initBottomSheet() {
-        val bottomSheetView = bind.playerBottomSheet
-        bottomSheetBehavior = BottomSheetBehavior.from(bottomSheetView)
-        bottomSheetController = BottomSheetController(BottomSheetHelper(bottomSheetBehavior, bottomSheetView, supportFragmentManager))
-        bottomSheetController.addCallback(bottomSheetCallback)
-        bottomSheetController.replaceFragment(R.id.player_bottom_sheet)
-        bottomSheetController.checkAfterStateChanged(mainViewModel)
-        bottomSheetController.setPeekHeight(136, resources.displayMetrics.density)
+    /** Pedir la barra del reproductor pliega el desplegado (al poner algo a sonar desde una pantalla). */
+    fun setBottomSheetInPeek(isVisible: Boolean) {
+        if (isVisible && player.expanded) player.collapse()
     }
-
-    /** Reproductor desplegado: «Atrás» lo pliega antes de volver de pantalla (BackHandler tras el NavHost). */
-    private var playerExpanded by mutableStateOf(false)
-
-    private fun initBackPressed() {
-        playerExpanded = bottomSheetBehavior.state == BottomSheetBehavior.STATE_EXPANDED
-        bottomSheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
-            override fun onStateChanged(bottomSheet: View, newState: Int) {
-                playerExpanded = newState == BottomSheetBehavior.STATE_EXPANDED
-            }
-            override fun onSlide(bottomSheet: View, slideOffset: Float) {}
-        })
+    fun setBottomSheetVisibility(visibility: Boolean) {
+        playerBarAllowed = visibility
     }
-
-    fun setBottomSheetInPeek(isVisible: Boolean) = bottomSheetController.setStateInPeek(isVisible)
-    fun setBottomSheetVisibility(visibility: Boolean) = bottomSheetController.setVisibility(visibility)
-    fun collapseBottomSheetDelayed() = bottomSheetController.collapseDelayed()
-    fun isBottomSheetExpanded(): Boolean = ::bottomSheetController.isInitialized && bottomSheetController.isExpanded
-    fun setBottomSheetDraggableState(isDraggable: Boolean) = bottomSheetController.setDraggable(isDraggable)
+    fun collapseBottomSheetDelayed() = player.collapse()
+    fun isBottomSheetExpanded(): Boolean = ::player.isInitialized && player.expanded
 
     fun expandBottomSheet() {
         if (isFinishing || isDestroyed) return
-        bottomSheetController.expand()
-    }
-
-    val snackbarAnchor: View?
-        get() {
-            val state = bottomSheetBehavior.state
-            if (bind.playerBottomSheet.visibility == View.VISIBLE && state == BottomSheetBehavior.STATE_COLLAPSED) return bind.playerBottomSheet
-            if (state != BottomSheetBehavior.STATE_EXPANDED && bind.bottomNavigation.visibility == View.VISIBLE) return bind.bottomNavigation
-            return null
-        }
-
-    private val bottomSheetCallback = object : BottomSheetBehavior.BottomSheetCallback() {
-        override fun onStateChanged(view: View, state: Int) {
-            val player = supportFragmentManager.findFragmentByTag("PlayerBottomSheet") as? PlayerBottomSheetFragment
-            when (state) {
-                BottomSheetBehavior.STATE_HIDDEN -> MediaManager.reset(mediaBrowserListenableFuture)
-                BottomSheetBehavior.STATE_COLLAPSED -> {
-                    animate(0f)
-                    player?.goBackToFirstPage()
-                }
-                BottomSheetBehavior.STATE_EXPANDED -> animate(1f)
-                else -> Unit
-            }
-        }
-
-        override fun onSlide(view: View, slideOffset: Float) = animate(slideOffset)
-    }
-
-    private fun animate(slideOffset: Float) {
-        bottomSheetController.animate(slideOffset)
-        if (slideOffset < 0) return
-        val height = bind.bottomNavigation.height
-        bind.bottomNavigation.translationY = height * slideOffset
+        player.expanded = true
     }
 
     fun setBottomNavigationBarVisibility(visibility: Boolean) {
-        bind.bottomNavigation.visibility = if (visibility) View.VISIBLE else View.GONE
+        navBarVisible = visibility
     }
 
     /** Antes alternaba barras según la orientación; la app ya solo usa la disposición vertical. */
     fun toggleBottomNavigationBarVisibilityOnOrientationChange() = setBottomNavigationBarVisibility(true)
 
-    private fun initService() {
-        MediaManager.check(mediaBrowserListenableFuture)
-        mediaBrowserListenableFuture.addListener({
-            try {
-                val browser = mediaBrowserListenableFuture.get()
-                browser.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying && bottomSheetBehavior.state == BottomSheetBehavior.STATE_HIDDEN) setBottomSheetInPeek(true)
-                    }
-                })
-                // Con una sesión ya activa al reconectar (una emisora que sigue sonando) se muestra la barra.
-                if (browser.currentMediaItem != null && bottomSheetBehavior.state == BottomSheetBehavior.STATE_HIDDEN) setBottomSheetInPeek(true)
-            } catch (e: Exception) {
-                Log.w(TAG, "Sin conexión con el reproductor", e)
-            }
-        }, MoreExecutors.directExecutor())
+    fun setOfflineMode(isOffline: Boolean) {
+        offline = isOffline
     }
 
     // SESIÓN
 
     private fun goToLogin() {
-        bottomSheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
+        player.collapse()
         setBottomNavigationBarVisibility(false)
         setBottomSheetVisibility(false)
         if (navController.currentDestinationId == R.id.loginFragment) return
@@ -373,7 +364,7 @@ class MainActivity : BaseActivity() {
 
     fun goFromLogin() {
         getOpenSubsonicExtensions()
-        setBottomSheetInPeek(mainViewModel.isQueueLoaded)
+        setBottomSheetVisibility(true)
         PlaylistRepository().syncKeptPlaylists(applicationContext)
         goToHome()
         consumePendingAssetLink()
@@ -452,8 +443,7 @@ class MainActivity : BaseActivity() {
         if (!pendingOpenNowPlaying || !isUserAuthenticated) return
         pendingOpenNowPlaying = false
         if (navController.currentDestinationId == R.id.settingsFragment) navController.popBackStack(R.id.settingsFragment, true)
-        val sheet = bind.playerBottomSheet
-        if (!sheet.isLaidOut) sheet.post(::expandBottomSheet) else expandBottomSheet()
+        expandBottomSheet()
     }
 
     private fun consumePendingAssetLink() {
@@ -493,7 +483,13 @@ class MainActivity : BaseActivity() {
     companion object {
         private const val TAG = "MainActivity"
         private const val MAX_SAVED_STATE_BYTES = 400 * 1024
-        private val SECTIONS = setOf(R.id.homeFragment, R.id.searchFragment, R.id.libraryFragment, R.id.radioFragment)
+        private val SECTION_ITEMS = listOf(
+            Triple(R.id.homeFragment, R.drawable.ic_home, R.string.menu_home_label),
+            Triple(R.id.searchFragment, R.drawable.ic_search, R.string.menu_search_button),
+            Triple(R.id.libraryFragment, R.drawable.ic_library, R.string.menu_library_label),
+            Triple(R.id.radioFragment, R.drawable.ic_radio, R.string.menu_radio_label),
+        )
+        private val SECTIONS = SECTION_ITEMS.map { it.first }.toSet()
         private val COLLAPSE_PLAYER = SECTIONS + setOf(R.id.downloadFragment, R.id.albumCatalogueFragment,
             R.id.artistCatalogueFragment, R.id.genreCatalogueFragment, R.id.playlistCatalogueFragment)
 
