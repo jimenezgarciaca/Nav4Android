@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 — Navegación en Compose y sin vistas (R4, en curso)
+## 0.6.0 — Navegación en Compose y sin vistas (R4)
 
 * Una sola actividad con Navigation Compose; las pantallas dejan de ser fragmentos. Barra superior, barra de secciones y reproductor (barra pequeña, desplegado y cola) en Compose.
 * Hojas de opciones como hojas inferiores de Compose y diálogos de Compose: temporizador, elegir lista, lista nueva, información de la pista, servidor inaccesible, batería, borrar descargas y editor de emisoras con búsqueda en el directorio.
