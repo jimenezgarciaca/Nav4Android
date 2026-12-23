@@ -6,7 +6,8 @@
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="user" />
+            <!-- Sin las autoridades instaladas por el usuario (revisión R5-3): el servidor no usa
+                 certificado propio. -->
         </trust-anchors>
     </base-config>
 </network-security-config>

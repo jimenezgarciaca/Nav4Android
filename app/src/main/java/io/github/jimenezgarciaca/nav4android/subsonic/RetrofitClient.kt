@@ -42,7 +42,12 @@ object RetrofitClient {
         .setLenient()
         .create()
 
-    private val cache: Cache by lazy { Cache(File(App.getContext().cacheDir, "http"), CACHE_SIZE) }
+    // Carpeta nueva desde R5: la anterior ("http") guardaba URLs con credenciales y se borra.
+    private val cache: Cache by lazy {
+        val dir = App.getContext().cacheDir
+        Thread { File(dir, "http").deleteRecursively() }.start()
+        Cache(File(dir, "api"), CACHE_SIZE)
+    }
 
     private val httpClient: OkHttpClient by lazy { buildHttpClient() }
 
@@ -98,6 +103,8 @@ object RetrofitClient {
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(getHttpLoggingInterceptor())
             .addInterceptor(cacheUtil.offlineInterceptor)
+            .addInterceptor(CachedCredentials.stripInterceptor)
+            .addNetworkInterceptor(CachedCredentials.restoreInterceptor)
             .addNetworkInterceptor(ServerHeaders.createInterceptor())
             .cache(cache)
         ClientCertManager.sslSocketFactory?.let { sslSocketFactory ->
