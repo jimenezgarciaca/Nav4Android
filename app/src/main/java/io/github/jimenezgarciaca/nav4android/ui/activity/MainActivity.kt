@@ -235,6 +235,7 @@ class MainActivity : BaseActivity() {
             // Después del NavHost: su callback de «Atrás» se registra antes y este tiene prioridad
             // (la cola, dentro del reproductor, se registra después y va antes).
             BackHandler(enabled = player.expanded) { player.collapse() }
+            player.ProgressTicker()
             overlays.toList().forEach { overlay -> key(overlay) { overlay.Content() } }
         }
     }

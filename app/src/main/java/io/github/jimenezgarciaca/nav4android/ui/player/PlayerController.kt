@@ -159,7 +159,6 @@ class PlayerController(private val activity: MainActivity) : PlayerActions, Queu
     @Composable
     fun MiniBar(modifier: Modifier = Modifier) {
         val state = ui
-        ProgressTicker()
         Column(modifier.fillMaxWidth()
             .clickable { expanded = true }
             .pointerInput(Unit) {
@@ -195,7 +194,6 @@ class PlayerController(private val activity: MainActivity) : PlayerActions, Queu
         val queueState by viewModel.queueSong.observeAsState()
         val queueItems = queueState?.map { it as Child }.orEmpty()
         val favorite = media?.let { FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, it.id, it.starred != null) } ?: false
-        ProgressTicker()
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().pointerInput(Unit) {
@@ -225,9 +223,12 @@ class PlayerController(private val activity: MainActivity) : PlayerActions, Queu
         }
     }
 
-    // Posición: se lee del reproductor cada medio segundo mientras suena.
+    /**
+     * Posición: se lee del reproductor cada medio segundo mientras suena. La actividad lo pone una
+     * sola vez (antes lo ponían la barra pequeña y el desplegado, y con este abierto había dos).
+     */
     @Composable
-    private fun ProgressTicker() {
+    fun ProgressTicker() {
         LaunchedEffect(ui.playing) {
             while (ui.playing) {
                 browser?.let { ui = ui.copy(positionMs = it.currentPosition.coerceAtLeast(0), durationMs = it.duration.coerceAtLeast(0)) }

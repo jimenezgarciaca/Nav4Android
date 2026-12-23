@@ -15,7 +15,6 @@ import androidx.media3.session.MediaBrowser
 import io.github.jimenezgarciaca.nav4android.App
 import io.github.jimenezgarciaca.nav4android.R
 import io.github.jimenezgarciaca.nav4android.model.Download
-import io.github.jimenezgarciaca.nav4android.repository.DownloadRepository
 import io.github.jimenezgarciaca.nav4android.subsonic.models.Child
 import io.github.jimenezgarciaca.nav4android.subsonic.utils.StringUtil
 import java.text.DecimalFormat
@@ -85,7 +84,10 @@ object MusicUtil {
     fun getDownloadUri(id: String?): Uri {
         val uri = StringBuilder()
 
-        val download: Download? = DownloadRepository().getDownload(id)
+        // Del mapa de descargas (una lectura de la tabla por segundo como mucho): al descargar o
+        // comprobar un álbum o una lista entera se llamaba aquí por pista, con una lectura de Room
+        // en un hilo nuevo esperada desde el hilo principal en cada una.
+        val download: Download? = id?.let { MappingUtil.getCachedDownloads()[it] }
 
         // Solo se reutiliza una dirección http(s) guardada: una content:// (carpeta propia) o una
         // vacía no sirve para volver a descargar con el gestor de descargas.

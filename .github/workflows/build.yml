@@ -225,6 +225,7 @@ jobs:
       # Secretos comunes a todas las apps: el almacén en base64 y su contraseña, que sirve también
       # para la clave (alias "nav4android"). Sin ellos falla: no se publica nada con otra clave.
       - name: Sign
+        id: sign
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -247,6 +248,7 @@ jobs:
             dist/unsigned.apk
           echo "Huella SHA-256 del certificado (debe ser la misma en todas las publicaciones):"
           "$tools/apksigner" verify --print-certs dist/nav4android.apk | grep 'SHA-256'
+          echo "apk_sha256=$(sha256sum dist/nav4android.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Remove keystore
         if: always()
@@ -268,6 +270,19 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: bash .github/scripts/arranque.sh dist/nav4android.apk Nav4Android
+
+      # El emulador es código de terceros y corre con el APK ya firmado al lado: se publica solo si
+      # el fichero es byte a byte el que salió de la firma (la salida de un paso anterior no la puede
+      # cambiar un paso posterior).
+      - name: Check APK unchanged since signing
+        env:
+          EXPECTED: ${{ steps.sign.outputs.apk_sha256 }}
+        run: |
+          actual=$(sha256sum dist/nav4android.apk | cut -d' ' -f1)
+          if [ -z "$EXPECTED" ] || [ "$actual" != "$EXPECTED" ]; then
+            echo "::error::El APK ha cambiado después de firmarlo; no se publica."
+            exit 1
+          fi
 
       - name: Publish release "ultima"
         env:
