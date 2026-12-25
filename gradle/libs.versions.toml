@@ -16,7 +16,7 @@ material = "1.14.0"
 # Third-party
 glide = "5.0.9"
 media3 = "1.11.1"
-retrofit = "2.11.0"
+retrofit = "3.0.0"
 # Núcleo y registro fijados a la misma versión estable: el registro 5.0.0-alpha.14 arrastraba
 # su núcleo alfa (Gradle se queda con la versión más alta) a la app publicada.
 okhttp = "5.5.1"
