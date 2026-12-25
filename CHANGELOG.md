@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — Revisiones de seguridad y eficiencia (R5)
+
+* La copia local de las respuestas del servidor ya no guarda credenciales; la copia anterior se borra al arrancar.
+* Solo se aceptan las autoridades de certificación del sistema, no las instaladas por el usuario.
+* Descargar o comprobar un álbum o una lista grande lee la tabla de descargas una vez, no una por pista.
+* Un solo sondeo de la posición de reproducción (antes, dos con el reproductor desplegado).
+* CI: el APK solo se publica si es el mismo que salió de la firma.
+
 ## 0.6.0 — Navegación en Compose y sin vistas (R4)
 
 * Una sola actividad con Navigation Compose; las pantallas dejan de ser fragmentos. Barra superior, barra de secciones y reproductor (barra pequeña, desplegado y cola) en Compose.
