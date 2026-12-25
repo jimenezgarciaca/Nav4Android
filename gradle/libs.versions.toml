@@ -14,7 +14,7 @@ appcompat = "1.7.0"
 material = "1.14.0"
 
 # Third-party
-glide = "5.0.9"
+glide = "5.0.10"
 media3 = "1.11.1"
 retrofit = "2.11.0"
 # Núcleo y registro fijados a la misma versión estable: el registro 5.0.0-alpha.14 arrastraba
